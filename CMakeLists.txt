@@ -16,6 +16,10 @@ qt_add_qml_module(appmomosLauncher
     VERSION 1.0
     QML_FILES main.qml 
     digitalClock/digitalClock.qml
+    prayerTimes/prayerTimes.qml
+    prayerTimes/restService.js
+    simpleWeather/simpleWeather.qml
+    simpleWeather/restService.js
 )
 
 target_compile_definitions(appmomosLauncher
