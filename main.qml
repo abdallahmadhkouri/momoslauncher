@@ -23,7 +23,6 @@ Window {
         source: "prayerTimes/prayerTimes.qml"
     }
 
-
     Loader{
         anchors.left: parent.left
         anchors.leftMargin: 30

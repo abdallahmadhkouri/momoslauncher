@@ -9,6 +9,7 @@ Item {
     height: 200
 
     property string city : "montigny-le-bretonneux"
+    property string country : "france"
     property int fontSize : 28
 
     ListModel {
@@ -94,17 +95,31 @@ Item {
         repeat: true
 
         onTriggered: {
-            checktimes()
+            checkAladhan()
         }
     }
 
 
     Component.onCompleted:
     {
-        checktimes()
+        checkAladhan()
     }
-    function checktimes(){
-        Service.prayertimesToday(city, function(response) {
+
+    function checkAladhan(){
+        Service.aladhanRequest(city, country, function(response) {
+            print('handle Aladhan response:' + JSON.stringify(response))
+            fajrTime.text = response["data"]["timings"]["Fajr"]
+            sunriseTime.text = response["data"]["timings"]["Sunrise"]
+            dhuhrTime.text = response["data"]["timings"]["Dhuhr"]
+            asrTime.text = response["data"]["timings"]["Asr"]
+            maghribTime.text = response["data"]["timings"]["Maghrib"]
+            ishaTime.text = response["data"]["timings"]["Isha"]
+            //message.text = response.value
+        })
+    }
+
+    function checkPrayertimes(){
+        Service.prayertimesRequest(city, function(response) {
             print('handle prayertimesToday response:' + JSON.stringify(response))
             fajrTime.text = response["results"]["datetime"][0]["times"]["Fajr"]
             sunriseTime.text = response["results"]["datetime"][0]["times"]["Sunrise"]
@@ -114,6 +129,5 @@ Item {
             ishaTime.text = response["results"]["datetime"][0]["times"]["Isha"]
             //message.text = response.value
         })
-
     }
 }
