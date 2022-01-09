@@ -9,7 +9,24 @@ find_package(Qt6 6.2 COMPONENTS Quick REQUIRED)
 
 qt_add_executable(appmomosLauncher
     main.cpp
+    platform.h
+    platform.cpp
+    iconprovider.h
+    iconprovider.cpp
 )
+
+#SAA : from example qws21 presentation
+set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
+set_property(TARGET appmomosLauncher APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
+             "${android_package_dir}")
+add_custom_target(android
+    SOURCES
+    ${android_package_dir}/AndroidManifest.xml
+    ${android_package_dir}/src/com/momosLab/momosLauncher/Launcher.java
+    ${android_package_dir}/src/com/momoslab/momoslauncher/PackagesChangedReceiver.java
+    ${android_package_dir}/build.gradle
+    ${android_package_dir}/gradle.properties
+    )
 
 qt_add_qml_module(appmomosLauncher
     URI momosLauncher
@@ -20,6 +37,8 @@ qt_add_qml_module(appmomosLauncher
     prayerTimes/restService.js
     simpleWeather/simpleWeather.qml
     simpleWeather/restService.js
+    launcher/launcher.qml
+    images/background.jpg
 )
 
 target_compile_definitions(appmomosLauncher

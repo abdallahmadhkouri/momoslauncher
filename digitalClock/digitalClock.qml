@@ -14,14 +14,18 @@ Item {
     Text {
         id: timeText
         text: "time"
-        font.pixelSize: 40
+        font.pixelSize: 30
+        color: "white"
+        style: Text.Outline; styleColor: "black";
     }
 
     Text {
         id: dateText
         text: "date"
         anchors.top: timeText.bottom
-        font.pixelSize: 15
+        font.pixelSize: 10
+        color: "white"
+        style: Text.Outline; styleColor: "black";
         anchors.horizontalCenter: timeText.horizontalCenter
     }
 

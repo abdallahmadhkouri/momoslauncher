@@ -1,0 +1,60 @@
+#include "iconprovider.h"
+
+#include <QDebug>
+
+#if defined(Q_OS_ANDROID)
+//#include <QtAndroidExtras>
+//#include <QtAndroid>
+#include <QCoreApplication>
+#include <qnativeinterface.h>
+#include <QtCore/private/qandroidextras_p.h>
+#endif
+
+ImageProvider::ImageProvider()
+    : QQuickImageProvider(QQuickImageProvider::Image)
+{
+}
+QImage ImageProvider::requestImage(const QString &id, QSize *size, const QSize &requestedSize)
+{
+    Q_UNUSED(size);
+    Q_UNUSED(requestedSize);
+
+    return getApplicationIcon(id);
+}
+
+QImage ImageProvider::getApplicationIcon(const QString &packageName)
+{
+    QImage image;
+
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+
+    QJniObject appIcon = activity.callObjectMethod("getApplicationIcon",
+    "(Ljava/lang/String;)[B",
+    QJniObject::fromString(packageName).object<jstring>());
+
+    QJniEnvironment env;
+    jbyteArray iconDataArray = appIcon.object<jbyteArray>();
+
+    if (!iconDataArray)
+    {
+        qWarning() << Q_FUNC_INFO << "No icon data";
+
+        return image;
+    }
+
+    jsize iconSize = env->GetArrayLength(iconDataArray);
+
+    if (iconSize > 0)
+    {
+        jbyte *icon = env->GetByteArrayElements(iconDataArray, 0);
+        image = QImage(QImage::fromData((uchar *)icon, iconSize, "PNG"));
+        env->ReleaseByteArrayElements(iconDataArray, icon, JNI_ABORT);
+    }
+#else
+    Q_UNUSED(packageName);
+    image = QImage("://icon/application.png");
+
+#endif
+    return image;
+}

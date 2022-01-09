@@ -5,8 +5,8 @@ import "restService.js" as Service
 
 Item {
     id: digitalClock
-    width: 400
-    height: 200
+//    width: 400
+//    height: 200
     property string city : "montigny-le-bretonneux"
 
     Text {
@@ -14,6 +14,7 @@ Item {
         text: "-"
         font.pixelSize: 40
         anchors.centerIn: parent
+        color:"white"; style: Text.Outline; styleColor: "black";
     }
     Text {
         id: weatherDescription
@@ -21,7 +22,8 @@ Item {
         anchors.horizontalCenter: weatherTemp.horizontalCenter
         anchors.horizontalCenterOffset: -14
         text: "-"
-        font.pixelSize: 15
+        font.pixelSize: 13
+        color:"white"; style: Text.Outline; styleColor: "black";
 
         //anchors.verticalCenter: parent.verticalCenter
     }
@@ -35,7 +37,7 @@ Item {
 
     Component.onCompleted:
     Service.requestWeather(city, function(response) {
-        print('handle weather response:' + JSON.stringify(response))
+        //print('handle weather response:' + JSON.stringify(response))
         weatherTemp.text = parseInt(response["main"]["temp"]) + "°c"
         weatherDescription.text = response["weather"][0]["description"]
         img.source = "http://openweathermap.org/img/w/" + response["weather"][0]["icon"] + ".png"        

@@ -1,0 +1,101 @@
+package com.momosLab.momosLauncher;
+
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.drawable.Drawable;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
+import android.text.format.DateFormat;
+import android.util.Log;
+
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+
+public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
+{
+    private PackageManager manager;
+
+    // get applications as Map<packageName, applicationName>
+    public Map<String, String> applicationList()
+    {
+        System.out.printf("applicationList", "1");
+        Map<String, String> applications = new HashMap<String, String>();
+        manager = getPackageManager();
+
+        Intent i = new Intent(Intent.ACTION_MAIN, null);
+        i.addCategory(Intent.CATEGORY_LAUNCHER);
+        System.out.printf("applicationList", "2");
+        List<ResolveInfo> availableActivities = manager.queryIntentActivities(i, 0);
+        for(ResolveInfo ri:availableActivities)
+        {
+            String applicationName = ri.loadLabel(manager).toString();
+            String packageName = ri.activityInfo.packageName;
+
+            applications.put(packageName, applicationName);
+        }
+        System.out.printf("applicationList", "3");
+
+        return applications;
+    }
+
+    // get application icon as byte array
+    public byte[] getApplicationIcon(String packageName)
+    {
+        Drawable icon;
+
+        try
+        {
+            //icon = manager.getApplicationIcon(packageName);
+            icon = manager.getApplicationBanner(packageName);
+        }
+        catch(Exception e)
+        {
+            // load generic application icon if we were unable to load requested
+            Log.w("Launcher", "exception getApplicationIcon for " + packageName, e);
+            icon = getDefaultApplicationIcon();
+        }
+
+        // convert to byte array
+        Bitmap bitmap = Bitmap.createBitmap(icon.getIntrinsicWidth(), icon.getIntrinsicHeight(), Bitmap.Config.ARGB_8888);
+        final Canvas canvas = new Canvas(bitmap);
+        icon.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
+        icon.draw(canvas);        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100 /* ignored for PNG */, stream);
+        byte[] iconData = stream.toByteArray();
+
+        return iconData;
+    }
+
+    // get generic application icon
+    public Drawable getDefaultApplicationIcon()
+    {
+        return getResources().getDrawable(android.R.mipmap.sym_def_app_icon);
+    }
+
+    // launch application
+    public void launchApplication(String packageName)
+    {
+        System.out.printf("Hello %s!%n", "JVVVV");
+        Intent intent = manager.getLaunchIntentForPackage(packageName);
+        startActivity(intent);
+    }
+
+//    // open wallpaper picker
+//    public void pickWallpaper()
+//    {
+//        Intent intent = new Intent(Intent.ACTION_SET_WALLPAPER);
+//        startActivity(Intent.createChooser(intent, "Select Wallpaper"));
+//    }
+
+    // return if system clock is in 24 hour format
+    public boolean is24HourFormat()
+    {
+        System.out.printf("Hello %s!%n", "World");
+        return DateFormat.is24HourFormat(this);
+    }
+}
