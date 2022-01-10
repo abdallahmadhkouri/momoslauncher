@@ -44,6 +44,7 @@ qt_add_qml_module(appmomosLauncher
     images/moon.png
     images/star.png
     images/sun.png
+    images/plus.png
 )
 
 target_compile_definitions(appmomosLauncher

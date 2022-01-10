@@ -134,8 +134,7 @@ Window {
         anchors.leftMargin: 60
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 50
-        height: 70
-        width: 350
+        width: 600; height: 400
         source: Qt.platform.os === "android"? "launcher/launcher.qml" : ""
         focus: true
         asynchronous: true
