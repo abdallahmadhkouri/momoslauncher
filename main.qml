@@ -136,7 +136,7 @@ Window {
         anchors.bottomMargin: 50
         height: 70
         width: 350
-        source: Qt.platform.os === "ios"? "launcher/launcher.qml" : ""
+        source: Qt.platform.os === "android"? "launcher/launcher.qml" : ""
         focus: true
         asynchronous: true
         visible: status == Loader.Ready
