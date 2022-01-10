@@ -18,7 +18,6 @@ Item {
         print("Screen.height",Screen.height)
         print("Screen.width",Screen.width)
         //list.model = appsModel//__platform.applicationList()
-
     }
     //    Connections
     //        {
@@ -47,56 +46,13 @@ Item {
 
 
 
-//    Column {
-//        id : appDelegate
-//        property bool isCurrent: ListView.isCurrentItem
-//        width: root.width/5
-//        height: root.height/5
-//        Rectangle{
-//            id: appBanner2
-//            anchors.horizontalCenter: parent.horizontalCenter
-//            //radius: 20
-//            height:  parent.height//root.height * 0.2
-//            width: height * 1.7
-//            color: "grey"
-//            Text{
-//                anchors.fill: parent
-//                text: modelData.applicationName
-//                wrapMode: Text.Wrap
-//            }
-//            Image {
-//                anchors.fill: parent
-//                source: "image://icon/" + modelData.packageName
-//            }
-//        }
-//        Text {
-//            visible: isCurrent? true: false
-//            horizontalAlignment: Text.AlignHCenter
-//            //verticalAlignment: Text.AlignVCenter
-//            anchors.horizontalCenter: parent.horizontalCenter
-//            width : appBanner2.width
-//            height : list.height * 0.2
-//            text: modelData.applicationName
-//            font.pixelSize: width / 9
-//            color:"white"; style: Text.Outline
-//            styleColor: "black"
-//            wrapMode: Text.Wrap
-//        }
-//    }
-
     ListView{
         id: list
-        //anchors.fill: parent
         height: parent.height * 0.2
         width: parent.width
         anchors.left: parent.left
         anchors.bottom: parent.bottom
-
         model: appsModel
-        //        anchors.verticalCenter: parent.verticalCenter
-        //        anchors.verticalCenterOffset: parent.height/4
-        //        anchors.horizontalCenterOffset: -parent.width/20
-        //        anchors.horizontalCenter: parent.horizontalCenter
         focus: true
         clip: true
         spacing: 15
@@ -131,9 +87,7 @@ Item {
                         __platform.launchApplication(appsModel[currentIndex].packageName)
                         event.accepted = true
                     }
-
                     break
-
                     case Qt.Key_Menu:
                     case Qt.Key_Back:
                     print("Key_Back")//__platform.pickWallpaper()
@@ -156,14 +110,11 @@ Item {
                     anchors.centerIn: parent
                     text: modelData.packageName === "plus"? "+" : modelData.applicationName
                     font.pixelSize: modelData.packageName === "plus"? 80 : 10
-//                    horizontalAlignment : Text.AlignHCente
-//                    verticalAlignment :
-
                     wrapMode: Text.Wrap
                 }
                 Image {
                     anchors.fill: parent
-                    source: modelData.packageName === "plus" ? "images/plus.png"
+                    source: modelData.packageName === "plus" ? ""
                                                              : "image://icon/" + modelData.packageName
                 }
             }
@@ -189,10 +140,18 @@ Item {
     ListView{
         id: addingList
         visible: false
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        x: list.currentItem.x
+        y: list.currentItem.y
+        //highlightRangeMode: ListView.ApplyRange
+        preferredHighlightBegin:root.height/2 -40 //root.height/2 - appBanner2.height/2 //
+        preferredHighlightEnd: root.height/2 +40 //root.height/2 + appBanner2.height/2 //
+        highlightRangeMode: ListView.StrictlyEnforceRange
+        anchors.verticalCenter: list.verticalCenter
+        //anchors.horizontalCenter: list.horizontalCenter
+        //anchors.right: parent.right
+        //anchors.bottom: parent.bottom
         height: root.height
-        width: root.width /6
+        width: root.width /5.5
         //model: __platform.applicationList()
         focus: false
         clip: true
@@ -236,38 +195,38 @@ Item {
             }
 
         delegate: //appDelegate
-                    Column {
-                    property bool isCurrent: ListView.isCurrentItem
-                    Rectangle{
-                        id: appBanner2
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: addingList.width
-                        height: width * 0.6//addingList.height * 0.8
-                        color: "grey"
-                        Text{
-                            anchors.fill: parent
-                            text: modelData.applicationName
-                            wrapMode: Text.Wrap
-                        }
-                        Image {
-                            anchors.fill: parent
-                            source: "image://icon/" + modelData.packageName
-                        }
-                    }
-                    Text {
-                        visible: isCurrent? true: false
-                        horizontalAlignment: Text.AlignHCenter
-                        //verticalAlignment: Text.AlignVCenter
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width : appBanner2.width
-                        height : appBanner2.height * 0.2
-                        text: modelData.applicationName
-                        font.pixelSize: width / 9
-                        color:"white"; style: Text.Outline
-                        styleColor: "black"
-                        wrapMode: Text.Wrap
-                    }
+                  Column {
+            property bool isCurrent: ListView.isCurrentItem
+            Rectangle{
+                id: appBanner2
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: addingList.width
+                height: width * 0.6//addingList.height * 0.8
+                color: "grey"
+                Text{
+                    anchors.fill: parent
+                    text: modelData.applicationName
+                    wrapMode: Text.Wrap
                 }
+                Image {
+                    anchors.fill: parent
+                    source: "image://icon/" + modelData.packageName
+                }
+            }
+            Text {
+                visible: isCurrent? true: false
+                horizontalAlignment: Text.AlignHCenter
+                //verticalAlignment: Text.AlignVCenter
+                anchors.horizontalCenter: parent.horizontalCenter
+                width : appBanner2.width
+                height : appBanner2.height * 0.2
+                text: modelData.applicationName
+                font.pixelSize: width / 9
+                color:"white"; style: Text.Outline
+                styleColor: "black"
+                wrapMode: Text.Wrap
+            }
+        }
     }
 
 }

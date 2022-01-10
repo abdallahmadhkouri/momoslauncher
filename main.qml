@@ -101,7 +101,7 @@ Window {
     Loader{
         anchors.top: parent.top
         source: "digitalClock/digitalClock.qml"
-        anchors.topMargin: 20
+        anchors.topMargin: 12
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.horizontalCenterOffset: 130
         asynchronous: true
@@ -110,9 +110,9 @@ Window {
 
     Loader{
         anchors.right: parent.right
-        anchors.rightMargin: 5
+        anchors.rightMargin: 2
         anchors.top: parent.top
-        anchors.topMargin: 110
+        anchors.topMargin: 95
         source: "prayerTimes/prayerTimes.qml"
         asynchronous: true
         visible: status == Loader.Ready

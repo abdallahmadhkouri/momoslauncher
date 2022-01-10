@@ -14,7 +14,7 @@ Item {
     Text {
         id: timeText
         text: "time"
-        font.pixelSize: 30
+        font.pixelSize: 25
         color: "white"
         style: Text.Outline; styleColor: "black";
     }
@@ -23,7 +23,7 @@ Item {
         id: dateText
         text: "date"
         anchors.top: timeText.bottom
-        font.pixelSize: 10
+        font.pixelSize: 14
         color: "white"
         style: Text.Outline; styleColor: "black";
         anchors.horizontalCenter: timeText.horizontalCenter

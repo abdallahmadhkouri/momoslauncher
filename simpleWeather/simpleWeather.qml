@@ -12,7 +12,7 @@ Item {
     Text {
         id: weatherTemp
         text: "-"
-        font.pixelSize: 40
+        font.pixelSize: 50
         anchors.centerIn: parent
         color:"white"; style: Text.Outline; styleColor: "black";
     }
@@ -22,7 +22,7 @@ Item {
         anchors.horizontalCenter: weatherTemp.horizontalCenter
         anchors.horizontalCenterOffset: -14
         text: "-"
-        font.pixelSize: 13
+        font.pixelSize: 18
         color:"white"; style: Text.Outline; styleColor: "black";
 
         //anchors.verticalCenter: parent.verticalCenter
