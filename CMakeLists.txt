@@ -9,12 +9,13 @@ find_package(Qt6 6.2 COMPONENTS Quick REQUIRED)
 
 qt_add_executable(appmomosLauncher
     main.cpp
-    platform.h
-    platform.cpp
-    iconprovider.h
-    iconprovider.cpp
+#    platform.h
+#    platform.cpp
+#    iconprovider.h
+#    iconprovider.cpp
 )
 
+if(ANDROID)
 #SAA : from example qws21 presentation
 set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
 set_property(TARGET appmomosLauncher APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
@@ -27,6 +28,7 @@ add_custom_target(android
     ${android_package_dir}/build.gradle
     ${android_package_dir}/gradle.properties
     )
+endif()
 
 qt_add_qml_module(appmomosLauncher
     URI momosLauncher
@@ -39,6 +41,9 @@ qt_add_qml_module(appmomosLauncher
     simpleWeather/restService.js
     launcher/launcher.qml
     images/background.jpg
+    images/moon.png
+    images/star.png
+    images/sun.png
 )
 
 target_compile_definitions(appmomosLauncher
