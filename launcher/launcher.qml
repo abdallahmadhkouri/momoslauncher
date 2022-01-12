@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import QtQuick.Controls
 import QtQuick.Layouts
+import Qt.labs.settings
 
 //TODO
 //an impression that there is other elements in the list
@@ -9,15 +10,38 @@ Item {
     width: 600; height: 400
 
     //property var appsModel: [{"applicationName":"YouTube","packageName":"com.google.android.youtube.tv"},{"applicationName":"Jellyfin","packageName":"org.jellyfin.androidtv"},{"applicationName":"Downloader","packageName":"com.esaba.downloader"},{"applicationName":"appmomosLauncher","packageName":"com.momoslab.momosLauncher"},{"applicationName":"Play Store","packageName":"com.android.vending"},{"applicationName":"Plex","packageName":"com.plexapp.android"},{"applicationName":"Android TV Remote Service","packageName":"com.google.android.tv.remote.service"}]
-    property var appsModel:[{"applicationName":"","packageName":"plus"}]
+    property var appsModel //: [{"applicationName":"","packageName":"plus"}]
     property var allAppsModel
+
+    property var datastore
+
+    Settings {
+       property alias datastore: root.datastore
+     }
 
     Component.onCompleted:
     {
-        print("__platform.applicationList()",JSON.stringify(__platform.applicationList()))
-        print("Screen.height",Screen.height)
-        print("Screen.width",Screen.width)
-        //list.model = appsModel//__platform.applicationList()
+        if (datastore) {
+            print("------", datastore)
+            print(JSON.parse(datastore))
+            //appsModel = datastore
+            appsModel = JSON.parse(datastore)
+            __platform.applicationList()
+//            for (var i = 0; i < appsModel.length; ++i) //dataModel.append(datamodel[i])
+//                __platform.applicationList()
+              //for (var i = 0; i < datamodel.length; ++i) dataModel.append(datamodel[i])
+            }
+        else{
+            appsModel = [{"applicationName":"","packageName":"plus"}]
+        }
+
+
+
+//        print("__platform.applicationList()",JSON.stringify(__platform.applicationList()))
+//        print("Screen.height",Screen.height)
+//        print("Screen.width",Screen.width)
+//        list.model = appsModel//__platform.applicationList()
+
     }
     //    Connections
     //        {
@@ -177,6 +201,8 @@ Item {
                     appsModel.splice(appsModel.length -1, 0, {"applicationName":allAppsModel[currentIndex].applicationName,"packageName":allAppsModel[currentIndex].packageName})
                     //appsModel.push({"applicationName":"+","packageName":"plus"})
                     list.model = appsModel
+                    //save the model on disk
+                    datastore = JSON.stringify(appsModel)
                     addingList.focus = false
                     addingList.visible = false
                     list.focus = true
