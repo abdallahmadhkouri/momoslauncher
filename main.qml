@@ -103,14 +103,14 @@ Window {
         source: "digitalClock/digitalClock.qml"
         anchors.topMargin: 12
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.horizontalCenterOffset: 130
+        anchors.horizontalCenterOffset: 145
         asynchronous: true
         visible: status == Loader.Ready
     }
 
     Loader{
         anchors.right: parent.right
-        anchors.rightMargin: 47
+        anchors.rightMargin: 70
         anchors.top: parent.top
         anchors.topMargin: 95
         source: "prayerTimes/prayerTimes.qml"
@@ -120,9 +120,9 @@ Window {
 
     Loader{
         anchors.left: parent.left
-        anchors.leftMargin: 100
+        anchors.leftMargin: 85
         anchors.top: parent.top
-        anchors.topMargin: 130
+        anchors.topMargin: 110
         source: "simpleWeather/simpleWeather.qml"
         asynchronous: true
         visible: status == Loader.Ready

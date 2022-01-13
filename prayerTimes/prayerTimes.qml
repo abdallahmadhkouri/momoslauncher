@@ -13,11 +13,11 @@ Item {
     property string country : "france"
     property var times: ["01:00", "02:00", "04:00", "05:00", "06:00", "07:00", "08:00"]
 
-    property int fontSize : 12
-    property int rowSpacing: width/7
+    property int fontSize : 15
+    property int rowSpacing: width/11
 
     Column{
-        //        spacing: 9
+        spacing: -4
         anchors.fill: parent
         Row{
             spacing: rowSpacing
@@ -29,7 +29,6 @@ Item {
             }
             Text {
                 id: nextPrayerTxt
-                text: "الصلاة القادمة"
                 font.pixelSize: 23
                 color:"white"; style: Text.Outline; styleColor: "black";
             }

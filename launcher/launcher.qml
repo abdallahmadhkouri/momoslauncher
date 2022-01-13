@@ -12,12 +12,11 @@ Item {
     //property var appsModel: [{"applicationName":"YouTube","packageName":"com.google.android.youtube.tv"},{"applicationName":"Jellyfin","packageName":"org.jellyfin.androidtv"},{"applicationName":"Downloader","packageName":"com.esaba.downloader"},{"applicationName":"appmomosLauncher","packageName":"com.momoslab.momosLauncher"},{"applicationName":"Play Store","packageName":"com.android.vending"},{"applicationName":"Plex","packageName":"com.plexapp.android"},{"applicationName":"Android TV Remote Service","packageName":"com.google.android.tv.remote.service"}]
     property var appsModel //: [{"applicationName":"","packageName":"plus"}]
     property var allAppsModel
-
     property var datastore
 
     Settings {
-       property alias datastore: root.datastore
-     }
+        property alias datastore: root.datastore
+    }
 
     Component.onCompleted:
     {
@@ -27,48 +26,19 @@ Item {
             //appsModel = datastore
             appsModel = JSON.parse(datastore)
             __platform.applicationList()
-//            for (var i = 0; i < appsModel.length; ++i) //dataModel.append(datamodel[i])
-//                __platform.applicationList()
-              //for (var i = 0; i < datamodel.length; ++i) dataModel.append(datamodel[i])
-            }
+            //            for (var i = 0; i < appsModel.length; ++i) //dataModel.append(datamodel[i])
+            //                __platform.applicationList()
+            //for (var i = 0; i < datamodel.length; ++i) dataModel.append(datamodel[i])
+        }
         else{
             appsModel = [{"applicationName":"","packageName":"plus"}]
         }
-
-
-
-//        print("__platform.applicationList()",JSON.stringify(__platform.applicationList()))
-//        print("Screen.height",Screen.height)
-//        print("Screen.width",Screen.width)
-//        list.model = appsModel//__platform.applicationList()
+        //        print("__platform.applicationList()",JSON.stringify(__platform.applicationList()))
+        //        print("Screen.height",Screen.height)
+        //        print("Screen.width",Screen.width)
+        //        list.model = appsModel//__platform.applicationList()
 
     }
-    //    Connections
-    //        {
-    //            target: __platform
-    //            onPackagesChanged: list.model = __platform.applicationList()
-    //        }
-
-
-
-    //    ListModel {
-    //        id: appsModel
-    //        property string language: "en"
-    //        ListElement {
-    //            applicationName: "Jellyfin"
-    //            packageName: "org.jellyfin.androidtv"
-    //        }
-    //        ListElement {
-    //            applicationName: "Downloader"
-    //            packageName: "com.esaba.downloader"
-    //        }
-    //        ListElement {
-    //            applicationName: "Play Store"
-    //            packageName: "com.android.vending"
-    //        }
-    //    }
-
-
 
     ListView{
         id: list
@@ -89,28 +59,73 @@ Item {
             //radius: 20
         }
         highlightMoveDuration: 50
+        property bool returnPressed: false
 
-        Keys.onPressed:
-            //print(__platform.is24HourFormat())
+        Timer {
+            id: timer
+            interval: 1200; running: false; repeat: false
+            onTriggered:
+            {
+                print("long Press deteced! ")
+                //                if (appsModel[currentIndex].packageName !== "plus")
+                //                {
+                deleteButton.focus = true
+                //                }
+            }
+        }
+
+        Keys.onReleased:
             (event)=>{
-                switch(event.key)
-                {
-                    case Qt.Key_Enter:
-                    case Qt.Key_Return:
-                    print(appsModel[currentIndex].packageName)
+                print("released: ", event.key)
+                                switch(event.key)
+                                {
+                                    case 16777221:
+//                if(returnPressed === true)
+//                {
+//                    returnPressed = false
+                    print("stopping timer")
+                    timer.stop()
+
                     if (appsModel[currentIndex].packageName === "plus")
                     {
                         allAppsModel = __platform.applicationList()
                         addingList.model = allAppsModel
                         addingList.visible = true
                         addingList.focus = true
-                        event.accepted = true
                     }
                     else
                     {
-                        __platform.launchApplication(appsModel[currentIndex].packageName)
-                        event.accepted = true
+                        if(deleteButton.focus === true)
+                        {
+                            print("deleteButton.focus === true")
+                            //appsModel.splice(appsModel.length -1, 0, {"applicationName":allAppsModel[currentIndex].applicationName,"packageName":allAppsModel[currentIndex].packageName})
+                            appsModel.splice(appsModel[currentIndex],1)
+                            datastore = JSON.stringify(appsModel)
+                            deleteButton.focus = false
+                        }
+                        else
+                        {
+                            __platform.launchApplication(appsModel[currentIndex].packageName)
+                        }
                     }
+                    event.accepted = true
+                    break
+
+                }
+            }
+        Keys.onPressed:
+            //print(__platform.is24HourFormat())
+            (event)=>{
+                print("pressed: ", event.key)
+                switch(event.key)
+                {
+                    case Qt.Key_Enter:
+                    case Qt.Key_Return:
+                    if(deleteButton.focus === false){
+                        timer.start()
+                        returnPressed = true
+                    }
+                    event.accepted = true
                     break
                     case Qt.Key_Menu:
                     case Qt.Key_Back:
@@ -120,14 +135,16 @@ Item {
                 }
             }
 
-        delegate:     Column {
+        delegate:
+            Column {
             //id : appDelegate
             property bool isCurrent: ListView.isCurrentItem
+
             Rectangle{
                 id: appBanner
                 anchors.horizontalCenter: parent.horizontalCenter
                 //radius: 20
-                height: list.height * 0.8
+                height: list.height * 0.65
                 width: height * 1.7
                 color: "grey"
                 Text{
@@ -142,6 +159,8 @@ Item {
                                                              : "image://icon/" + modelData.packageName
                 }
             }
+
+
             Text {
                 visible: isCurrent? true: false
                 horizontalAlignment: Text.AlignHCenter
@@ -190,9 +209,9 @@ Item {
         }
         highlightMoveDuration: 50
 
-        Keys.onPressed:
-            //print(__platform.is24HourFormat())
+        Keys.onReleased:
             (event)=>{
+                print(event.key)
                 switch(event.key)
                 {
                     case Qt.Key_Enter:
@@ -254,5 +273,47 @@ Item {
             }
         }
     }
+
+    MouseArea{
+        id: deleteButton
+        x : list.currentItem.x + list.height * 0.9
+        y : list.currentItem.y + list.height * 3.8
+        width: 23
+        height: 23
+        visible: focus
+        focus: false
+        property bool firstRelease: true
+
+        onFocusChanged: firstRelease = true
+
+        Keys.onReleased:
+            (event)=>{
+                print("MouseArea : ",event.key)
+                if (event.key === 16777221 & firstRelease === false)// Qt.Key_Return)
+                {
+                    print("onReleased inside", appsModel[list.currentIndex])
+                    print("onReleased inside", list.currentIndex)
+                    appsModel.splice(list.currentIndex,1)
+                    list.model = appsModel
+                    list.focus = true
+                    deleteButton.focus = false
+                }
+                firstRelease = false
+                event.accepted = true
+            }
+
+
+        Rectangle{
+            anchors.fill: parent
+            color: "red"
+            radius: 23
+            Text {
+                anchors.centerIn: parent
+                text: "x"
+                font.pixelSize: 16
+            }
+        }
+    }
+
 
 }
