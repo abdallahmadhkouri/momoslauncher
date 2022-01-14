@@ -5,6 +5,7 @@ import Qt.labs.settings
 
 //TODO
 //an impression that there is other elements in the list
+//bug: elements in larger list (close button decaled)
 Item {
     id: root
     width: 600; height: 400

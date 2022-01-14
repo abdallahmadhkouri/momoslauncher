@@ -4,6 +4,8 @@ import QtQml
 import QtQuick.Layouts
 import "restService.js" as Service
 
+//TODO: bug : minutes -1 in case of 04:0-1:01
+
 Item {
     id: prayerTimes
     width: 150
@@ -146,15 +148,17 @@ Item {
 
     function calculateNextPrayer(){
 //        var locale =  Qt.locale()
-//        var dateTimeString = "18:46:00"
+//        var dateTimeString = "22:25:00"
 //        var  currentDate = Date.fromLocaleTimeString(locale, dateTimeString, "hh:mm:ss")
 //        print("currentDate ::::: ", currentDate)
+        //var currentDate = new Date()
+        //var currentDate = nowDate.getHours() + ":" + nowDate.getMinutes() + ":" + nowDate.getSeconds()
+
         var currentDate = new Date()
         var i = 0
         for(i=0; i<times.length; i++){
             var paryerTimeHours = parseInt(times[i].split(":")[0])
             var paryerTimeMinutes = parseInt(times[i].split(":")[1])
-
             if( (paryerTimeHours*60)+paryerTimeMinutes > (currentDate.getHours()*60)+currentDate.getMinutes() )
                 break;
         }
@@ -164,6 +168,7 @@ Item {
             i = 6
             paryerTimeSeconds = parseInt(times[i].split(":")[0]) * 60 * 60 + parseInt(times[i].split(":")[1]) * 60 + 60
             paryerTimeSeconds += 24 * 60 * 60
+
         } else {
             paryerTimeSeconds = parseInt(times[i].split(":")[0]) * 60 * 60 + parseInt(times[i].split(":")[1]) * 60 + 60
         }
@@ -171,38 +176,48 @@ Item {
         var nowSeconds = currentDate.getHours() * 60 * 60 + currentDate.getMinutes() * 60 + currentDate.getSeconds()
 
         var remainingHours = Math.floor((paryerTimeSeconds - nowSeconds)/60/60) % 24
-        var remainingMinutes = Math.floor((paryerTimeSeconds - nowSeconds)/60) % 60 -1
+        var remainingMinutes = Math.floor((paryerTimeSeconds - nowSeconds)/60) % 60 //-1
         var remainingSeconds = (paryerTimeSeconds - nowSeconds) % 60
 
-        nextPrayerTime.text = (remainingHours < 10 ? "0" : "") + remainingHours + ":"
-                + (remainingMinutes < 10 ? "0" : "") + remainingMinutes + ":"
-                + (remainingSeconds < 10 ? "0" : "") + remainingSeconds
-
-        switch (i){
-        case 0:
-            nextPrayerTxt.text = "الفجر بعد"
-            break;
-        case 1:
-            nextPrayerTxt.text = "الشروق بعد"
-            break;
-        case 2:
-            nextPrayerTxt.text = "الظهر بعد"
-            break;
-        case 3:
-            nextPrayerTxt.text = "العصر بعد"
-            break;
-        case 4:
-            nextPrayerTxt.text = "المغرب بعد"
-            break;
-        case 5:
-            nextPrayerTxt.text = "العشاء بعد"
-            break;
-        case 6:
-            nextPrayerTxt.text = "الفجر بعد"
-            break;
-
+        if(i === 6) {
+            nextPrayerTime.text  = ""
+        }
+        else{
+            nextPrayerTime.text = (remainingHours < 10 ? "0" : "") + remainingHours + ":"
+                    + (remainingMinutes < 10 ? "0" : "") + remainingMinutes + ":"
+                    + (remainingSeconds < 10 ? "0" : "") + remainingSeconds
         }
 
+
+
+        //temporary, until we add tomorrow times feature
+//        if(i === 6) {
+//            print("lllllllll")
+//            nextPrayerTxt.text = "aaaa"
+//        }
+//        else{
+//            print("lllllllll")
+            nextPrayerTxt.text = getVakitName(i)
+//        }
+
+    }
+
+    function getVakitName(i){
+        if (i === 0 ){
+            return qsTr("الفجر بعد")
+        } else if (i === 6){
+            return qsTr("")
+        } else if (i === 1){
+            return qsTr("الشروق بعد")
+        } else if (i === 2){
+            return qsTr("الظهر بعد")
+        } else if (i === 3){
+            return qsTr("العصر بعد")
+        } else if (i === 4){
+            return qsTr("المغرب بعد")
+        } else if (i === 5){
+            return qsTr("العشاء بعد")
+        }
     }
 
     function checkAladhan(){

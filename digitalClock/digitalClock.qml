@@ -31,7 +31,7 @@ Item {
 
     Timer {
         id: timeUpdater
-        interval: 100
+        interval: 1000
         running: true
         repeat: true
         property var locale: Qt.locale()
