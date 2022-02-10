@@ -128,6 +128,16 @@ Window {
         visible: status == Loader.Ready
     }
 
+//    Loader{
+//        anchors.left: parent.left
+//        anchors.leftMargin: 85
+//        anchors.top: parent.top
+//        anchors.topMargin: 110
+//        source: "weekWeather/weekWeather.qml"
+//        asynchronous: true
+//        visible: status == Loader.Ready
+//    }
+
 
     Loader{
         anchors.left: parent.left

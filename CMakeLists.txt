@@ -39,6 +39,8 @@ qt_add_qml_module(appmomosLauncher
     prayerTimes/restService.js
     simpleWeather/simpleWeather.qml
     simpleWeather/restService.js
+    weekWeather/weekWeather.qml
+    weekWeather/restService.js
     launcher/launcher.qml
     images/background.jpg
     images/moon.png

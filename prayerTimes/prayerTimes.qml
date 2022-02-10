@@ -25,7 +25,7 @@ Item {
             spacing: rowSpacing
             Text {
                 id: nextPrayerTime
-                text: ":"
+                text: " "
                 font.pixelSize: 23
                 color:"white"; style: Text.Outline; styleColor: "black";
             }
@@ -40,7 +40,7 @@ Item {
             spacing: rowSpacing
             Text {
                 id: fajrTime
-                text: times[0]//":"
+                text: ":" //times[0]
                 font.pixelSize: fontSize
                 color:"white"; style: Text.Outline; styleColor: "black";
             }
@@ -55,7 +55,7 @@ Item {
             spacing: rowSpacing
             Text {
                 id: sunriseTime
-                text: times[1] // ":"
+                text:  ":" //times[1]
                 font.pixelSize: fontSize
                 color:"white"; style: Text.Outline; styleColor: "black";
             }
@@ -176,7 +176,7 @@ Item {
         var nowSeconds = currentDate.getHours() * 60 * 60 + currentDate.getMinutes() * 60 + currentDate.getSeconds()
 
         var remainingHours = Math.floor((paryerTimeSeconds - nowSeconds)/60/60) % 24
-        var remainingMinutes = Math.floor((paryerTimeSeconds - nowSeconds)/60) % 60 //-1
+        var remainingMinutes = (Math.floor((paryerTimeSeconds - nowSeconds)/60) % 60) -1
         var remainingSeconds = (paryerTimeSeconds - nowSeconds) % 60
 
         if(i === 6) {

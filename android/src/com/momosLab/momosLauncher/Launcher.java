@@ -55,9 +55,27 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         }
         catch(Exception e)
         {
+            Log.d("Launcher", "saif2 ");
             // load generic application icon if we were unable to load requested
             Log.w("Launcher", "exception getApplicationIcon for " + packageName, e);
             icon = getDefaultApplicationIcon();
+        }
+
+        if (icon == null)
+        {
+        Log.d("Launcher", "saif1 ");
+        try
+        {
+        icon = manager.getApplicationIcon(packageName);
+        }
+    catch(Exception e)
+    {
+        Log.d("Launcher", "saif2 ");
+        // load generic application icon if we were unable to load requested
+        Log.w("Launcher", "exception getApplicationIcon for " + packageName, e);
+        icon = getDefaultApplicationIcon();
+    }
+
         }
 
         // convert to byte array
