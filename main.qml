@@ -2,6 +2,10 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Particles
+import widgets.digitalClock
+import widgets.simpleWeather
+import widgets.prayerTimes
+import widgets.launcher
 
 //Cleaner code (to sha
 //
@@ -100,7 +104,8 @@ Window {
 
     Loader{
         anchors.top: parent.top
-        source: "digitalClock/digitalClock.qml"
+//        source: "digitalClock/digitalClock.qml"
+        source: "../widgets/digitalClock/digitalClock.qml"
         anchors.topMargin: 12
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.horizontalCenterOffset: 145
@@ -113,7 +118,8 @@ Window {
         anchors.rightMargin: 70
         anchors.top: parent.top
         anchors.topMargin: 95
-        source: "prayerTimes/prayerTimes.qml"
+//        source: "prayerTimes/prayerTimes.qml"
+        source: "../widgets/prayerTimes/prayerTimes.qml"
         asynchronous: true
         visible: status == Loader.Ready
     }
@@ -123,7 +129,8 @@ Window {
         anchors.leftMargin: 85
         anchors.top: parent.top
         anchors.topMargin: 110
-        source: "simpleWeather/simpleWeather.qml"
+//        source: "simpleWeather/simpleWeather.qml"
+        source: "../widgets/simpleWeather/simpleWeather.qml"
         asynchronous: true
         visible: status == Loader.Ready
     }
@@ -145,7 +152,8 @@ Window {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 50
         width: 600; height: 400
-        source: Qt.platform.os === "android"? "launcher/launcher.qml" : ""
+//        source: Qt.platform.os === "android"? "launcher/launcher.qml" : ""
+        source: Qt.platform.os === "android"? "../widgets/launcher/launcher.qml" : ""
         focus: true
         asynchronous: true
         visible: status == Loader.Ready

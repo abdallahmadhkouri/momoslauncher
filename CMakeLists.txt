@@ -34,22 +34,36 @@ qt_add_qml_module(appmomosLauncher
     URI momosLauncher
     VERSION 1.0
     QML_FILES main.qml 
-    digitalClock/digitalClock.qml
-    prayerTimes/prayerTimes.qml
-    prayerTimes/restService.js
-    simpleWeather/simpleWeather.qml
-    simpleWeather/restService.js
-    weekWeather/weekWeather.qml
-    weekWeather/restService.js
-    launcher/launcher.qml
+#    digitalClock/digitalClock.qml
+#    prayerTimes/prayerTimes.qml
+#    prayerTimes/restService.js
+#    simpleWeather/simpleWeather.qml
+#    simpleWeather/restService.js
+#    weekWeather/weekWeather.qml
+#    weekWeather/restService.js
+#    launcher/launcher.qml
     images/background.jpg
-    images/moon.png
-    images/star.png
-    images/sun.png
-    images/plus.png
+#    images/moon.png
+#    images/star.png
+#    images/sun.png
+#    images/plus.png
 )
 
 target_compile_definitions(appmomosLauncher
     PRIVATE $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:QT_QML_DEBUG>)
 target_link_libraries(appmomosLauncher
     PRIVATE Qt6::Quick)
+target_link_libraries(appmomosLauncher
+    PRIVATE digitalClockModule)
+target_link_libraries(appmomosLauncher
+    PRIVATE simpleWeatherModule)
+target_link_libraries(appmomosLauncher
+    PRIVATE prayerTimesModule)
+target_link_libraries(appmomosLauncher
+    PRIVATE launcherModule)
+
+add_subdirectory(widgets/digitalClock)
+add_subdirectory(widgets/simpleWeather)
+add_subdirectory(widgets/prayerTimes)
+add_subdirectory(widgets/launcher)
+
