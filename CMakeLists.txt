@@ -9,10 +9,10 @@ find_package(Qt6 6.2 COMPONENTS Quick REQUIRED)
 
 qt_add_executable(appmomosLauncher
     main.cpp
-    platform.h
-    platform.cpp
-    iconprovider.h
-    iconprovider.cpp
+#    platform.h
+#    platform.cpp
+#    iconprovider.h
+#    iconprovider.cpp
 )
 
 if(ANDROID)

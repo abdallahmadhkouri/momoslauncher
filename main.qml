@@ -7,6 +7,10 @@ import widgets.simpleWeather
 import widgets.prayerTimes
 import widgets.launcher
 
+//TODO
+//an impression that there is other elements in the list
+//bug: elements in larger list (close button decaled)
+
 //Cleaner code (to sha
 //
 Window {
@@ -15,94 +19,29 @@ Window {
     height: Screen.height
     visible: true
     title: qsTr("Hello World")
+
+    property string city : "montigny-le-bretonneux"
+    property string country : "france"
+
     Image {
         id: background
         anchors.fill: parent
         source: "images/background.jpg"
     }
 
-//    Item {
-//        id: environment
-//        width: parent.width; height: parent.height
-
-//        // Let's draw the sky...
-//        Rectangle {
-//            anchors { left: parent.left; top: parent.top; right: parent.right; bottom: parent.verticalCenter }
-//            //! [0]
-//            gradient: Gradient {
-//                GradientStop {
-//                    position: 0.0
-//                    SequentialAnimation on color {
-//                        loops: Animation.Infinite
-//                        ColorAnimation { from: "#14148c"; to: "#0E1533"; duration: 5000 }
-//                        ColorAnimation { from: "#0E1533"; to: "#14148c"; duration: 5000 }
-//                    }
-//                }
-//                GradientStop {
-//                    position: 1.0
-//                    SequentialAnimation on color {
-//                        loops: Animation.Infinite
-//                        ColorAnimation { from: "#14aaff"; to: "#437284"; duration: 5000 }
-//                        ColorAnimation { from: "#437284"; to: "#14aaff"; duration: 5000 }
-//                    }
-//                }
-//            }
-//            //! [0]
-//        }
-
-//        // the sun, moon, and stars
-//        Item {
-//            width: parent.width; height: 2 * parent.height
-//            NumberAnimation on rotation { from: 0; to: 360; duration: 10000; loops: Animation.Infinite }
-//            Image {
-//                source: "images/sun.png"; y: 10; anchors.horizontalCenter: parent.horizontalCenter
-//                rotation: -3 * parent.rotation
-//            }
-//            Image {
-//                source: "images/moon.png"; y: parent.height - 74; anchors.horizontalCenter: parent.horizontalCenter
-//                rotation: -parent.rotation
-//            }
-//            ParticleSystem {
-//                id: particlesystem
-//                x: 0; y: parent.height/2
-//                width: parent.width; height: parent.height/2
-//                ImageParticle {
-//                    source: "images/star.png"
-//                    groups: ["star"]
-//                    color: "#00333333"
-//                    SequentialAnimation on opacity {
-//                        loops: Animation.Infinite
-//                        NumberAnimation { from: 0; to: 1; duration: 5000 }
-//                        NumberAnimation { from: 1; to: 0; duration: 5000 }
-//                    }
-//                }
-//                Emitter {
-//                    group: "star"
-//                    anchors.fill: parent
-//                    emitRate: parent.width / 50
-//                    lifeSpan: 5000
-//                }
-//            }
-//        }
-
-//        // ...and the ground.
-//        Rectangle {
-//            anchors { left: parent.left; top: parent.verticalCenter; right: parent.right; bottom: parent.bottom }
-//            gradient: Gradient {
-//                GradientStop {
-//                    position: 0.0
-//                    SequentialAnimation on color {
-//                        loops: Animation.Infinite
-//                        ColorAnimation { from: "#80c342"; to: "#001600"; duration: 5000 }
-//                        ColorAnimation { from: "#001600"; to: "#80c342"; duration: 5000 }
-//                    }
-//                }
-//                GradientStop { position: 1.0; color: "#006325" }
-//            }
-//        }
-//    }
+    Text{
+        text: city
+        anchors.top: parent.top
+        anchors.topMargin: 70
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.horizontalCenterOffset: -6
+        font.pixelSize: 17
+        color: "white"
+        style: Text.Outline; styleColor: "black";
+    }
 
     Loader{
+        id: digitalClockLdr
         anchors.top: parent.top
 //        source: "digitalClock/digitalClock.qml"
         source: "../widgets/digitalClock/digitalClock.qml"
@@ -114,17 +53,26 @@ Window {
     }
 
     Loader{
+        id: prayerTimesLdr
         anchors.right: parent.right
         anchors.rightMargin: 70
         anchors.top: parent.top
         anchors.topMargin: 95
-//        source: "prayerTimes/prayerTimes.qml"
+        //        source: "prayerTimes/prayerTimes.qml"
         source: "../widgets/prayerTimes/prayerTimes.qml"
         asynchronous: true
         visible: status == Loader.Ready
+        onLoaded: {
+            if (prayerTimesLdr.status == Loader.Ready)
+            {
+                prayerTimesLdr.item.city = city
+                prayerTimesLdr.item.country = country
+            }
+        }
     }
 
     Loader{
+        id: simpleWeatherLdr
         anchors.left: parent.left
         anchors.leftMargin: 85
         anchors.top: parent.top
@@ -133,6 +81,12 @@ Window {
         source: "../widgets/simpleWeather/simpleWeather.qml"
         asynchronous: true
         visible: status == Loader.Ready
+        onLoaded: {
+            if (simpleWeatherLdr.status == Loader.Ready)
+            {
+                simpleWeatherLdr.item.city = city
+            }
+        }
     }
 
 //    Loader{
