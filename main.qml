@@ -1,7 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
-import QtQuick.Particles
 import widgets.digitalClock
 import widgets.simpleWeather
 import widgets.prayerTimes
