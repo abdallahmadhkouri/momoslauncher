@@ -1,0 +1,18 @@
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+  
+stages:
+  - build    
+
+build:
+  stage : build
+  image:
+    #name: "carlonluca/qt-dev:6.2.3"
+    name: "stateoftheartio/qt6:6.2-android-aqt"
+    entrypoint: [""]
+  script :
+    - pwd
+    - mkdir build
+    - cd build
+    - cmake ../
+    - make
