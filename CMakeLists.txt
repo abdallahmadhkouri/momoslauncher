@@ -7,19 +7,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 6.2 COMPONENTS Quick REQUIRED)
 
-qt_add_executable(appmomosLauncher
-    main.cpp
-    platform.h
-    platform.cpp
-    iconprovider.h
-    iconprovider.cpp
-)
-
 if(ANDROID)
-#SAA : from example qws21 presentation
+    #SAA : from example qws21 presentation
+    qt_add_executable(appmomosLauncher
+        main.cpp
+        platform.h
+        platform.cpp
+        iconprovider.h
+        iconprovider.cpp
+    )
 set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
 set_property(TARGET appmomosLauncher APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
-             "${android_package_dir}")
+    "${android_package_dir}")
 add_custom_target(android
     SOURCES
     ${android_package_dir}/AndroidManifest.xml
@@ -27,26 +26,18 @@ add_custom_target(android
     ${android_package_dir}/src/com/momoslab/momoslauncher/PackagesChangedReceiver.java
     ${android_package_dir}/build.gradle
     ${android_package_dir}/gradle.properties
+)
+else()
+    qt_add_executable(appmomosLauncher
+        main.cpp
     )
 endif()
 
 qt_add_qml_module(appmomosLauncher
     URI momosLauncher
     VERSION 1.0
-    QML_FILES main.qml 
-#    digitalClock/digitalClock.qml
-#    prayerTimes/prayerTimes.qml
-#    prayerTimes/restService.js
-#    simpleWeather/simpleWeather.qml
-#    simpleWeather/restService.js
-#    weekWeather/weekWeather.qml
-#    weekWeather/restService.js
-#    launcher/launcher.qml
+    QML_FILES main.qml
     images/background.jpg
-#    images/moon.png
-#    images/star.png
-#    images/sun.png
-#    images/plus.png
 )
 
 target_compile_definitions(appmomosLauncher

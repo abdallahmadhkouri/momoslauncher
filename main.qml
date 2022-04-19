@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls
 import widgets.digitalClock
 import widgets.simpleWeather
 import widgets.prayerTimes
