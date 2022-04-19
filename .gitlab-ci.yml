@@ -12,6 +12,8 @@ build:
     entrypoint: [""]
   script :
     - pwd
+    - ls
+    - ls widgets
     - mkdir build
     - cd build
     - cmake ../
