@@ -8,8 +8,8 @@ build:
   stage : build
   image:
     #name: "carlonluca/qt-dev:6.2.3"
-    #name: "stateoftheartio/qt6:6.2-android-aqt"
-    name: "stateoftheartio/qt6:6.2-mingw-aqt"
+    name: "stateoftheartio/qt6:6.2-android-aqt"
+    #name: "stateoftheartio/qt6:6.2-mingw-aqt"
     entrypoint: [""]
   script :
     - pwd
@@ -17,5 +17,5 @@ build:
     - ls widgets
     - mkdir build
     - cd build
-    - qt-cmake ../ -G Ninja -B 
-    - cmake --build 
+    - qt-cmake ../ -G Ninja -B .
+    - cmake --build .
