@@ -18,4 +18,6 @@ build:
     - mkdir build
     - cd build
     - qt-cmake ../ -G Ninja -B .
+    - ls
     - cmake --build .
+    - ls
