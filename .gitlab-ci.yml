@@ -17,5 +17,5 @@ build:
     - ls widgets
     - mkdir build
     - cd build
-    - cmake ../
-    - make
+    - qt-cmake ../ -G Ninja -B .
+    - cmake --build .
