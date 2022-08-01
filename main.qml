@@ -15,16 +15,34 @@ Window {
     width: Screen.width
     height: Screen.height
     visible: true
-    title: qsTr("Hello World")
+    color: "steelblue"
+    title: qsTr("ATV Launcher")
 
     property string city : "montigny-le-bretonneux"
     property string country : "france"
 
-    Image {
-        id: background
+    Component.onCompleted: launcherLdr.active = true
+
+    Rectangle {
         anchors.fill: parent
-        source: "images/background.jpg"
+        gradient: Gradient {
+          GradientStop {
+            position: 0.0
+            color: "#00000000"
+          }
+          GradientStop {
+            position: 1.0
+            color: "#FF000000"
+          }
+        }
     }
+
+//    Image {
+//        id: background
+//        anchors.fill: parent
+//        source: "images/background.jpg"
+//        visible: false
+//    }
 
     Text{
         text: city
@@ -39,6 +57,7 @@ Window {
 
     Loader{
         id: digitalClockLdr
+        //active: false
         anchors.top: parent.top
 //        source: "digitalClock/digitalClock.qml"
         source: "../widgets/digitalClock/digitalClock.qml"
@@ -51,6 +70,7 @@ Window {
 
     Loader{
         id: prayerTimesLdr
+        //active: false
         anchors.right: parent.right
         anchors.rightMargin: 70
         anchors.top: parent.top
@@ -70,6 +90,7 @@ Window {
 
     Loader{
         id: simpleWeatherLdr
+        //active: false
         anchors.left: parent.left
         anchors.leftMargin: 85
         anchors.top: parent.top
@@ -82,6 +103,8 @@ Window {
             if (simpleWeatherLdr.status == Loader.Ready)
             {
                 simpleWeatherLdr.item.city = city
+//                background.source = "images/background.jpg"
+//                background.visible = true
             }
         }
     }
@@ -98,6 +121,7 @@ Window {
 
 
     Loader{
+        id: launcherLdr
         anchors.left: parent.left
         anchors.leftMargin: 60
         anchors.bottom: parent.bottom
@@ -107,7 +131,13 @@ Window {
         source: Qt.platform.os === "android"? "../widgets/launcher/launcher.qml" : ""
         focus: true
         asynchronous: true
-        visible: status == Loader.Ready
+//        visible: status == Loader.Ready
+         onLoaded: {
+             digitalClockLdr.active = true
+             prayerTimesLdr.active = true
+             simpleWeatherLdr.active = true
+             background.visible = true
+         }
     }
 
 
