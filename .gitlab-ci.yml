@@ -2,7 +2,8 @@ variables:
   GIT_SUBMODULE_STRATEGY: recursive
   
 stages:
-  - build    
+  - build
+  - upload
 
 build:
   stage : build
@@ -21,3 +22,8 @@ build:
     - ls
     - cmake --build .
     - ls
+
+upload:
+  stage: upload
+  script:
+    - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file /builds/company31/momoslauncher/build/android-build//build/outputs/apk/debug/android-build-debug.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.1/android-build-debug.apk"'
