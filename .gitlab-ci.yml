@@ -28,4 +28,10 @@ upload:
   script:
     - pwd
     - ls
+    - ls ../
+    - ls ../build/android-build/
+    - ls ../build/android-build/build
+    - ls ../build/android-build//build
+    - ls ../build/android-build/build/outputs/
+    - ls ../build/android-build/build/outputs/apk/debug/
     - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file ../build/android-build//build/outputs/apk/debug/android-build-debug.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.1/android-build-debug.apk"'
