@@ -26,5 +26,6 @@ build:
 upload:
   stage: upload
   script:
+    - pwd
     - ls
-    - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file build/android-build//build/outputs/apk/debug/android-build-debug.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.1/android-build-debug.apk"'
+    - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file ../build/android-build//build/outputs/apk/debug/android-build-debug.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.1/android-build-debug.apk"'
