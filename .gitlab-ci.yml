@@ -25,7 +25,9 @@ build:
     - pwd
 upload:
   stage: upload
-  name: "stateoftheartio/qt6:6.3-android-aqt"  
+  image:
+    name: "stateoftheartio/qt6:6.3-android-aqt"  
+    entrypoint: [""]
   script:
     - ls
     - pwd
