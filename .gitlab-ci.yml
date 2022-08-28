@@ -23,10 +23,10 @@ build:
     - cmake --build .
     - ls
     - pwd
-    - ls    
-    - ls android-build/
-    - ls android-build/build
-    - ls android-build//build
-    - ls android-build/build/outputs/
-    - ls android-build/build/outputs/apk/debug/
+upload:
+  stage: upload
+  name: "stateoftheartio/qt6:6.3-android-aqt"  
+  script:
+    - ls
+    - pwd
     - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file android-build//build/outputs/apk/debug/android-build-debug.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.1/android-build-debug.apk"'
