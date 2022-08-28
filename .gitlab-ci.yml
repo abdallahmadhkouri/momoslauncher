@@ -18,11 +18,13 @@ build:
     - ls widgets
     - mkdir build
     - cd build
-    - qt-cmake ../ -G Ninja -B . 
-    - ls
+    - qt-cmake ../ -G Ninja -B .     
     - cmake --build .
-    - ls
     - pwd
+    - ls    
+  artifacts:
+    paths:
+      - android-build//build/outputs/apk/debug/
 upload:
   stage: upload
   image:
@@ -31,4 +33,6 @@ upload:
   script:
     - ls
     - pwd
-    - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file android-build//build/outputs/apk/debug/android-build-debug.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.1/android-build-debug.apk"'
+    - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" debug/android-build-debug.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.1/android-build-debug.apk"'
+  dependencies:
+  - build
