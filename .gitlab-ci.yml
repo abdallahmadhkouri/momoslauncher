@@ -15,7 +15,8 @@ build:
   script :
     - pwd
     - ls
-    - ls widgets
+    - ls widgets/launcher
+    - cat widgets/launcher/CMakeLists.txt
     - mkdir build
     - cd build
     - qt-cmake ../ -G Ninja -B .     

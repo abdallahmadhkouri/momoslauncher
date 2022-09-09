@@ -2,9 +2,11 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #if defined(Q_OS_ANDROID)
-#include "platform.h"
-#include "iconprovider.h"
+#include "src/platform.h"
+#include "src/iconprovider.h"
 #endif
+
+
 
 int main(int argc, char *argv[])
 {
@@ -17,12 +19,18 @@ int main(int argc, char *argv[])
     #endif
 
 
-    const QUrl url(u"qrc:/momosLauncher/main.qml"_qs);
+    const QUrl url(u"qrc:Main/main.qml"_qs);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
                      &app, [url](QObject *obj, const QUrl &objUrl) {
         if (!obj && url == objUrl)
             QCoreApplication::exit(-1);
     }, Qt::QueuedConnection);
+
+    engine.addImportPath(QCoreApplication::applicationDirPath() + "/qml");
+    engine.addImportPath(":/");
+
+
+
     engine.load(url);
 
     return app.exec();

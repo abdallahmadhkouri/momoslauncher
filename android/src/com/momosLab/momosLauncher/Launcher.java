@@ -11,14 +11,25 @@ import android.graphics.drawable.BitmapDrawable;
 import android.text.format.DateFormat;
 import android.util.Log;
 
+import android.content.pm.PackageInfo;
+import android.provider.Settings;
+import android.os.Bundle;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 
+
 public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
 {
     private PackageManager manager;
+
+//    @Override
+//    public void onCreate(Bundle bundle) {
+//        Intent intent = new Intent("android.settings.ACCESSIBILITY_SETTINGS");
+//        startActivity(intent);
+//        super.onCreate(bundle);
+//    }
 
     // get applications as Map<packageName, applicationName>
     public Map<String, String> applicationList()
@@ -27,18 +38,18 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         Map<String, String> applications = new HashMap<String, String>();
         manager = getPackageManager();
 
-        Intent i = new Intent(Intent.ACTION_MAIN, null);
-        i.addCategory(Intent.CATEGORY_LAUNCHER);
-        System.out.printf("applicationList", "2");
-        List<ResolveInfo> availableActivities = manager.queryIntentActivities(i, 0);
+        Intent i = new Intent("android.intent.action.MAIN", null);
+        i.addCategory("android.intent.category.LAUNCHER");
+
+        List<ResolveInfo> availableActivities = manager.queryIntentActivities(i, PackageManager.MATCH_ALL);
         for(ResolveInfo ri:availableActivities)
         {
-            String applicationName = ri.loadLabel(manager).toString();
-            String packageName = ri.activityInfo.packageName;
+           String applicationName = ri.loadLabel(manager).toString();
+           String packageName = ri.activityInfo.packageName;
 
-            applications.put(packageName, applicationName);
+           applications.put(packageName, applicationName);
         }
-        System.out.printf("applicationList", "3");
+
 
         return applications;
     }
@@ -102,13 +113,6 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         Intent intent = manager.getLaunchIntentForPackage(packageName);
         startActivity(intent);
     }
-
-//    // open wallpaper picker
-//    public void pickWallpaper()
-//    {
-//        Intent intent = new Intent(Intent.ACTION_SET_WALLPAPER);
-//        startActivity(Intent.createChooser(intent, "Select Wallpaper"));
-//    }
 
     // return if system clock is in 24 hour format
     public boolean is24HourFormat()
