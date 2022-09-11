@@ -19,7 +19,7 @@ build:
     - cat widgets/launcher/CMakeLists.txt
     - mkdir build
     - cd build
-    - /opt/Qt/6.3.0/android_x86_64/bin/qt-cmake -DQT_ANDROID_ABIS="armeabi-v7a;x86" ../ -G Ninja -B .     
+    - /opt/Qt/6.3.0/android_x86_64/bin/qt-cmake -DQT_ANDROID_ABIS="x86" ../ -G Ninja -B .     
     - cmake --build .
     - pwd
     - ls    
@@ -27,10 +27,12 @@ build:
     paths:
       - /builds/company31/momoslauncher/build/android-build//build/outputs/apk/debug/android-build-debug.apk
 upload:
+  image: 
+    name: python:3.8.2-alpine
   stage: upload
   script:
     - ls
     - pwd
-    - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" android-build-debug.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.1/android-build-debug.apk"'
+    - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" android-build-debug.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.2/android-build-debug.apk"'
   dependencies:
   - build
