@@ -33,7 +33,7 @@ build:
       - /builds/company31/momoslauncher/momoslaucher-x86.apk
 upload:
   image: 
-    name: python:3.8.2-alpine
+    name: curlimages/curl
   stage: upload
   script:
     - ls
