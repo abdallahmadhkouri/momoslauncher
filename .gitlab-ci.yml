@@ -19,7 +19,7 @@ build:
     - cat widgets/launcher/CMakeLists.txt
     - mkdir build
     - cd build
-    - qt-cmake -DQT_ANDROID_ABIS="armeabi-v7a;x86" ../ -G Ninja -B .     
+    - qt-cmake -DQT_ANDROID_ABIS="armeabi-v7a" ../ -G Ninja -B .     
     - cmake --build .
     - pwd
     - ls    
