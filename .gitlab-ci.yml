@@ -21,15 +21,16 @@ build:
     - cd build
     - qt-cmake -DQT_ANDROID_ABIS="armeabi-v7a" ../ -G Ninja -B .     
     - cmake --build .
-    - mv /builds/company31/momoslauncher/build/android-build//build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/build/momoslaucher-armv7.apk
+    - mv /builds/company31/momoslauncher/build/android-build//build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslaucher-armv7.apk
     - qt-cmake -DQT_ANDROID_ABIS="x86" ../ -G Ninja -B .
-    - mv /builds/company31/momoslauncher/build/android-build//build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/build/momoslaucher-x86.apk
+    - cmake --build .
+    - mv /builds/company31/momoslauncher/build/android-build//build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslaucher-x86.apk
     - pwd
     - ls    
   artifacts:
     paths:
-      - /builds/company31/momoslauncher/build/momoslaucher-armv7.apk
-      - /builds/company31/momoslauncher/build/momoslaucher-x86.apk
+      - /builds/company31/momoslauncher/momoslaucher-armv7.apk
+      - /builds/company31/momoslauncher/momoslaucher-x86.apk
 upload:
   image: 
     name: python:3.8.2-alpine
