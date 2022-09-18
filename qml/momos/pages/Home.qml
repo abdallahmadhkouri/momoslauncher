@@ -11,8 +11,8 @@ import widgets.launcher
 
 FocusScope {
     id: home
-    property string city : "montigny-le-bretonneux"
-    property string country : "france"
+    property string city //: "montigny-le-bretonneux"
+    property string country //: "france"
     property variant countries: [
         {"name": "Mali", "cities": ["Segou","Bamako","Kayes","Koulikoro","Kidal"]},
         {"name": "France", "cities": ["Paris","Lyon"]},
@@ -193,38 +193,38 @@ FocusScope {
         }
     }
 
-    Popup {
-        id: appChoicePopup
-        width: home.width - 40
-        height: home.height - 40
-        dim: true
-        modal: true
-        anchors.centerIn: parent
-        background: Rectangle {
-            color: 'black'
-            opacity: .7
-            radius: 8
-        }
-        closePolicy: Popup.NoAutoClose
-//        onOpened: {
-//            launcherApp.setup()
+//    Popup {
+//        id: appChoicePopup
+//        width: home.width - 40
+//        height: home.height - 40
+//        dim: true
+//        modal: true
+//        anchors.centerIn: parent
+//        background: Rectangle {
+//            color: 'black'
+//            opacity: .7
+//            radius: 8
 //        }
+//        closePolicy: Popup.NoAutoClose
+////        onOpened: {
+////            launcherApp.setup()
+////        }
 
-//        Launcher {
-//            id: launcherApp
-//            anchors.fill: parent
-//            anchors.margins: 20
-//            onBack: {
-//                appChoicePopup.close()
-//                next.focus = true
-//                next.forceActiveFocus()
-//            }
-//        }
-    }
+////        Launcher {
+////            id: launcherApp
+////            anchors.fill: parent
+////            anchors.margins: 20
+////            onBack: {
+////                appChoicePopup.close()
+////                next.focus = true
+////                next.forceActiveFocus()
+////            }
+////        }
+//    }
 
     FocusZone {
         id: cityLabelFocus
-        focus: true
+//        focus: true
         anchors.top: parent.top
         anchors.topMargin: 120
         anchors.horizontalCenter: parent.horizontalCenter
@@ -241,7 +241,7 @@ FocusScope {
             style: Text.Outline; styleColor: "black";
         }
         KeyNavigation.down: launcherLdr
-        KeyNavigation.up: launcherLdr
+//        KeyNavigation.up: launcherLdr
         Keys.onPressed:function(event) {
             console.log(event.key)
             if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
@@ -275,45 +275,73 @@ FocusScope {
 //        KeyNavigation.up: cityLabelFocus
 //        KeyNavigation.down: cityLabelFocus
 //    }
+
+    Loader {
+        id: digitalClockLdr
+        active: false
+        anchors.top: parent.top
+        anchors.topMargin: 12
+        anchors.horizontalCenter: parent.horizontalCenter
+        DigitalClock {
+            anchors.horizontalCenter: parent.horizontalCenter
+        }
+    }
+
+    Loader {
+        id: simpleWeatherLdr
+        active: false
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -180
+        anchors.left: parent.left
+        anchors.leftMargin: 80
+
+        //        anchors.verticalCenter: parent.verticalCenter
+        //        anchors.left: parent.left
+        //        anchors.leftMargin: 30
+        SimpleWeather {
+            city: home.city
+        }
+    }
+
+    Loader {
+        id: prayerTimesLdr
+        active: false
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -200
+        anchors.right: parent.right
+        anchors.rightMargin: 170
+
+        //        anchors.right: parent.right
+        //        anchors.rightMargin: 70
+        //        anchors.top: parent.top
+        //        anchors.topMargin: 95
+        PrayerTimes {
+            city: home.city
+            country: home.country
+        }
+    }
+
     Loader {
         id: launcherLdr
+        focus: true
         anchors.left: parent.left
         anchors.leftMargin: 60
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 50
-        width: 600; height: 400
+        width: 600
+        height: 400
         sourceComponent: Launcher {}
-        focus: true
         KeyNavigation.up: cityLabelFocus
-        KeyNavigation.down: cityLabelFocus
+        //        KeyNavigation.down: cityLabelFocus
         asynchronous: true
-         onLoaded: {
-             digitalClockLdr.active = true
-             prayerTimesLdr.active = true
-             simpleWeatherLdr.active = true
-             background.visible = true
-         }
+        onLoaded: {
+            digitalClockLdr.active = true
+            prayerTimesLdr.active = true
+            simpleWeatherLdr.active = true
+            //            background.visible = true
+        }
     }
 
 
-    DigitalClock {
-        anchors.horizontalCenter: parent.horizontalCenter
-    }
-
-    PrayerTimes {
-        city: home.city
-        country: home.country
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.right: parent.right
-        anchors.rightMargin: 30
-    }
-
-    Component {
-        SimpleWeather { }
-    }
-
-    Component {
-        SimpleWeather { }
-    }
 
 }
