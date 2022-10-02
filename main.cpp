@@ -12,6 +12,10 @@ int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
 
+    app.setOrganizationName("Momos Company");
+    app.setOrganizationDomain("somecompany.com");
+    app.setApplicationName("Amazing Application");
+
     QQmlApplicationEngine engine;
     #if defined(Q_OS_ANDROID)
     engine.addImageProvider(QLatin1String("icon"), new ImageProvider());

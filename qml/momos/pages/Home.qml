@@ -3,6 +3,7 @@ import QtQuick.Controls
 
 import qml.momos
 import qml.momos.services
+import qml.momos.utils
 
 import widgets.digitalClock
 import widgets.simpleWeather
@@ -11,48 +12,72 @@ import widgets.launcher
 
 FocusScope {
     id: home
-    property string city //: "montigny-le-bretonneux"
-    property string country //: "france"
-    property variant countries: [
-        {"name": "Mali", "cities": ["Segou","Bamako","Kayes","Koulikoro","Kidal"]},
-        {"name": "France", "cities": ["Paris","Lyon"]},
-        {"name": "Tunisie", "cities": ["tunis"]}
-    ]
+    property string country: "france"
+    property var countryInfo
     property alias $IptoContryControlleur: _ipToCountryControlleur
     focus: true
-    Item {
-        id: _ipToCountryControlleur
-        property url ipToCountryUrl: "http://ip-api.com/json/"
 
-        function fetchCurrentCity() {
-            Http.checkInternet().then(function () {
-                let query = {
-                    "url": ipToCountryUrl,
-                    "method": 'GET'
+    Connections {
+        target: CityInfo
+        function onCurrentCountryChanged() {
+            for (var c = 0; c < CityInfo.country_city.length; c++) {
+                if (CityInfo.country_city[c].name.toLowerCase(
+                            ) === CityInfo.currentCountry.toLowerCase()) {
+                    CityInfo.currentCity = CityInfo.country_city[c]
+                    home.countryInfo = CityInfo.country_city[c]
+                    console.log(JSON.stringify(home.countryInfo))
                 }
-                Http.request(query).then(function(data){
-                    home.city = data.city.toLowerCase().split(' ').join('-')
-                    home.country = data.country
-                }).catch((e) => console.log('[ERROR] %1'.arg(JSON.stringify(e))))
-            }).catch((e) => console.log('[ERROR] %1'.arg(JSON.stringify(e))))
+            }
         }
     }
 
-    Component.onCompleted: {
-        $IptoContryControlleur.fetchCurrentCity()
+    Connections {
+        target: CityInfo
+        function onCurrentCityChanged() {
+            prayTimeWidget.city = CityInfo.currentCity.name
+            prayTimeWidget.country = home.country
+            prayTimeWidget.latitude = CityInfo.currentCity.latitude
+            prayTimeWidget.longitude = CityInfo.currentCity.longitude
+            cityLabel.text = Util.capitalize(CityInfo.currentCity.name) ?? ''
+        }
     }
+
+    Item {
+        id: _ipToCountryControlleur
+        property url ipToCountryUrl: "http://ip-api.com/json/"
+        function fetchCurrentCity() {
+            console.log('let fetch')
+            Http.checkInternet().then(function () {
+                console.log('Internet?', ipToCountryUrl)
+                Http.get(ipToCountryUrl).then(function (data) {
+                    console.log('Fetched')
+                    CityInfo.currentCity = {
+                        "name": data.city.toLowerCase().split(' ').join('-'),
+                        "latitude": data.lat,
+                        "longitude": data.lon
+                    }
+                    cityLabel.text = Util.capitalize(
+                                CityInfo.currentCity.name) ?? ''
+                    console.log('chaning country')
+                    CityInfo.currentCountry = data.country
+                })
+            })
+        }
+    }
+
+    Component.onCompleted: $IptoContryControlleur.fetchCurrentCity()
 
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-          GradientStop {
-            position: 0.0
-            color: "#00000000"
-          }
-          GradientStop {
-            position: 1.0
-            color: "#FF000000"
-          }
+            GradientStop {
+                position: 0.0
+                color: "#00000000"
+            }
+            GradientStop {
+                position: 1.0
+                color: "#FF000000"
+            }
         }
     }
 
@@ -68,9 +93,9 @@ FocusScope {
             opacity: .7
             radius: 8
         }
-        //closePolicy: Popup.NoAutoClose
         onOpened: {
-            countryListView.forceActiveFocus()
+            cityListView.forceActiveFocus()
+            cityListView.model = countryInfo["states"]
             swipeView.currentIndex = 0
         }
 
@@ -83,61 +108,11 @@ FocusScope {
             clip: true
             interactive: false
             onFocusChanged: {
-                if(focus)  {
-                    countryListView.forceActiveFocus()
+                if (focus) {
+                    cityListView.forceActiveFocus()
                 }
             }
 
-            Column {
-                padding: 10
-                spacing: 20
-                Label {
-                    text: 'Choisir un pays'
-                    color: 'white'
-                    font.pixelSize: 18
-                    anchors.horizontalCenter: parent.horizontalCenter
-                }
-                ListView {
-                    id: countryListView
-                    height: 230
-                    clip: true
-                    width: parent.width
-                    interactive: false
-                    keyNavigationEnabled: true
-                    model: countries
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    highlight: Rectangle {
-                        radius: 8
-                        color: 'gray'
-                    }
-                    Keys.onPressed:  function(event) {
-                        if(event.key === 16777221 || event.key === Qt.Key_Space) {
-                            //home.country = countries[countryListView.currentIndex]['name']
-                            cityListView.model = countries[countryListView.currentIndex]['cities']
-                            swipeView.incrementCurrentIndex()
-                            cityListView.forceActiveFocus()
-                        }
-                        else if(event.key === 16777313) {
-                            cityChoicePopup.close()
-                            cityLabelFocus.forceActiveFocus()
-                        }
-                        else {
-                            console.log(event.key)
-                        }
-                    }
-
-                    delegate: Item {
-                        height: 50
-                        width: parent.width
-                        Text {
-                            anchors.centerIn: parent
-                            text: modelData['name']
-                            color: countryListView.currentIndex === index ? 'black' : 'white'
-                            font.pixelSize: 16
-                        }
-                    }
-                }
-            }
             Column {
                 padding: 10
                 spacing: 20
@@ -154,36 +129,30 @@ FocusScope {
                     width: parent.width
                     interactive: false
                     keyNavigationEnabled: true
-                    model: 20
                     anchors.horizontalCenter: parent.horizontalCenter
                     highlight: Rectangle {
                         radius: 8
                         color: 'gray'
                     }
-                    Keys.onPressed:  function(event) {
-                        if(event.key === 16777221 || event.key === Qt.Key_Space) {
+                    Keys.onPressed: function (event) {
+                        if (event.key === TeleCommande.ok
+                                || event.key === Qt.Key_Space) {
                             let city = cityListView.model[cityListView.currentIndex]
-                            city = city.toLowerCase().split(" ").join("-")
-                            home.city = city
-                            swipeView.decrementCurrentIndex()
+                            CityInfo.currentCity = city
                             cityChoicePopup.close()
-                            cityLabelFocus.forceActiveFocus()
-                        }
-                        else if(event.key === 16777313) {
-                            swipeView.decrementCurrentIndex()
-                            countryListView.forceActiveFocus()
-                        }
-                        else {
-                            console.log(event.key)
+                        } else if (event.key === 16777313) {
+                            cityChoicePopup.close()
                         }
                     }
 
                     delegate: Item {
                         height: 50
-                        width: parent.width
+                        width: cityListView.width
                         Text {
                             anchors.centerIn: parent
-                            text: modelData
+                            text: modelData['name'].replace(" Region",
+                                                            "").replace(
+                                      "Region ", "")
                             color: cityListView.currentIndex === index ? 'black' : 'white'
                             font.pixelSize: 16
                         }
@@ -193,38 +162,8 @@ FocusScope {
         }
     }
 
-//    Popup {
-//        id: appChoicePopup
-//        width: home.width - 40
-//        height: home.height - 40
-//        dim: true
-//        modal: true
-//        anchors.centerIn: parent
-//        background: Rectangle {
-//            color: 'black'
-//            opacity: .7
-//            radius: 8
-//        }
-//        closePolicy: Popup.NoAutoClose
-////        onOpened: {
-////            launcherApp.setup()
-////        }
-
-////        Launcher {
-////            id: launcherApp
-////            anchors.fill: parent
-////            anchors.margins: 20
-////            onBack: {
-////                appChoicePopup.close()
-////                next.focus = true
-////                next.forceActiveFocus()
-////            }
-////        }
-//    }
-
     FocusZone {
         id: cityLabelFocus
-//        focus: true
         anchors.top: parent.top
         anchors.topMargin: 120
         anchors.horizontalCenter: parent.horizontalCenter
@@ -234,47 +173,22 @@ FocusScope {
 
         Text {
             id: cityLabel
-            text: city.slice(0,1).toUpperCase() + city.slice(1, city.length)
+            text: Util.capitalize(CityInfo.currentCity.name) ?? ''
             anchors.centerIn: parent
             font.pixelSize: 24
             color: "white"
-            style: Text.Outline; styleColor: "black";
+            style: Text.Outline
+            styleColor: "black"
         }
         KeyNavigation.down: launcherLdr
-//        KeyNavigation.up: launcherLdr
-        Keys.onPressed:function(event) {
+        KeyNavigation.up: launcherLdr
+        Keys.onPressed: function (event) {
             console.log(event.key)
-            if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                 cityChoicePopup.open()
             }
         }
     }
-
-//    FocusZone {
-//        id: next
-//        anchors.bottom: parent.bottom
-//        anchors.bottomMargin: 10
-//        x: 10
-//        width: 100
-//        height: 100
-//        Text {
-//            text: 'Menu'
-//            color: 'white'
-//            font.pixelSize: 18
-//            font.bold: true
-//            anchors.centerIn: parent
-//        }
-
-//        Keys.onPressed: function(event)  {
-//            if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-//                next.focus = false
-//                appChoicePopup.open()
-//            }
-//        }
-
-//        KeyNavigation.up: cityLabelFocus
-//        KeyNavigation.down: cityLabelFocus
-//    }
 
     Loader {
         id: digitalClockLdr
@@ -294,12 +208,8 @@ FocusScope {
         anchors.verticalCenterOffset: -180
         anchors.left: parent.left
         anchors.leftMargin: 80
-
-        //        anchors.verticalCenter: parent.verticalCenter
-        //        anchors.left: parent.left
-        //        anchors.leftMargin: 30
         SimpleWeather {
-            city: home.city
+            city: CityInfo.currentCity.name
         }
     }
 
@@ -310,14 +220,12 @@ FocusScope {
         anchors.verticalCenterOffset: -200
         anchors.right: parent.right
         anchors.rightMargin: 170
-
-        //        anchors.right: parent.right
-        //        anchors.rightMargin: 70
-        //        anchors.top: parent.top
-        //        anchors.topMargin: 95
         PrayerTimes {
-            city: home.city
+            id: prayTimeWidget
+            city: CityInfo.currentCity.name
             country: home.country
+            latitude: CityInfo.currentCity.latitude
+            longitude: CityInfo.currentCity.longitude
         }
     }
 
@@ -332,16 +240,12 @@ FocusScope {
         height: 400
         sourceComponent: Launcher {}
         KeyNavigation.up: cityLabelFocus
-        //        KeyNavigation.down: cityLabelFocus
+        KeyNavigation.down: cityLabelFocus
         asynchronous: true
         onLoaded: {
             digitalClockLdr.active = true
             prayerTimesLdr.active = true
             simpleWeatherLdr.active = true
-            //            background.visible = true
         }
     }
-
-
-
 }

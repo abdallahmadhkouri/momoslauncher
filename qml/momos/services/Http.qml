@@ -64,6 +64,19 @@ QtObject {
         return fetch(query)
     }
 
+    function get(url) {
+        let query = {
+            "method": 'GET',
+            "url": url ?? '',
+            "headers": {
+                "Accept": 'application/json',
+                "Content-Type": 'application/json'
+            },
+            "params": null
+        }
+        return fetch(query)
+    }
+
     function generateUUID() { // Public Domain/MIT
         var d = new Date().getTime();//Timestamp
         var d2 = ((typeof performance !== 'undefined') && performance.now && (performance.now()*1000)) || 0;//Time in microseconds since page-load or 0 if unsupported
