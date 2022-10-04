@@ -18,10 +18,10 @@ public class KeyAccessibilityService extends AccessibilityService {
     public static boolean homeBinding = false;
 
     @Override
-   public void onCreate() {
+    public void onCreate() {
       super.onCreate();
       Log.i(LOG_TAG, "Service created!");
-   }
+    }
 
     @Override
     public void onServiceConnected() {
@@ -56,7 +56,8 @@ public class KeyAccessibilityService extends AccessibilityService {
     }
 
     @Override
-    public void onInterrupt() {
+    public void onAccessibilityEvent(AccessibilityEvent event) { }
 
-    }
+    @Override
+    public void onInterrupt() { }
 }
