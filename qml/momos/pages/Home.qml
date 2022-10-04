@@ -23,9 +23,7 @@ FocusScope {
             for (var c = 0; c < CityInfo.country_city.length; c++) {
                 if (CityInfo.country_city[c].name.toLowerCase(
                             ) === CityInfo.currentCountry.toLowerCase()) {
-                    CityInfo.currentCity = CityInfo.country_city[c]
                     home.countryInfo = CityInfo.country_city[c]
-                    console.log(JSON.stringify(home.countryInfo))
                 }
             }
         }
@@ -46,11 +44,8 @@ FocusScope {
         id: _ipToCountryControlleur
         property url ipToCountryUrl: "http://ip-api.com/json/"
         function fetchCurrentCity() {
-            console.log('let fetch')
             Http.checkInternet().then(function () {
-                console.log('Internet?', ipToCountryUrl)
                 Http.get(ipToCountryUrl).then(function (data) {
-                    console.log('Fetched')
                     CityInfo.currentCity = {
                         "name": data.city.toLowerCase().split(' ').join('-'),
                         "latitude": data.lat,
@@ -58,7 +53,6 @@ FocusScope {
                     }
                     cityLabel.text = Util.capitalize(
                                 CityInfo.currentCity.name) ?? ''
-                    console.log('chaning country')
                     CityInfo.currentCountry = data.country
                 })
             })
