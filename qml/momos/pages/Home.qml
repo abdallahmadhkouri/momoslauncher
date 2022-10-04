@@ -300,8 +300,10 @@ FocusScope {
                                 id: homeButtonSettings
                                 width: parent.width
                                 height: 40
-                                Keys.onSpacePressed: {
-                                    home.homeBinding = !home.homeBinding
+                                Keys.onPressed: function(event) {
+                                    if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                                        home.homeBinding = !home.homeBinding
+                                    }
                                 }
 
                                 RowLayout {
