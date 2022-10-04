@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Qt.labs.settings
+
 import qml.momos
 import qml.momos.services
 import qml.momos.utils
@@ -27,8 +29,12 @@ FocusScope {
             __platform.sendCode(26)
         }
     }
-
     //
+
+    Settings {
+        id: settings
+        property bool homeBinding: true
+    }
 
     focus: true
 
@@ -76,7 +82,7 @@ FocusScope {
 
     Component.onCompleted: {
         $IptoContryControlleur.fetchCurrentCity()
-        home.homeBinding = true
+        home.homeBinding = settings.homeBinding
     }
 
     Rectangle {
@@ -285,8 +291,8 @@ FocusScope {
                         function up() {
                             homeButtonSettings.forceActiveFocus()
                         }
-                        Column {
 
+                        Column {
                             width: parent.width - 20
                             padding: 10
                             spacing: 10
@@ -303,13 +309,14 @@ FocusScope {
                                 Keys.onPressed: function(event) {
                                     if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                                         home.homeBinding = !home.homeBinding
+                                        settings.homeBinding = home.homeBinding
                                     }
                                 }
 
                                 RowLayout {
                                     anchors.fill: parent
                                     Label {
-                                        text: 'Home button binding'
+                                        text: 'Home Button Binding'
                                         color: 'white'
                                         leftPadding: 2
                                         font.pixelSize: 18
