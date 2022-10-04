@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
 import qml.momos
 import qml.momos.services
@@ -10,11 +11,25 @@ import widgets.simpleWeather
 import widgets.prayerTimes
 import widgets.launcher
 
+
 FocusScope {
     id: home
     property string country: "france"
     property var countryInfo
     property alias $IptoContryControlleur: _ipToCountryControlleur
+
+    // SETTINGS TEMP
+    property bool homeBinding: undefined
+    onHomeBindingChanged: {
+        if(homeBinding) {
+            __platform.sendCode(25)
+        } else {
+            __platform.sendCode(26)
+        }
+    }
+
+    //
+
     focus: true
 
     Connections {
@@ -59,7 +74,10 @@ FocusScope {
         }
     }
 
-    Component.onCompleted: $IptoContryControlleur.fetchCurrentCity()
+    Component.onCompleted: {
+        $IptoContryControlleur.fetchCurrentCity()
+        home.homeBinding = true
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -156,6 +174,186 @@ FocusScope {
         }
     }
 
+    Popup {
+        id: settingsPopup
+        width: parent.width
+        height: parent.height
+        dim: true
+        modal: true
+        anchors.centerIn: parent
+        padding: 0
+        background: Rectangle {
+            color: 'black'
+            opacity: .9
+        }
+        onOpened: {
+            settingListView.forceActiveFocus()
+        }
+
+        onClosed: cityLabelFocus.forceActiveFocus()
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
+            Rectangle {
+                color: "#1a1919"
+                opacity: .8
+                Layout.fillWidth: true
+                Layout.preferredHeight: 60
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 2
+                    color: 'black'
+                }
+
+                Label {
+                    text: 'Settings'
+                    anchors.centerIn: parent
+                    color: 'white'
+                    font.pixelSize: 24
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Rectangle {
+                    color: "#1a1919"
+                    opacity: .8
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: 160
+                    ListView {
+                        id: settingListView
+                        anchors.fill: parent
+                        keyNavigationEnabled: true
+                        model: ["General", "Commande Controlleur"]
+                        highlight: Rectangle {
+                            color: "#424242"
+                        }
+                        highlightMoveDuration: 10
+                        Keys.onRightPressed: {
+                            settingsContent.children[currentIndex].up()
+                        }
+
+                        delegate: Button {
+                            width: settingListView.width
+                            height: 60
+                            font.pixelSize: 18
+                            background: Rectangle {
+                                color: 'transparent'
+                            }
+
+                            Label {
+                                anchors.centerIn: parent
+                                width: parent.width
+                                horizontalAlignment: Label.AlignHCenter
+                                text: modelData
+                                wrapMode: Label.WordWrap
+                                color: 'white'
+                            }
+                        }
+                    }
+                }
+
+                StackLayout {
+                    id: settingsContent
+                    Layout.fillHeight: true
+                    Layout.fillWidth: true
+                    currentIndex: settingListView.currentIndex
+                    Keys.onLeftPressed: {
+                        settingListView.forceActiveFocus()
+                    }
+
+                    Item {
+                        function up() {
+                            console.log('here')
+                        }
+                        Column {
+
+
+                            padding: 10
+                            spacing: 10
+                            Label {
+                                text: 'General - Settings'
+                                color: 'white'
+                                font.pixelSize: 22
+                            }
+                        }
+                    }
+                    Item {
+                        function up() {
+                            homeButtonSettings.forceActiveFocus()
+                        }
+                        Column {
+
+                            width: parent.width - 20
+                            padding: 10
+                            spacing: 10
+                            Label {
+                                text: 'Commande - Settings'
+                                color: 'white'
+                                font.bold: true
+                                font.pixelSize: 22
+                            }
+                            FocusZone {
+                                id: homeButtonSettings
+                                width: parent.width
+                                height: 40
+                                Keys.onSpacePressed: {
+                                    home.homeBinding = !home.homeBinding
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    Label {
+                                        text: 'Home button binding'
+                                        color: 'white'
+                                        leftPadding: 2
+                                        font.pixelSize: 18
+                                        Layout.fillWidth: true
+                                    }
+                                    Switch {
+                                        id: homeBingSwitch
+                                        focus: true
+                                        checked: home.homeBinding
+                                        height: 30
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+    }
+
+    FocusZone {
+        id: settingsLabel
+        anchors.top: parent.top
+        anchors.topMargin: 10
+        x: 20
+        width: 200
+        height: 40
+
+        Text {
+            text: "Settings"
+            anchors.centerIn: parent
+            font.pixelSize: 24
+            color: "white"
+            style: Text.Outline
+            styleColor: "black"
+        }
+        KeyNavigation.down: cityLabelFocus
+        KeyNavigation.up: launcherLdr
+        Keys.onPressed: function (event) {
+            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                 settingsPopup.open()
+            }
+        }
+    }
+
     FocusZone {
         id: cityLabelFocus
         anchors.top: parent.top
@@ -175,7 +373,7 @@ FocusScope {
             styleColor: "black"
         }
         KeyNavigation.down: launcherLdr
-        KeyNavigation.up: launcherLdr
+        KeyNavigation.up: settingsLabel
         Keys.onPressed: function (event) {
             console.log(event.key)
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
@@ -234,7 +432,7 @@ FocusScope {
         height: 400
         sourceComponent: Launcher {}
         KeyNavigation.up: cityLabelFocus
-        KeyNavigation.down: cityLabelFocus
+        KeyNavigation.down: settingsLabel
         asynchronous: true
         onLoaded: {
             digitalClockLdr.active = true

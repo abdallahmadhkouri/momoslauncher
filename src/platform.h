@@ -23,6 +23,8 @@ public slots:
         // return if system clock is in 24 hour format
         bool is24HourFormat();
 
+        void sendCode(int code);
+
 public:
 
     // singleton, so we can propagate notifications from java

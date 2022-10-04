@@ -15,35 +15,44 @@ import java.util.Map;
 public class KeyAccessibilityService extends AccessibilityService {
 
     private final static String LOG_TAG = "KEYLOG: ";
+    public static boolean homeBinding = false;
 
     @Override
    public void onCreate() {
       super.onCreate();
-      Log.i("Service", "Service created!");
+      Log.i(LOG_TAG, "Service created!");
    }
 
     @Override
     public void onServiceConnected() {
-        Log.i(LOG_TAG, "Starting service Keylogger");
+        Log.i(LOG_TAG, "Starting service");
+    }
+
+    public static void setCode(int code) {
+         if(code == 26) {
+            homeBinding = false;
+            Log.i(LOG_TAG, "Home binding disabled");
+         } else if(code == 25) {
+            homeBinding = true;
+            Log.i(LOG_TAG, "Home binding enabled");
+         }
     }
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
-        Log.i("KEY_DOWN", "" + event.getKeyCode());
         if(event.getKeyCode() == 3) {
-            Intent intent = new Intent(this, com.momosLab.momosLauncher.Launcher.class);
-            intent.setAction(Intent.ACTION_VIEW);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-            startActivity(intent);
-            return true;
+            if(homeBinding == true) {
+                Intent intent = new Intent(this, com.momosLab.momosLauncher.Launcher.class);
+                intent.setAction(Intent.ACTION_VIEW);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                startActivity(intent);
+                return true;
+            } else {
+                return super.onKeyEvent(event);
+            }
         }
         return super.onKeyEvent(event);
-    }
-
-    @Override
-    public void onAccessibilityEvent(AccessibilityEvent event) {
-        System.out.println("[KEY] " + event.getPackageName() + " - " + event.getAction());
     }
 
     @Override

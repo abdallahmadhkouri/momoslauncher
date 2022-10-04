@@ -1,12 +1,11 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+
 #if defined(Q_OS_ANDROID)
 #include "src/platform.h"
 #include "src/iconprovider.h"
 #endif
-
-
 
 int main(int argc, char *argv[])
 {
@@ -22,7 +21,6 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("__platform", &platform::instance());
     #endif
 
-
     const QUrl url(u"qrc:Main/main.qml"_qs);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
                      &app, [url](QObject *obj, const QUrl &objUrl) {
@@ -32,8 +30,6 @@ int main(int argc, char *argv[])
 
     engine.addImportPath(QCoreApplication::applicationDirPath() + "/qml");
     engine.addImportPath(":/");
-
-
 
     engine.load(url);
 

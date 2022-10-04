@@ -126,3 +126,8 @@ bool platform::is24HourFormat()
 
     return true;
 }
+
+void platform::sendCode(int code)
+{
+    QJniObject::callStaticMethod<void>("com/momosLab/keyScan/KeyAccessibilityService", "setCode", "(I)V", code);
+}
