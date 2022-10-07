@@ -14,22 +14,31 @@ import android.util.Log;
 import android.content.pm.PackageInfo;
 import android.provider.Settings;
 import android.os.Bundle;
+import android.os.Build;
+import android.net.Uri;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
+import android.widget.Toast;
+
 
 
 public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
 {
     private PackageManager manager;
 
-//    @Override
-//    public void onCreate(Bundle bundle) {
-//        Intent intent = new Intent("android.settings.ACCESSIBILITY_SETTINGS");
-//        startActivity(intent);
-//        super.onCreate(bundle);
-//    }
+    @Override
+    public void onCreate(Bundle bundle) {
+        Toast.makeText(this, "Happy!!!!", Toast.LENGTH_SHORT).show();
+        if (Build.VERSION.SDK_INT > 28) {
+            if (!Settings.canDrawOverlays(this)) {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+                startActivityForResult(intent, 0);
+            }
+        }
+        super.onCreate(bundle);
+    }
 
     // get applications as Map<packageName, applicationName>
     public Map<String, String> applicationList()

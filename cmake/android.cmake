@@ -6,6 +6,7 @@ add_custom_target(android
     SOURCES
         ${android_package_dir}/AndroidManifest.xml
         ${android_package_dir}/src/com/momosLab/momosLauncher/Launcher.java
+        ${android_package_dir}/src/com/momosLab/momosLauncher/Autostart.java
         ${android_package_dir}/src/com/momosLab/momosLauncher/PackagesChangedReceiver.java
         ${android_package_dir}/src/com/momosLab/keyScan/KeyAccessibilityService.java
         ${android_package_dir}/build.gradle
