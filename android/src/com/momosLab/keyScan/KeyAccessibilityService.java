@@ -15,7 +15,7 @@ import java.util.Map;
 public class KeyAccessibilityService extends AccessibilityService {
 
     private final static String LOG_TAG = "KEYLOG: ";
-    public static boolean homeBinding = false;
+    public static boolean homeBinding = true;
 
     @Override
     public void onCreate() {
