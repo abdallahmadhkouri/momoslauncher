@@ -59,5 +59,5 @@ public class KeyAccessibilityService extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent event) { }
 
     @Override
-    public void onInterrupt() { }
+    public void onInterrupt() {  }
 }
