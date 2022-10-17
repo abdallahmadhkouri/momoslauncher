@@ -28,17 +28,17 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
 {
     private PackageManager manager;
 
-    @Override
-    public void onCreate(Bundle bundle) {
-        Toast.makeText(this, "Happy!!!!", Toast.LENGTH_SHORT).show();
-        if (Build.VERSION.SDK_INT > 28) {
-            if (!Settings.canDrawOverlays(this)) {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
-                startActivityForResult(intent, 0);
-            }
-        }
-        super.onCreate(bundle);
-    }
+//    @Override
+//    public void onCreate(Bundle bundle) {
+//        Toast.makeText(this, "Happy!!!!", Toast.LENGTH_SHORT).show();
+//        if (Build.VERSION.SDK_INT > 28) {
+//            if (!Settings.canDrawOverlays(this)) {
+//                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+//                startActivityForResult(intent, 0);
+//            }
+//        }
+//        super.onCreate(bundle);
+//    }
 
     // get applications as Map<packageName, applicationName>
     public Map<String, String> applicationList()
