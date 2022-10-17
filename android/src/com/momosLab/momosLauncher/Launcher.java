@@ -123,6 +123,12 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         startActivity(intent);
     }
 
+    // launch system settings
+    public void launchSettings()
+    {
+        startActivityForResult(new Intent(android.provider.Settings.ACTION_SETTINGS), 0);
+    }
+
     // return if system clock is in 24 hour format
     public boolean is24HourFormat()
     {

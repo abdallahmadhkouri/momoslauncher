@@ -339,6 +339,31 @@ FocusScope {
     }
 
     FocusZone {
+        id: systemSettingsIconFocus
+        anchors.top: parent.top
+        anchors.topMargin: 8
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        width: settingsIcon.width + 3
+        height: settingsIcon.height
+        Text {
+            id: settingsIcon
+            text: String.fromCodePoint("0x2699")
+            anchors.centerIn: parent
+            font.pixelSize: 34
+            color: "white"
+        }
+        KeyNavigation.down: cityLabelFocus
+        KeyNavigation.left: settingsLabel
+        Keys.onPressed:function(event) {
+            console.log(event.key)
+            if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                __platform.launchSettings()
+            }
+        }
+    }
+
+    FocusZone {
         id: settingsLabel
         anchors.top: parent.top
         anchors.topMargin: 10
@@ -356,6 +381,7 @@ FocusScope {
         }
         KeyNavigation.down: cityLabelFocus
         KeyNavigation.up: launcherLdr
+        KeyNavigation.right: systemSettingsIconFocus
         Keys.onPressed: function (event) {
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                  settingsPopup.open()

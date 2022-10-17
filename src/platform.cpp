@@ -114,6 +114,15 @@ void platform::launchApplication(const QString &packageName)
 #endif
 }
 
+// launch system settings by package name
+void platform::launchSettings()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("launchSettings");
+#endif
+}
+
 // return if system clock is in 24 hour format
 bool platform::is24HourFormat()
 {

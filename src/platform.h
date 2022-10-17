@@ -20,6 +20,9 @@ public slots:
         // open wallpaper picker menu
         //void pickWallpaper();
 
+        // launch application by package name
+        void launchSettings();
+
         // return if system clock is in 24 hour format
         bool is24HourFormat();
 
