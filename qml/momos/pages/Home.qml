@@ -196,7 +196,7 @@ FocusScope {
             settingListView.forceActiveFocus()
         }
 
-        onClosed: cityLabelFocus.forceActiveFocus()
+        onClosed: settingsLabel.forceActiveFocus()
 
         ColumnLayout {
             anchors.fill: parent
@@ -380,7 +380,6 @@ FocusScope {
             styleColor: "black"
         }
         KeyNavigation.down: cityLabelFocus
-        KeyNavigation.up: launcherLdr
         KeyNavigation.right: systemSettingsIconFocus
         Keys.onPressed: function (event) {
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
@@ -467,7 +466,6 @@ FocusScope {
         height: 400
         sourceComponent: Launcher {}
         KeyNavigation.up: cityLabelFocus
-        KeyNavigation.down: settingsLabel
         asynchronous: true
         onLoaded: {
             digitalClockLdr.active = true
