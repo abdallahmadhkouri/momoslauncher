@@ -19,7 +19,12 @@ FocusScope {
     property string country: "france"
     property var countryInfo
     property alias $IptoContryControlleur: _ipToCountryControlleur
-
+    property var homePlugin: {
+        "weather": weather,
+        "digitalClock": digitalClock,
+        "prayerTimes": prayerTimes,
+        "nothing": null
+    }
     // SETTINGS TEMP
     property bool homeBinding: undefined
     onHomeBindingChanged: {
@@ -29,11 +34,47 @@ FocusScope {
             __platform.sendCode(26)
         }
     }
-    //
 
     Settings {
         id: settings
         property bool homeBinding: true
+        property string layoutPos1: "nothing"
+        property string layoutPos2: "nothing"
+        property string layoutPos3: "nothing"
+        property string layoutPos4: "nothing"
+        property string layoutPos5: "nothing"
+        property string layoutPos6: "nothing"
+    }
+
+    Component {
+        id: digitalClock
+        DigitalClock {}
+    }
+    Component {
+        id: weather
+        SimpleWeather {
+            city: CityInfo.currentCity.name
+        }
+    }
+    Component {
+        id: prayerTimes
+        PrayerTimes {
+            id: prayTimeWidget
+            city: CityInfo.currentCity.name
+            country: home.country
+            latitude: CityInfo.currentCity.latitude
+            longitude: CityInfo.currentCity.longitude
+            Connections {
+                target: CityInfo
+                function onCurrentCityChanged() {
+                    prayTimeWidget.city = CityInfo.currentCity.name
+                    prayTimeWidget.country = home.country
+                    prayTimeWidget.latitude = CityInfo.currentCity.latitude
+                    prayTimeWidget.longitude = CityInfo.currentCity.longitude
+                    cityLabel.text = Util.capitalize(CityInfo.currentCity.name) ?? ''
+                }
+            }
+        }
     }
 
     focus: true
@@ -47,17 +88,6 @@ FocusScope {
                     home.countryInfo = CityInfo.country_city[c]
                 }
             }
-        }
-    }
-
-    Connections {
-        target: CityInfo
-        function onCurrentCityChanged() {
-            prayTimeWidget.city = CityInfo.currentCity.name
-            prayTimeWidget.country = home.country
-            prayTimeWidget.latitude = CityInfo.currentCity.latitude
-            prayTimeWidget.longitude = CityInfo.currentCity.longitude
-            cityLabel.text = Util.capitalize(CityInfo.currentCity.name) ?? ''
         }
     }
 
@@ -80,9 +110,104 @@ FocusScope {
         }
     }
 
+    ListModel {
+        id: layoutAppModel
+    }
+    ListModel {
+        id: pluginModel
+    }
+
+    function loadLayout() {
+        layoutAppModel.clear()
+        layoutAppModel.append({"main":settings.layoutPos1, "isNull": settings.layoutPos1 === "nothing" ? true: false})
+        layoutAppModel.append({"main":settings.layoutPos2, "isNull": settings.layoutPos2 === "nothing" ? true: false})
+        layoutAppModel.append({"main":settings.layoutPos3, "isNull": settings.layoutPos3 === "nothing" ? true: false})
+        layoutAppModel.append({"main":settings.layoutPos4, "isNull": settings.layoutPos4 === "nothing" ? true: false})
+        layoutAppModel.append({"main":settings.layoutPos5, "isNull": settings.layoutPos5 === "nothing" ? true: false})
+        layoutAppModel.append({"main":settings.layoutPos6, "isNull": settings.layoutPos6 === "nothing" ? true: false})
+    }
+
     Component.onCompleted: {
         $IptoContryControlleur.fetchCurrentCity()
         home.homeBinding = settings.homeBinding
+        loadLayout()
+
+        pluginModel.append({main: "weather", name: "Weather"})
+        pluginModel.append({main: "digitalClock", name: "Digital"})
+        pluginModel.append({main: "prayerTimes", name: "Prayer"})
+        pluginModel.append({main: "nothing", name: "Nothing"})
+    }
+
+    RowLayout {
+        width: parent.width - 20
+        height: 50
+        anchors.horizontalCenter: parent.horizontalCenter
+        FocusZone {
+            id: cityLabelFocus
+            Layout.preferredWidth: cityLabel.width + 10
+            height: cityLabel.height + 10
+            Layout.alignment: Qt.AlignVCenter
+            Text {
+                id: cityLabel
+                text: Util.capitalize(CityInfo.currentCity.name) ?? ''
+                anchors.centerIn: parent
+                font.pixelSize: 21
+                color: "white"
+                style: Text.Outline
+                styleColor: "black"
+            }
+            KeyNavigation.down: settingsLabel
+            KeyNavigation.up: launcherLdr
+            Keys.onPressed: function (event) {
+                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                    cityChoicePopup.open()
+                }
+            }
+        }
+        Item { Layout.fillWidth: true; Layout.fillHeight: true }
+        FocusZone {
+            id: settingsLabel
+            Layout.preferredWidth: 60
+            Layout.preferredHeight: 40
+            Layout.alignment: Qt.AlignVCenter
+            Text {
+                text: String.fromCharCode("0x270F")
+                anchors.centerIn: parent
+                font.pixelSize: 21
+                color: "white"
+                style: Text.Outline
+                styleColor: "black"
+            }
+            KeyNavigation.left: cityLabelFocus
+            KeyNavigation.up: cityLabelFocus
+            KeyNavigation.down: systemSettingsIconFocus
+            KeyNavigation.right: systemSettingsIconFocus
+            Keys.onPressed: function (event) {
+                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                     layoutEditor.show()
+                }
+            }
+        }
+        FocusZone {
+            id: systemSettingsIconFocus
+            Layout.preferredWidth: settingsIcon.width + 3
+            Layout.preferredHeight: settingsIcon.height
+            Layout.alignment: Qt.AlignVCenter
+            Text {
+                id: settingsIcon
+                text: String.fromCodePoint("0x2699")
+                anchors.centerIn: parent
+                font.pixelSize: 34
+                color: "white"
+            }
+            KeyNavigation.down: appLayout
+            KeyNavigation.right: appLayout
+            Keys.onPressed:function(event) {
+                if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                    __platform.launchSettings()
+                }
+            }
+        }
     }
 
     Rectangle {
@@ -338,123 +463,156 @@ FocusScope {
 
     }
 
-    FocusZone {
-        id: systemSettingsIconFocus
-        anchors.top: parent.top
-        anchors.topMargin: 8
-        anchors.right: parent.right
-        anchors.rightMargin: 12
-        width: settingsIcon.width + 3
-        height: settingsIcon.height
-        Text {
-            id: settingsIcon
-            text: String.fromCodePoint("0x2699")
-            anchors.centerIn: parent
-            font.pixelSize: 34
-            color: "white"
-        }
-        KeyNavigation.down: cityLabelFocus
-        KeyNavigation.left: settingsLabel
-        Keys.onPressed:function(event) {
-            console.log(event.key)
-            if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                __platform.launchSettings()
+//    Loader {
+//        id: digitalClockLdr
+//        active: false
+//        anchors.top: parent.top
+//        anchors.topMargin: 12
+//        anchors.horizontalCenter: parent.horizontalCenter
+//        DigitalClock {
+//            anchors.horizontalCenter: parent.horizontalCenter
+//        }
+//    }
+
+//    Loader {
+//        id: simpleWeatherLdr
+//        active: false
+//        anchors.verticalCenter: parent.verticalCenter
+//        anchors.verticalCenterOffset: -180
+//        anchors.left: parent.left
+//        anchors.leftMargin: 80
+//        SimpleWeather {
+//            city: CityInfo.currentCity.name
+//        }
+//    }
+
+//    Loader {
+//        id: prayerTimesLdr
+//        active: false
+//        anchors.verticalCenter: parent.verticalCenter
+//        anchors.verticalCenterOffset: -200
+//        anchors.right: parent.right
+//        anchors.rightMargin: 170
+//        PrayerTimes {
+//            id: prayTimeWidget
+//            city: CityInfo.currentCity.name
+//            country: home.country
+//            latitude: CityInfo.currentCity.latitude
+//            longitude: CityInfo.currentCity.longitude
+//        }
+//    }
+    Popup {
+        id: appEditorChoosePopup
+        height: parent.height - 40
+        width: parent.width - 80
+        anchors.centerIn: parent
+        onClosed: appLayoutEdit.forceActiveFocus()
+        onOpened: choosePlugin.forceActiveFocus()
+        GridView {
+            id: choosePlugin
+            anchors.fill: parent
+            model: pluginModel
+            cellHeight: height / 3
+            cellWidth: width / 4
+            highlight: Item {
+                width: choosePlugin.cellWidth
+                height: choosePlugin.cellHeight
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    radius: 10
+                    color: "#4d383636"
+                    visible: choosePlugin.focus
+                }
+            }
+            Keys.onPressed: function(event) {
+                if(event.key === TeleCommande.ok) {
+                    let pos = appLayoutEdit.currentIndex
+                    console.log(pos, JSON.stringify(pluginModel.get(currentIndex)))
+                    let widget = pluginModel.get(currentIndex).main
+                    switch(pos) {
+                    case 0:
+                        settings.layoutPos1 = widget
+                        break
+                    case 1:
+                        settings.layoutPos2 = widget
+                        break
+                    case 2:
+                        settings.layoutPos3 = widget
+                        break
+                    case 3:
+                        settings.layoutPos4 = widget
+                        break
+                    case 4:
+                        settings.layoutPos5 = widget
+                        break
+                    case 5:
+                        settings.layoutPos6 = widget
+                        break
+                    }
+                    loadLayout()
+                    appEditorChoosePopup.close()
+                }
+
+            }
+
+            delegate: Item {
+                width: choosePlugin.cellWidth
+                height: choosePlugin.cellHeight
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    radius: 10
+                    color: 'transparent'
+                    border.color: '#ccc'
+                    Text  {
+                        text: name
+                        font.pixelSize: 14
+                        color: 'black'
+                        anchors.centerIn: parent
+                    }
+                }
             }
         }
     }
 
-    FocusZone {
-        id: settingsLabel
-        anchors.top: parent.top
-        anchors.topMargin: 10
-        x: 20
-        width: 200
-        height: 40
-
-        Text {
-            text: "Settings"
-            anchors.centerIn: parent
-            font.pixelSize: 24
-            color: "white"
-            style: Text.Outline
-            styleColor: "black"
-        }
-        KeyNavigation.down: cityLabelFocus
-        KeyNavigation.right: systemSettingsIconFocus
-        Keys.onPressed: function (event) {
-            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                 settingsPopup.open()
-            }
-        }
-    }
-
-    FocusZone {
-        id: cityLabelFocus
-        anchors.top: parent.top
-        anchors.topMargin: 120
+    GridView {
+        y: 50
+        id: appLayout
+        width: parent.width - 20
+        height: parent.height - 200
+        model: layoutAppModel
+        cellHeight: height / 2
+        cellWidth: width / 3
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.horizontalCenterOffset: -6
-        width: cityLabel.width + 10
-        height: cityLabel.height + 10
-
-        Text {
-            id: cityLabel
-            text: Util.capitalize(CityInfo.currentCity.name) ?? ''
-            anchors.centerIn: parent
-            font.pixelSize: 24
-            color: "white"
-            style: Text.Outline
-            styleColor: "black"
-        }
         KeyNavigation.down: launcherLdr
-        KeyNavigation.up: settingsLabel
-        Keys.onPressed: function (event) {
-            console.log(event.key)
-            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                cityChoicePopup.open()
+        highlight: Item {
+            width: appLayout.cellWidth
+            height: appLayout.cellHeight
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 2
+                radius: 10
+                color: "#4d383636"
+                visible: appLayout.focus
+            }
+        }
+        delegate: Item {
+            width: appLayout.cellWidth
+            height: appLayout.cellHeight
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 3
+                radius: 10
+                color: 'transparent'
+                Loader {
+                    clip: true
+                    anchors.fill: parent
+                    sourceComponent: !isNull ? home.homePlugin[model.main] : null
+                }
             }
         }
     }
-
-    Loader {
-        id: digitalClockLdr
-        active: false
-        anchors.top: parent.top
-        anchors.topMargin: 12
-        anchors.horizontalCenter: parent.horizontalCenter
-        DigitalClock {
-            anchors.horizontalCenter: parent.horizontalCenter
-        }
-    }
-
-    Loader {
-        id: simpleWeatherLdr
-        active: false
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: -180
-        anchors.left: parent.left
-        anchors.leftMargin: 80
-        SimpleWeather {
-            city: CityInfo.currentCity.name
-        }
-    }
-
-    Loader {
-        id: prayerTimesLdr
-        active: false
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: -200
-        anchors.right: parent.right
-        anchors.rightMargin: 170
-        PrayerTimes {
-            id: prayTimeWidget
-            city: CityInfo.currentCity.name
-            country: home.country
-            latitude: CityInfo.currentCity.latitude
-            longitude: CityInfo.currentCity.longitude
-        }
-    }
-
     Loader {
         id: launcherLdr
         focus: true
@@ -465,12 +623,75 @@ FocusScope {
         width: 600
         height: 400
         sourceComponent: Launcher {}
-        KeyNavigation.up: cityLabelFocus
+        KeyNavigation.up: appLayout
+        KeyNavigation.right: cityLabelFocus
+        KeyNavigation.left: appLayout
+        KeyNavigation.down: cityLabelFocus
         asynchronous: true
-        onLoaded: {
-            digitalClockLdr.active = true
-            prayerTimesLdr.active = true
-            simpleWeatherLdr.active = true
+    }
+    Popup {
+        id: layoutPopup
+        width: parent.width
+        height: parent.height
+        background: Item {}
+        padding: 0
+        onClosed: settingsLabel.forceActiveFocus()
+        Control {
+            id: layoutEditor
+            anchors.fill: parent
+            background: Rectangle {
+                color: 'black'
+                opacity: .7
+            }
+            GridView {
+                y: 50
+                id: appLayoutEdit
+                width: parent.width - 20
+                height: parent.height - 200
+                model: layoutAppModel
+                cellHeight: height / 2
+                cellWidth: width / 3
+                anchors.horizontalCenter: parent.horizontalCenter
+                Keys.onPressed: function(event){
+                    if(event.key === TeleCommande.ok) {
+                        appEditorChoosePopup.open()
+                        appEditorChoosePopup.forceActiveFocus()
+                    }
+                }
+
+                highlight: Item {
+                    width: appLayout.cellWidth
+                    height: appLayout.cellHeight
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        radius: 10
+                        color: "#4d383636"
+                        border.width: 1
+                        border.color: 'white'
+                    }
+                }
+                delegate: Item {
+                    width: appLayout.cellWidth
+                    height: appLayout.cellHeight
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        radius: 10
+                        color: "#33a6a6a6"
+                        Text  {
+                            visible: isNull ?? false
+                            text: 'Empty'
+                            color: 'white'
+                            anchors.centerIn: parent
+                        }
+                    }
+                }
+            }
+            function show() {
+                layoutPopup.open()
+                appLayoutEdit.forceActiveFocus()
+            }
         }
     }
 }
