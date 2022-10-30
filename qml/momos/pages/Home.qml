@@ -156,8 +156,10 @@ FocusScope {
                 style: Text.Outline
                 styleColor: "black"
             }
-            KeyNavigation.down: settingsLabel
+            KeyNavigation.down: bgSettings
+            KeyNavigation.right: bgSettings
             KeyNavigation.up: launcherLdr
+            KeyNavigation.left: launcherLdr
             Keys.onPressed: function (event) {
                 if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                     cityChoicePopup.open()
@@ -165,6 +167,29 @@ FocusScope {
             }
         }
         Item { Layout.fillWidth: true; Layout.fillHeight: true }
+        FocusZone {
+            id: bgSettings
+            Layout.preferredWidth: 120
+            Layout.preferredHeight: 40
+            Layout.alignment: Qt.AlignVCenter
+            Text {
+                text: "BGSettings"
+                anchors.centerIn: parent
+                font.pixelSize: 21
+                color: "white"
+                style: Text.Outline
+                styleColor: "black"
+            }
+            KeyNavigation.left: cityLabelFocus
+            KeyNavigation.up: cityLabelFocus
+            KeyNavigation.down: settingsLabel
+            KeyNavigation.right: settingsLabel
+            Keys.onPressed: function (event) {
+                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                     //layoutEditor.show()
+                }
+            }
+        }
         FocusZone {
             id: settingsLabel
             Layout.preferredWidth: 60
@@ -204,7 +229,8 @@ FocusScope {
             KeyNavigation.right: appLayout
             Keys.onPressed:function(event) {
                 if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                    __platform.launchSettings()
+                    settingsPopup.open()
+                    //__platform.launchSettings()
                 }
             }
         }
@@ -526,7 +552,7 @@ FocusScope {
                 }
             }
             Keys.onPressed: function(event) {
-                if(event.key === TeleCommande.ok) {
+                if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                     let pos = appLayoutEdit.currentIndex
                     console.log(pos, JSON.stringify(pluginModel.get(currentIndex)))
                     let widget = pluginModel.get(currentIndex).main
@@ -653,7 +679,7 @@ FocusScope {
                 cellWidth: width / 3
                 anchors.horizontalCenter: parent.horizontalCenter
                 Keys.onPressed: function(event){
-                    if(event.key === TeleCommande.ok) {
+                    if(event.key === TeleCommande.ok  || event.key === Qt.Key_Space) {
                         appEditorChoosePopup.open()
                         appEditorChoosePopup.forceActiveFocus()
                     }
