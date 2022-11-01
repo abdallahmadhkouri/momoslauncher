@@ -489,7 +489,7 @@ FocusScope {
                                 height: 40
                                 Keys.onPressed: function(event) {
                                     if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                                        __platfor__platform.launchSettings()
+                                        __platform.launchSettings()
                                     }
                                 }
 
