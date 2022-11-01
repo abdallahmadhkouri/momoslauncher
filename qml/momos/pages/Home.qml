@@ -165,6 +165,7 @@ FocusScope {
             Layout.preferredWidth: cityLabel.width + 10
             height: cityLabel.height + 10
             Layout.alignment: Qt.AlignVCenter
+            visible: false
             Text {
                 id: cityLabel
                 text: Util.capitalize(CityInfo.currentCity.name) ?? ''
@@ -174,15 +175,15 @@ FocusScope {
                 style: Text.Outline
                 styleColor: "black"
             }
-//            KeyNavigation.down: bgSettings
-//            KeyNavigation.right: bgSettings
-//            KeyNavigation.up: launcherLdr
-//            KeyNavigation.left: launcherLdr
-//            Keys.onPressed: function (event) {
-//                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-//                    cityChoicePopup.open()
-//                }
-//            }
+            KeyNavigation.down: bgSettings
+            KeyNavigation.right: bgSettings
+            KeyNavigation.up: launcherLdr
+            KeyNavigation.left: launcherLdr
+            Keys.onPressed: function (event) {
+                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                    cityChoicePopup.open()
+                }
+            }
         }
         Item { Layout.fillWidth: true; Layout.fillHeight: true }
         FocusZone {
@@ -481,6 +482,32 @@ FocusScope {
                                     }
                                 }
                             }
+                            FocusZone {
+                                id: systemSettingsButton
+                                KeyNavigation.up: countryButtonSettings
+                                width: parent.width
+                                height: 40
+                                Keys.onPressed: function(event) {
+                                    if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                                        __platfor__platform.launchSettings()
+                                    }
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    Label {
+                                        text: ''
+                                        color: 'white'
+                                        leftPadding: 2
+                                        font.pixelSize: 18
+                                        Layout.fillWidth: true
+                                    }
+                                    Button {
+                                        text: 'Système settings'
+                                        Layout.preferredHeight: 30
+                                    }
+                                }
+                            }
                         }
                     }
                     Item {
@@ -677,7 +704,6 @@ FocusScope {
                 radius: 10
                 color: 'transparent'
                 Loader {
-                    clip: true
                     anchors.fill: parent
                     sourceComponent: !isNull ? home.homePlugin[model.main] : null
                 }
