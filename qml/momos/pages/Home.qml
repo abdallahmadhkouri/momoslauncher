@@ -19,6 +19,7 @@ FocusScope {
     property string country: "france"
     property var countryInfo
     property alias $IptoContryControlleur: _ipToCountryControlleur
+    signal closing(var close)
     property var homePlugin: {
         "weather": weather,
         "digitalClock": digitalClock,
@@ -33,6 +34,23 @@ FocusScope {
         } else {
             __platform.sendCode(26)
         }
+    }
+    onClosing: function(close) {
+        if(cityChoicePopup.visible) {
+            cityChoicePopup.close()
+        }
+
+        if(appEditorChoosePopup.visible) {
+            appEditorChoosePopup.close()
+        } else if(layoutPopup.visible){
+            layoutPopup.close()
+        }
+
+        if(settingsPopup.visible) {
+            settingsPopup.close()
+        }
+
+        close.accepted = false
     }
 
     Settings {
@@ -142,7 +160,7 @@ FocusScope {
         width: parent.width - 20
         height: 50
         anchors.horizontalCenter: parent.horizontalCenter
-        FocusZone {
+        Item {
             id: cityLabelFocus
             Layout.preferredWidth: cityLabel.width + 10
             height: cityLabel.height + 10
@@ -156,15 +174,15 @@ FocusScope {
                 style: Text.Outline
                 styleColor: "black"
             }
-            KeyNavigation.down: bgSettings
-            KeyNavigation.right: bgSettings
-            KeyNavigation.up: launcherLdr
-            KeyNavigation.left: launcherLdr
-            Keys.onPressed: function (event) {
-                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                    cityChoicePopup.open()
-                }
-            }
+//            KeyNavigation.down: bgSettings
+//            KeyNavigation.right: bgSettings
+//            KeyNavigation.up: launcherLdr
+//            KeyNavigation.left: launcherLdr
+//            Keys.onPressed: function (event) {
+//                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+//                    cityChoicePopup.open()
+//                }
+//            }
         }
         Item { Layout.fillWidth: true; Layout.fillHeight: true }
         FocusZone {
@@ -180,9 +198,7 @@ FocusScope {
                 style: Text.Outline
                 styleColor: "black"
             }
-            KeyNavigation.left: cityLabelFocus
-            KeyNavigation.up: cityLabelFocus
-            KeyNavigation.down: settingsLabel
+            KeyNavigation.down: launcherLdr
             KeyNavigation.right: settingsLabel
             Keys.onPressed: function (event) {
                 if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
@@ -203,8 +219,7 @@ FocusScope {
                 style: Text.Outline
                 styleColor: "black"
             }
-            KeyNavigation.left: cityLabelFocus
-            KeyNavigation.up: cityLabelFocus
+            KeyNavigation.left: bgSettings
             KeyNavigation.down: systemSettingsIconFocus
             KeyNavigation.right: systemSettingsIconFocus
             Keys.onPressed: function (event) {
@@ -225,8 +240,7 @@ FocusScope {
                 font.pixelSize: 34
                 color: "white"
             }
-            KeyNavigation.down: appLayout
-            KeyNavigation.right: appLayout
+            KeyNavigation.down: launcherLdr
             Keys.onPressed:function(event) {
                 if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                     settingsPopup.open()
@@ -257,6 +271,7 @@ FocusScope {
         dim: true
         modal: true
         anchors.centerIn: parent
+        property var previousItem
         background: Rectangle {
             color: 'black'
             opacity: .7
@@ -268,7 +283,12 @@ FocusScope {
             swipeView.currentIndex = 0
         }
 
-        onClosed: cityLabelFocus.forceActiveFocus()
+        function show(item) {
+            previousItem = item
+            open()
+        }
+
+        onClosed: previousItem.forceActiveFocus()
         SwipeView {
             id: swipeView
             width: parent.width - 40
@@ -424,17 +444,42 @@ FocusScope {
 
                     Item {
                         function up() {
-                            console.log('here')
+                            countryButtonSettings.forceActiveFocus()
                         }
                         Column {
-
-
+                            width: parent.width - 20
                             padding: 10
                             spacing: 10
                             Label {
                                 text: 'General - Settings'
                                 color: 'white'
+                                font.bold: true
                                 font.pixelSize: 22
+                            }
+                            FocusZone {
+                                id: countryButtonSettings
+                                width: parent.width
+                                height: 40
+                                Keys.onPressed: function(event) {
+                                    if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                                        cityChoicePopup.show(countryButtonSettings)
+                                    }
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    Label {
+                                        text: 'City'
+                                        color: 'white'
+                                        leftPadding: 2
+                                        font.pixelSize: 18
+                                        Layout.fillWidth: true
+                                    }
+                                    Button {
+                                        text: cityLabel.text ?? ''
+                                        Layout.preferredHeight: 30
+                                    }
+                                }
                             }
                         }
                     }
@@ -649,10 +694,7 @@ FocusScope {
         width: 600
         height: 400
         sourceComponent: Launcher {}
-        KeyNavigation.up: appLayout
-        KeyNavigation.right: cityLabelFocus
-        KeyNavigation.left: appLayout
-        KeyNavigation.down: cityLabelFocus
+        KeyNavigation.up: systemSettingsIconFocus
         asynchronous: true
     }
     Popup {
