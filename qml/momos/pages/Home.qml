@@ -405,14 +405,21 @@ FocusScope {
                         id: settingListView
                         anchors.fill: parent
                         keyNavigationEnabled: true
-                        model: ["General", "Commande Controlleur"]
+                        model: ["System settings", "City", "Remote control"]
                         highlight: Rectangle {
                             color: "#424242"
                         }
                         highlightMoveDuration: 10
                         Keys.onRightPressed: {
+                            if (settingListView.currentIndex != 0)
                             settingsContent.children[currentIndex].up()
                         }
+                        Keys.onPressed:
+                            function(event) {
+                                if (settingListView.currentIndex == 0 && event.key === TeleCommande.ok)
+                                __platform.launchSettings()
+                            }
+
 
                         delegate: Button {
                             width: settingListView.width
@@ -444,6 +451,10 @@ FocusScope {
                     }
 
                     Item {
+
+                    }
+
+                    Item {
                         function up() {
                             countryButtonSettings.forceActiveFocus()
                         }
@@ -452,7 +463,7 @@ FocusScope {
                             padding: 10
                             spacing: 10
                             Label {
-                                text: 'General - Settings'
+                                text: 'City'
                                 color: 'white'
                                 font.bold: true
                                 font.pixelSize: 22
@@ -470,7 +481,7 @@ FocusScope {
                                 RowLayout {
                                     anchors.fill: parent
                                     Label {
-                                        text: 'City'
+                                        text: 'Choose your city'
                                         color: 'white'
                                         leftPadding: 2
                                         font.pixelSize: 18
@@ -481,33 +492,7 @@ FocusScope {
                                         Layout.preferredHeight: 30
                                     }
                                 }
-                            }
-                            FocusZone {
-                                id: systemSettingsButton
-                                KeyNavigation.up: countryButtonSettings
-                                width: parent.width
-                                height: 40
-                                Keys.onPressed: function(event) {
-                                    if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                                        __platform.launchSettings()
-                                    }
-                                }
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    Label {
-                                        text: ''
-                                        color: 'white'
-                                        leftPadding: 2
-                                        font.pixelSize: 18
-                                        Layout.fillWidth: true
-                                    }
-                                    Button {
-                                        text: 'Système settings'
-                                        Layout.preferredHeight: 30
-                                    }
-                                }
-                            }
+                            }                            
                         }
                     }
                     Item {
@@ -520,7 +505,7 @@ FocusScope {
                             padding: 10
                             spacing: 10
                             Label {
-                                text: 'Commande - Settings'
+                                text: 'Remote control'
                                 color: 'white'
                                 font.bold: true
                                 font.pixelSize: 22
@@ -539,7 +524,7 @@ FocusScope {
                                 RowLayout {
                                     anchors.fill: parent
                                     Label {
-                                        text: 'Home Button Binding'
+                                        text: 'Remap Home button to MomosLauncher'
                                         color: 'white'
                                         leftPadding: 2
                                         font.pixelSize: 18
