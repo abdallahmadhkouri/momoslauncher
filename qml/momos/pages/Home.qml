@@ -224,7 +224,7 @@ FocusScope {
                 styleColor: "black"
             }
             KeyNavigation.left: bgSettings
-            KeyNavigation.down: systemSettingsIconFocus
+            KeyNavigation.down: launcherLdr
             KeyNavigation.right: systemSettingsIconFocus
             Keys.onPressed: function (event) {
                 if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
@@ -245,6 +245,7 @@ FocusScope {
                 font.pixelSize: 34
                 color: "white"
             }
+            KeyNavigation.left: settingsLabel
             KeyNavigation.down: launcherLdr
             Keys.onPressed:function(event) {
                 if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
@@ -372,7 +373,7 @@ FocusScope {
             settingListView.forceActiveFocus()
         }
 
-        onClosed: settingsLabel.forceActiveFocus()
+        onClosed: systemSettingsIconFocus.forceActiveFocus()
 
         ColumnLayout {
             anchors.fill: parent
