@@ -159,6 +159,7 @@ FocusScope {
     RowLayout {
         width: parent.width - 20
         height: 50
+        spacing: 14
         anchors.horizontalCenter: parent.horizontalCenter
         Item {
             id: cityLabelFocus
@@ -175,10 +176,10 @@ FocusScope {
                 style: Text.Outline
                 styleColor: "black"
             }
-            KeyNavigation.down: bgSettings
-            KeyNavigation.right: bgSettings
-            KeyNavigation.up: launcherLdr
-            KeyNavigation.left: launcherLdr
+//            KeyNavigation.down: bgSettings
+//            KeyNavigation.right: bgSettings
+//            KeyNavigation.up: launcherLdr
+//            KeyNavigation.left: launcherLdr
             Keys.onPressed: function (event) {
                 if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                     cityChoicePopup.open()
@@ -188,13 +189,14 @@ FocusScope {
         Item { Layout.fillWidth: true; Layout.fillHeight: true }
         FocusZone {
             id: bgSettings
-            Layout.preferredWidth: 120
-            Layout.preferredHeight: 40
+            Layout.preferredWidth: settingsIcon.width + 3
+            Layout.preferredHeight: settingsIcon.height
             Layout.alignment: Qt.AlignVCenter
+            opacity: layoutPopup.opened?.2:1
             Text {
-                text: "BGSettings"
+                text: String.fromCharCode("0x2756")
                 anchors.centerIn: parent
-                font.pixelSize: 21
+                font.pixelSize: 34
                 color: "white"
                 style: Text.Outline
                 styleColor: "black"
@@ -209,13 +211,14 @@ FocusScope {
         }
         FocusZone {
             id: settingsLabel
-            Layout.preferredWidth: 60
-            Layout.preferredHeight: 40
+            Layout.preferredWidth: settingsIcon.width + 3
+            Layout.preferredHeight: settingsIcon.height
             Layout.alignment: Qt.AlignVCenter
+            opacity: layoutPopup.opened?.2:1
             Text {
                 text: String.fromCharCode("0x270F")
                 anchors.centerIn: parent
-                font.pixelSize: 21
+                font.pixelSize: 34
                 color: "white"
                 style: Text.Outline
                 styleColor: "black"
@@ -234,6 +237,7 @@ FocusScope {
             Layout.preferredWidth: settingsIcon.width + 3
             Layout.preferredHeight: settingsIcon.height
             Layout.alignment: Qt.AlignVCenter
+            opacity: layoutPopup.opened?.2:1
             Text {
                 id: settingsIcon
                 text: String.fromCodePoint("0x2699")
@@ -698,15 +702,27 @@ FocusScope {
     Loader {
         id: launcherLdr
         focus: true
+        opacity: layoutPopup.opened?.2:1
         anchors.left: parent.left
         anchors.leftMargin: 60
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 50
+        anchors.bottomMargin: 30
         width: 600
         height: 400
         sourceComponent: Launcher {}
         KeyNavigation.up: systemSettingsIconFocus
         asynchronous: true
+    }
+    Rectangle{
+        width: 8
+        height: 68
+        color: "grey"
+        visible: launcherLdr.activeFocus
+        anchors.left: launcherLdr.left
+        anchors.leftMargin: -18
+        anchors.bottom: launcherLdr.bottom
+        anchors.bottomMargin: 12
+
     }
     Popup {
         id: layoutPopup
@@ -720,7 +736,7 @@ FocusScope {
             anchors.fill: parent
             background: Rectangle {
                 color: 'black'
-                opacity: .7
+                opacity: 0
             }
             GridView {
                 y: 50
