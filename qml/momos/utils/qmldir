@@ -1,6 +1,0 @@
-# File auto generated with CMake qt_generate_qmldir. Run CMake to regenerate if files changed.
-
-module Momos.Momos.Utils
-
-singleton CityInfo 1.0 CityInfo.qml
-singleton Util 1.0 Util.qml

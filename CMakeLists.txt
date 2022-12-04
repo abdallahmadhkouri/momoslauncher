@@ -9,16 +9,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(targetName MomosLauncher)
 
-find_package(Qt6 6.3 COMPONENTS Quick REQUIRED)
+find_package(Qt6 6.4 COMPONENTS Quick REQUIRED)
 
-if(ANDROID)
-    qt_add_executable(${targetName}
-        ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.cpp
-    )
+if(ANDROID)    
     include(cmake/android.cmake)
 else()
     qt_add_executable(${targetName}
@@ -26,11 +19,27 @@ else()
     )
 endif()
 
-include(cmake/module.cmake)
-include(cmake/widget.cmake)
+
+qt_add_qml_module(${targetName}
+    URI "Main"
+    VERSION 1.0
+    QML_FILES main.qml
+)
+
+
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/momos)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/digitalClock)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/simpleWeather)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/prayerTimes)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/launcher)
+
+target_link_libraries(${targetName} PRIVATE
+    launcherModuleplugin
+    digitalClockModuleplugin
+    simpleWeatherModuleplugin
+    prayerTimesModuleplugin
+    momosplugin
+)
+
 
 target_link_libraries(${targetName} PRIVATE Qt6::Quick)
-
-
-
-

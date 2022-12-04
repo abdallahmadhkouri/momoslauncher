@@ -4,14 +4,15 @@ import QtQuick.Layouts
 
 import Qt.labs.settings
 
-import qml.momos
-import qml.momos.services
-import qml.momos.utils
+import momos
+import momos.services
+import momos.utils
 
 import widgets.digitalClock
 import widgets.simpleWeather
 import widgets.prayerTimes
 import widgets.launcher
+
 
 
 FocusScope {
@@ -205,7 +206,7 @@ FocusScope {
             KeyNavigation.right: settingsLabel
             Keys.onPressed: function (event) {
                 if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                     //layoutEditor.show()
+                     backgroundManager.open()
                 }
             }
         }
@@ -252,20 +253,6 @@ FocusScope {
                     settingsPopup.open()
                     //__platform.launchSettings()
                 }
-            }
-        }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop {
-                position: 0.0
-                color: "#00000000"
-            }
-            GradientStop {
-                position: 1.0
-                color: "#FF000000"
             }
         }
     }
@@ -418,6 +405,7 @@ FocusScope {
                         Keys.onRightPressed: {
                             if (settingListView.currentIndex != 0)
                             settingsContent.children[currentIndex].up()
+
                         }
                         Keys.onPressed:
                             function(event) {
@@ -551,44 +539,6 @@ FocusScope {
 
     }
 
-//    Loader {
-//        id: digitalClockLdr
-//        active: false
-//        anchors.top: parent.top
-//        anchors.topMargin: 12
-//        anchors.horizontalCenter: parent.horizontalCenter
-//        DigitalClock {
-//            anchors.horizontalCenter: parent.horizontalCenter
-//        }
-//    }
-
-//    Loader {
-//        id: simpleWeatherLdr
-//        active: false
-//        anchors.verticalCenter: parent.verticalCenter
-//        anchors.verticalCenterOffset: -180
-//        anchors.left: parent.left
-//        anchors.leftMargin: 80
-//        SimpleWeather {
-//            city: CityInfo.currentCity.name
-//        }
-//    }
-
-//    Loader {
-//        id: prayerTimesLdr
-//        active: false
-//        anchors.verticalCenter: parent.verticalCenter
-//        anchors.verticalCenterOffset: -200
-//        anchors.right: parent.right
-//        anchors.rightMargin: 170
-//        PrayerTimes {
-//            id: prayTimeWidget
-//            city: CityInfo.currentCity.name
-//            country: home.country
-//            latitude: CityInfo.currentCity.latitude
-//            longitude: CityInfo.currentCity.longitude
-//        }
-//    }
     Popup {
         id: appEditorChoosePopup
         height: parent.height - 40

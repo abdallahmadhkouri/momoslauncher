@@ -7,7 +7,7 @@ set_source_files_properties(Util.qml PROPERTIES
 
 qt6_add_library(momosUtils STATIC)
 qt6_add_qml_module(momosUtils
-    URI qml.momos.utils
+    URI momos.utils
     VERSION 1.0
     QML_FILES
         CityInfo.qml
