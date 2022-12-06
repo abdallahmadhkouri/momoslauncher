@@ -14,19 +14,14 @@ import widgets.prayerTimes
 import widgets.launcher
 
 
-
 FocusScope {
     id: home
+    focus: true
     property string country: "france"
     property var countryInfo
     property alias $IptoContryControlleur: _ipToCountryControlleur
     signal closing(var close)
-    property var homePlugin: {
-        "weather": weather,
-        "digitalClock": digitalClock,
-        "prayerTimes": prayerTimes,
-        "nothing": null
-    }
+
     // SETTINGS TEMP
     property bool homeBinding: undefined
     onHomeBindingChanged: {
@@ -43,8 +38,8 @@ FocusScope {
 
         if(appEditorChoosePopup.visible) {
             appEditorChoosePopup.close()
-        } else if(layoutPopup.visible){
-            layoutPopup.close()
+        } else if(widgetManager.layoutPopup.visible){
+            widgetManager.layoutPopup.close()
         }
 
         if(settingsPopup.visible) {
@@ -57,46 +52,29 @@ FocusScope {
     Settings {
         id: settings
         property bool homeBinding: true
-        property string layoutPos1: "nothing"
-        property string layoutPos2: "nothing"
-        property string layoutPos3: "nothing"
-        property string layoutPos4: "nothing"
-        property string layoutPos5: "nothing"
-        property string layoutPos6: "nothing"
+        property string layoutPos1: widgetManager.layoutPos1
+        property string layoutPos2: widgetManager.layoutPos2
+        property string layoutPos3: widgetManager.layoutPos3
+        property string layoutPos4: widgetManager.layoutPos4
+        property string layoutPos5: widgetManager.layoutPos5
+        property string layoutPos6: widgetManager.layoutPos6
     }
 
-    Component {
-        id: digitalClock
-        DigitalClock {}
-    }
-    Component {
-        id: weather
-        SimpleWeather {
-            city: CityInfo.currentCity.name
-        }
-    }
-    Component {
-        id: prayerTimes
-        PrayerTimes {
-            id: prayTimeWidget
-            city: CityInfo.currentCity.name
-            country: home.country
-            latitude: CityInfo.currentCity.latitude
-            longitude: CityInfo.currentCity.longitude
-            Connections {
-                target: CityInfo
-                function onCurrentCityChanged() {
-                    prayTimeWidget.city = CityInfo.currentCity.name
-                    prayTimeWidget.country = home.country
-                    prayTimeWidget.latitude = CityInfo.currentCity.latitude
-                    prayTimeWidget.longitude = CityInfo.currentCity.longitude
-                    cityLabel.text = Util.capitalize(CityInfo.currentCity.name) ?? ''
-                }
-            }
-        }
-    }
 
-    focus: true
+    WidgetManager{
+        id: widgetManager
+        y: 10
+        anchors.horizontalCenter : parent.horizontalCenter
+        width: parent.width - 20
+        height: parent.height - 200
+
+        layoutPos1 : settings.layoutPos1
+        layoutPos2 : settings.layoutPos2
+        layoutPos3 : settings.layoutPos3
+        layoutPos4 : settings.layoutPos4
+        layoutPos5 : settings.layoutPos5
+        layoutPos6 : settings.layoutPos6
+    }
 
     Connections {
         target: CityInfo
@@ -129,32 +107,16 @@ FocusScope {
         }
     }
 
-    ListModel {
-        id: layoutAppModel
-    }
-    ListModel {
-        id: pluginModel
-    }
-
-    function loadLayout() {
-        layoutAppModel.clear()
-        layoutAppModel.append({"main":settings.layoutPos1, "isNull": settings.layoutPos1 === "nothing" ? true: false})
-        layoutAppModel.append({"main":settings.layoutPos2, "isNull": settings.layoutPos2 === "nothing" ? true: false})
-        layoutAppModel.append({"main":settings.layoutPos3, "isNull": settings.layoutPos3 === "nothing" ? true: false})
-        layoutAppModel.append({"main":settings.layoutPos4, "isNull": settings.layoutPos4 === "nothing" ? true: false})
-        layoutAppModel.append({"main":settings.layoutPos5, "isNull": settings.layoutPos5 === "nothing" ? true: false})
-        layoutAppModel.append({"main":settings.layoutPos6, "isNull": settings.layoutPos6 === "nothing" ? true: false})
-    }
 
     Component.onCompleted: {
         $IptoContryControlleur.fetchCurrentCity()
         home.homeBinding = settings.homeBinding
-        loadLayout()
+//        loadLayout()
 
-        pluginModel.append({main: "weather", name: "Weather"})
-        pluginModel.append({main: "digitalClock", name: "Digital"})
-        pluginModel.append({main: "prayerTimes", name: "Prayer"})
-        pluginModel.append({main: "nothing", name: "Nothing"})
+//        pluginModel.append({main: "weather", name: "Weather"})
+//        pluginModel.append({main: "digitalClock", name: "Digital"})
+//        pluginModel.append({main: "prayerTimes", name: "Prayer"})
+//        pluginModel.append({main: "nothing", name: "Nothing"})
     }
 
     RowLayout {
@@ -193,7 +155,7 @@ FocusScope {
             Layout.preferredWidth: settingsIcon.width + 3
             Layout.preferredHeight: settingsIcon.height
             Layout.alignment: Qt.AlignVCenter
-            opacity: layoutPopup.opened?.2:1
+            opacity: widgetManager.layoutPopup.opened?.2:1
             Text {
                 text: String.fromCharCode("0x2756")
                 anchors.centerIn: parent
@@ -206,7 +168,6 @@ FocusScope {
             KeyNavigation.right: settingsLabel
             Keys.onPressed: function (event) {
                 if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                     backgroundManager.open()
                 }
             }
         }
@@ -215,7 +176,7 @@ FocusScope {
             Layout.preferredWidth: settingsIcon.width + 3
             Layout.preferredHeight: settingsIcon.height
             Layout.alignment: Qt.AlignVCenter
-            opacity: layoutPopup.opened?.2:1
+            opacity: widgetManager.layoutPopup.opened?.2:1
             Text {
                 text: String.fromCharCode("0x270F")
                 anchors.centerIn: parent
@@ -229,7 +190,7 @@ FocusScope {
             KeyNavigation.right: systemSettingsIconFocus
             Keys.onPressed: function (event) {
                 if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                     layoutEditor.show()
+                     widgetManager.layoutEditor.show()
                 }
             }
         }
@@ -238,7 +199,7 @@ FocusScope {
             Layout.preferredWidth: settingsIcon.width + 3
             Layout.preferredHeight: settingsIcon.height
             Layout.alignment: Qt.AlignVCenter
-            opacity: layoutPopup.opened?.2:1
+            opacity: widgetManager.layoutPopup.opened?.2:1
             Text {
                 id: settingsIcon
                 text: String.fromCodePoint("0x2699")
@@ -485,7 +446,7 @@ FocusScope {
                                         Layout.preferredHeight: 30
                                     }
                                 }
-                            }                            
+                            }
                         }
                     }
                     Item {
@@ -539,121 +500,10 @@ FocusScope {
 
     }
 
-    Popup {
-        id: appEditorChoosePopup
-        height: parent.height - 40
-        width: parent.width - 80
-        anchors.centerIn: parent
-        onClosed: appLayoutEdit.forceActiveFocus()
-        onOpened: choosePlugin.forceActiveFocus()
-        GridView {
-            id: choosePlugin
-            anchors.fill: parent
-            model: pluginModel
-            cellHeight: height / 3
-            cellWidth: width / 4
-            highlight: Item {
-                width: choosePlugin.cellWidth
-                height: choosePlugin.cellHeight
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    radius: 10
-                    color: "#4d383636"
-                    visible: choosePlugin.focus
-                }
-            }
-            Keys.onPressed: function(event) {
-                if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                    let pos = appLayoutEdit.currentIndex
-                    console.log(pos, JSON.stringify(pluginModel.get(currentIndex)))
-                    let widget = pluginModel.get(currentIndex).main
-                    switch(pos) {
-                    case 0:
-                        settings.layoutPos1 = widget
-                        break
-                    case 1:
-                        settings.layoutPos2 = widget
-                        break
-                    case 2:
-                        settings.layoutPos3 = widget
-                        break
-                    case 3:
-                        settings.layoutPos4 = widget
-                        break
-                    case 4:
-                        settings.layoutPos5 = widget
-                        break
-                    case 5:
-                        settings.layoutPos6 = widget
-                        break
-                    }
-                    loadLayout()
-                    appEditorChoosePopup.close()
-                }
-
-            }
-
-            delegate: Item {
-                width: choosePlugin.cellWidth
-                height: choosePlugin.cellHeight
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    radius: 10
-                    color: 'transparent'
-                    border.color: '#ccc'
-                    Text  {
-                        text: name
-                        font.pixelSize: 14
-                        color: 'black'
-                        anchors.centerIn: parent
-                    }
-                }
-            }
-        }
-    }
-
-    GridView {
-        y: 50
-        id: appLayout
-        width: parent.width - 20
-        height: parent.height - 200
-        model: layoutAppModel
-        cellHeight: height / 2
-        cellWidth: width / 3
-        anchors.horizontalCenter: parent.horizontalCenter
-        KeyNavigation.down: launcherLdr
-        highlight: Item {
-            width: appLayout.cellWidth
-            height: appLayout.cellHeight
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 2
-                radius: 10
-                color: "#4d383636"
-                visible: appLayout.focus
-            }
-        }
-        delegate: Item {
-            width: appLayout.cellWidth
-            height: appLayout.cellHeight
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 3
-                radius: 10
-                color: 'transparent'
-                Loader {
-                    anchors.fill: parent
-                    sourceComponent: !isNull ? home.homePlugin[model.main] : null
-                }
-            }
-        }
-    }
     Loader {
         id: launcherLdr
         focus: true
-        opacity: layoutPopup.opened?.2:1
+        opacity: widgetManager.layoutPopup.opened?.2:1
         anchors.left: parent.left
         anchors.leftMargin: 60
         anchors.bottom: parent.bottom
@@ -664,6 +514,7 @@ FocusScope {
         KeyNavigation.up: systemSettingsIconFocus
         asynchronous: true
     }
+
     Rectangle{
         width: 8
         height: 68
@@ -673,71 +524,6 @@ FocusScope {
         anchors.leftMargin: -18
         anchors.bottom: launcherLdr.bottom
         anchors.bottomMargin: 12
-
     }
-    Popup {
-        id: layoutPopup
-        width: parent.width
-        height: parent.height
-        background: Item {}
-        padding: 0
-        onClosed: settingsLabel.forceActiveFocus()
-        Control {
-            id: layoutEditor
-            anchors.fill: parent
-            background: Rectangle {
-                color: 'black'
-                opacity: 0
-            }
-            GridView {
-                y: 50
-                id: appLayoutEdit
-                width: parent.width - 20
-                height: parent.height - 200
-                model: layoutAppModel
-                cellHeight: height / 2
-                cellWidth: width / 3
-                anchors.horizontalCenter: parent.horizontalCenter
-                Keys.onPressed: function(event){
-                    if(event.key === TeleCommande.ok  || event.key === Qt.Key_Space) {
-                        appEditorChoosePopup.open()
-                        appEditorChoosePopup.forceActiveFocus()
-                    }
-                }
 
-                highlight: Item {
-                    width: appLayout.cellWidth
-                    height: appLayout.cellHeight
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 2
-                        radius: 10
-                        color: "#4d383636"
-                        border.width: 1
-                        border.color: 'white'
-                    }
-                }
-                delegate: Item {
-                    width: appLayout.cellWidth
-                    height: appLayout.cellHeight
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 3
-                        radius: 10
-                        color: "#33a6a6a6"
-                        Text  {
-                            visible: isNull ?? false
-                            text: 'Empty'
-                            color: 'white'
-                            anchors.centerIn: parent
-                        }
-                    }
-                }
-            }
-            function show() {
-                layoutPopup.open()
-                appLayoutEdit.forceActiveFocus()
-            }
-        }
-    }
 }
