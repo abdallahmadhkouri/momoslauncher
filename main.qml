@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls
-import qml.momos
+import momos
 
 MWindow {
     Home {
