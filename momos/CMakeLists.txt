@@ -11,6 +11,9 @@ qt6_add_qml_module(momos
         controls/MWindow.qml
         controls/FocusZone.qml
         controls/TeleCommande.qml
+        components/HeaderController.qml
+        components/CityChoicePopup.qml
+        components/SettingsPopup.qml
 )
 add_subdirectory(services)
 add_subdirectory(utils)
