@@ -72,17 +72,19 @@ FocusScope {
         layoutPos4: settings.layoutPos4
         layoutPos5: settings.layoutPos5
         layoutPos6: settings.layoutPos6
+
+        layoutPopup.onClosed: home.forceActiveFocus()
     }
 
     Connections {
         target: CityInfo
         function onCurrentCountryChanged() {
-            console.log('changed')
+            //console.log('changed')
             for (var c = 0; c < CityInfo.country_city.length; c++) {
                 if (CityInfo.country_city[c].name.toLowerCase(
                             ) === CityInfo.currentCountry.toLowerCase()) {
-                    console.log('Here',
-                                JSON.stringify(CityInfo.country_city[c]))
+//                    console.log('Here',
+//                                JSON.stringify(CityInfo.country_city[c]))
                     home.countryInfo = CityInfo.country_city[c]
                 }
             }
@@ -156,6 +158,7 @@ FocusScope {
         anchors.bottom: launcherLdr.bottom
         anchors.bottomMargin: 12
     }
+
     Component.onCompleted: {
         $IptoContryControlleur.fetchCurrentCity()
         home.homeBinding = settings.homeBinding

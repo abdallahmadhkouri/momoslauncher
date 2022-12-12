@@ -13,7 +13,7 @@ import widgets.launcher
 Item {
     id: widgetManager
     property alias appEditorChoosePopup: _appEditorChoosePopup
-    property var layoutPopup: layoutPopup
+    property alias layoutPopup: layoutPopup
     property var layoutEditor: layoutEditor
     property string layoutPos1: "nothing"
     property string layoutPos2: "nothing"
@@ -154,7 +154,6 @@ Item {
         height: parent.height
         background: Item {}
         padding: 0
-        onClosed: settingsLabel.forceActiveFocus()
         Control {
             id: layoutEditor
             anchors.fill: parent
@@ -242,8 +241,8 @@ Item {
                 if (event.key === TeleCommande.ok
                         || event.key === Qt.Key_Space) {
                     let pos = appLayoutEdit.currentIndex
-                    console.log(pos,
-                                JSON.stringify(pluginModel.get(currentIndex)))
+//                    console.log(pos,
+//                                JSON.stringify(pluginModel.get(currentIndex)))
                     let widget = pluginModel.get(currentIndex).main
                     switch (pos) {
                     case 0:
