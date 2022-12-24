@@ -8,6 +8,8 @@ qt6_add_qml_module(momos
     QML_FILES
         pages/Home.qml
         pages/WidgetManager.qml
+        pages/BackgroundManager.qml
+        pages/BackgroundSurface.qml
         controls/MWindow.qml
         controls/FocusZone.qml
         controls/TeleCommande.qml
