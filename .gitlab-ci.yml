@@ -9,7 +9,7 @@ build:
   stage : build
   image:
     #name: "carlonluca/qt-dev:6.2.3"
-    name: "stateoftheartio/qt6:6.3-android-aqt"
+    name: "stateoftheartio/qt6:6.4-android-aqt"
     #name: "stateoftheartio/qt6:6.2-mingw-aqt"
     entrypoint: [""]
   script :
