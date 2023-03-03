@@ -6,12 +6,14 @@ import QtCore
 
 import momos
 import momos.services
-import momos.utils
+
 
 import widgets.digitalClock
 import widgets.simpleWeather
 import widgets.prayerTimes
 import widgets.launcher
+
+//import Qt.labs.settings
 
 FocusScope {
     id: home
@@ -23,7 +25,7 @@ FocusScope {
 
     // SETTINGS TEMP
     property bool homeBinding: undefined
-    onHomeBindingChanged: {
+    onHomeBindingChanged: if (Qt.platform.os === "android") {
         if (homeBinding) {
             __platform.sendCode(25)
         } else {

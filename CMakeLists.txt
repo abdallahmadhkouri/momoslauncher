@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.24)
 
 project(momosLauncher VERSION 0.1 LANGUAGES CXX)
 
@@ -9,9 +9,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(targetName MomosLauncher)
 
-find_package(Qt6 6.6 COMPONENTS Quick REQUIRED)
+find_package(Qt6 6.4 COMPONENTS Quick REQUIRED)
 
 if(ANDROID)
+#    add_subdirectory(android_openssl)
+
     #    include(cmake/android.cmake)
     qt_add_executable(${targetName}
         ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
@@ -41,21 +43,45 @@ set(QT_ANDROID_EXTRA_LIBS
 set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
     ${CMAKE_CURRENT_SOURCE_DIR}/android/libcrypto_1_1.so
     ${CMAKE_CURRENT_SOURCE_DIR}/android/libssl_1_1.so)
+
+#set(QT_ANDROID_EXTRA_LIBS
+#    ${CMAKE_CURRENT_SOURCE_DIR}/android/64/libcrypto_1_1.so
+#    ${CMAKE_CURRENT_SOURCE_DIR}/android/64/libssl_1_1.so
+#    CACHE INTERNAL "")
+#set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
+#    ${CMAKE_CURRENT_SOURCE_DIR}/android/64/libcrypto_1_1.so
+#    ${CMAKE_CURRENT_SOURCE_DIR}/android/64/libssl_1_1.so)
+
 else()
-    qt_add_executable(${targetName}
-        ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
-    )
+
+qt_add_executable(${targetName}
+    ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
+)
 endif()
 
-
-qt_add_qml_module(${targetName}
-    URI "Main"
-    VERSION 1.0
-    QML_FILES main.qml
+set_source_files_properties(controls/TeleCommande.qml PROPERTIES
+    QT_QML_SINGLETON_TYPE TRUE
 )
 
+qt_add_qml_module(${targetName}
+    URI launcher
+    VERSION 1.0
+    QML_FILES
+        main.qml
+        DataModel.qml
+        pages/Home.qml
+        pages/WidgetManager.qml
+        pages/BackgroundManager.qml
+        pages/BackgroundSurface.qml
+        pages/SettingsMenu.qml
+        pages/HeaderController.qml
+        controls/MWindow.qml
+        controls/FocusZone.qml
+        controls/TeleCommande.qml
+)
 
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/momos)
+add_subdirectory(services)
+
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/digitalClock)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/simpleWeather)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/prayerTimes)
@@ -66,8 +92,12 @@ target_link_libraries(${targetName} PRIVATE
     digitalClockModuleplugin
     simpleWeatherModuleplugin
     prayerTimesModuleplugin
-    momosplugin
+    momosServiceplugin
 )
 
-
 target_link_libraries(${targetName} PRIVATE Qt6::Quick)
+
+if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+    qt_import_qml_plugins(${PROJECT_NAME})
+    qt_finalize_target(${PROJECT_NAME})
+endif()

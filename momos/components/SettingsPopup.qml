@@ -6,7 +6,7 @@ import QtCore
 
 import momos
 import momos.services
-import momos.utils
+
 
 import widgets.digitalClock
 import widgets.simpleWeather
@@ -83,9 +83,9 @@ Popup {
                         width: settingListView.width
                         height: 60
                         font.pixelSize: 18
-                        background: Rectangle {
-                            color: 'transparent'
-                        }
+//                        background: Rectangle {
+//                            color: 'transparent'
+//                        }
 
                         Label {
                             anchors.centerIn: parent
@@ -144,10 +144,10 @@ Popup {
                                     font.pixelSize: 18
                                     Layout.fillWidth: true
                                 }
-                                Button {
-                                    text: head.cityLabel.text ?? ''
-                                    Layout.preferredHeight: 30
-                                }
+//                                Button {
+//                                    text: head.cityLabel.text ?? ''
+//                                    Layout.preferredHeight: 30
+//                                }
                             }
                         }
                     }

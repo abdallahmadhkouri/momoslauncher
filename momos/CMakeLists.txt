@@ -18,8 +18,7 @@ qt6_add_qml_module(momos
         components/SettingsPopup.qml
 )
 add_subdirectory(services)
-add_subdirectory(utils)
 
 target_link_libraries(momos PRIVATE
     momosServiceplugin
-    momosUtilsplugin)
+)

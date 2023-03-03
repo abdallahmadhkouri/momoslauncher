@@ -6,7 +6,7 @@ import QtCore
 
 import momos
 import momos.services
-import momos.utils
+
 
 import widgets.digitalClock
 import widgets.simpleWeather
@@ -106,16 +106,18 @@ RowLayout {
         KeyNavigation.down: launcherLdr
         Keys.onPressed: function (event) {
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                settingsPopup.open()
+                //settingsPopup.open()
+                settingsDrawer.open()
+
                 //__platform.launchSettings()
             }
         }
     }
 
-    Connections {
-        target: CityInfo
-        function onCurrentCityChanged() {
-            _cityLabel.text = Util.capitalize(CityInfo.currentCity.name) ?? ''
-        }
-    }
+//    Connections {
+//        target: CityInfo
+////        function onCurrentCityChanged() {
+////            _cityLabel.text = Util.capitalize(CityInfo.currentCity.name) ?? ''
+////        }
+//    }
 }

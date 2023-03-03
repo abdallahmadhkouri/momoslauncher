@@ -4,7 +4,7 @@ import QtQuick.Layouts
 
 import momos
 import momos.services
-import momos.utils
+
 
 Popup {
     id: backgroundManager
@@ -84,7 +84,7 @@ Popup {
             GridView {
                 id: imagesGridView
                 anchors.fill: parent
-                model: JSON.parse(backgroundImageJson);
+               // model: JSON.parse(backgroundImageJson);
 
                 cellHeight: height / 3
                 cellWidth: width / 4

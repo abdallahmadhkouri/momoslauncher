@@ -6,7 +6,7 @@ import QtCore
 
 import momos
 import momos.services
-import momos.utils
+
 
 import widgets.digitalClock
 import widgets.simpleWeather

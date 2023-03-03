@@ -1,31 +1,32 @@
 import QtQuick
 import QtQuick.Controls
-import  momos
-import QtCore
+import launcher
+import QtQuick.Layouts
+import Qt.labs.qmlmodels
+
+//import Qt.labs.settings
+
+//TODO: BUG: BackgourndManager, you can't change color background when there is a bckground picture (at the first time after run)
 
 Window {
     id: window
     width: Qt.platform.os.toString() === "android" ? Screen.width : 900
     height: Qt.platform.os.toString() === "android" ? Screen.height : 600
     visible: true
-    color: "steelblue"
+    color: "steelBlue"
     title: qsTr("ATV Launcher")
+
     BackgroundSurface{
         anchors.fill: parent
-        backgroundType : mainSettings.backgroundType
-        backgroundColor: mainSettings.backgroundColor
-        gradColor1 : mainSettings.gradColor1
-        gradColor2 : mainSettings.gradColor2
-        imageUrl : mainSettings.imageUrl
+        backgroundType : dataModel.backgroundType
+        gradColor1 : dataModel.gradColor1
+        gradColor2 : dataModel.gradColor2
+        imageUrl : dataModel.imageUrl
     }
 
-    Settings{
-        id : mainSettings
-        property int backgroundType : backgroundmanager.backgroundType
-        property color backgroundColor : backgroundmanager.backgroundColor
-        property color gradColor1 : backgroundmanager.gradColor1
-        property color gradColor2 : backgroundmanager.gradColor2
-        property url imageUrl : backgroundmanager.imageUrl
+    SettingsMenu{
+        id: settingsMenu
+        height: window.height
     }
 
     Home {
@@ -36,9 +37,21 @@ Window {
     BackgroundManager {
         id: backgroundmanager
         onClosed: home.forceActiveFocus()
-
     }
+
     onClosing: function(close) {
         home.closing(close)
     }
+
+    DataModel{
+        id: dataModel
+        backgroundType : backgroundmanager.backgroundType
+        gradColor1 : backgroundmanager.gradColor1
+        gradColor2 : backgroundmanager.gradColor2
+        imageUrl : backgroundmanager.imageUrl
+//        selectedCountryIndex : 5
+    }
+
+    Component.onCompleted: dataModel.fetchData()
+
 }

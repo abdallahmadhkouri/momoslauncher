@@ -5,7 +5,7 @@ import QtCore
 
 import momos
 import momos.services
-import momos.utils
+
 Item {
     id: surface
     property int backgroundType
