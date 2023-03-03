@@ -13,7 +13,7 @@ import widgets.simpleWeather
 import widgets.prayerTimes
 import widgets.launcher
 
-//import Qt.labs.settings
+import Qt.labs.settings
 
 FocusScope {
     id: home

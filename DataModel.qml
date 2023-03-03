@@ -1,6 +1,6 @@
 import QtQuick
 import QtCore
-//import Qt.labs.settings
+import Qt.labs.settings
 
 
 Item {
