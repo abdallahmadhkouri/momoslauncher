@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import launcher
-import momos.services
+import services
 
 
 Popup {

@@ -21,7 +21,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("__platform", &platform::instance());
     #endif
 
-    const QUrl url(u"qrc:launcher/main.qml"_qs);
+    const QUrl url(u"qrc:momoslab/imports/launcher/main.qml"_qs);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
                      &app, [url](QObject *obj, const QUrl &objUrl) {
         if (!obj && url == objUrl)
@@ -30,7 +30,7 @@ int main(int argc, char *argv[])
 
     //TODO: why? the second is usefull for Android
 //    engine.addImportPath(QCoreApplication::applicationDirPath() + "/qml");
-    engine.addImportPath(":/");
+    engine.addImportPath(":/momoslab/imports");
 
     engine.load(url);
 

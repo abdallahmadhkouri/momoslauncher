@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 
 import launcher
-import momos.services
+import services
 
 
 import widgets.digitalClock

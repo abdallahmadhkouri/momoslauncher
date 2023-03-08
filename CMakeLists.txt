@@ -1,10 +1,8 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.16)
 
 project(momosLauncher VERSION 0.1 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(targetName MomosLauncher)
@@ -36,13 +34,13 @@ add_custom_target(android
     ${android_package_dir}/gradle.properties
 )
 
-set(QT_ANDROID_EXTRA_LIBS
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/libcrypto_1_1.so
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/libssl_1_1.so
-    CACHE INTERNAL "")
-set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/libcrypto_1_1.so
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/libssl_1_1.so)
+#set(QT_ANDROID_EXTRA_LIBS
+#    ${CMAKE_CURRENT_SOURCE_DIR}/android/libcrypto_1_1.so
+#    ${CMAKE_CURRENT_SOURCE_DIR}/android/libssl_1_1.so
+#    CACHE INTERNAL "")
+#set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
+#    ${CMAKE_CURRENT_SOURCE_DIR}/android/libcrypto_1_1.so
+#    ${CMAKE_CURRENT_SOURCE_DIR}/android/libssl_1_1.so)
 
 #set(QT_ANDROID_EXTRA_LIBS
 #    ${CMAKE_CURRENT_SOURCE_DIR}/android/64/libcrypto_1_1.so
@@ -66,6 +64,7 @@ set_source_files_properties(controls/TeleCommande.qml PROPERTIES
 qt_add_qml_module(${targetName}
     URI launcher
     VERSION 1.0
+    RESOURCE_PREFIX /momoslab/imports
     QML_FILES
         main.qml
         DataModel.qml
@@ -92,7 +91,7 @@ target_link_libraries(${targetName} PRIVATE
     digitalClockModuleplugin
     simpleWeatherModuleplugin
     prayerTimesModuleplugin
-    momosServiceplugin
+    momosServiceModuleplugin
 )
 
 target_link_libraries(${targetName} PRIVATE Qt6::Quick)

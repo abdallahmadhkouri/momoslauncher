@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import QtCore
 
 import launcher
-import momos.services
+import services
 
 
 import widgets.digitalClock
