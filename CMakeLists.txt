@@ -34,21 +34,26 @@ add_custom_target(android
     ${android_package_dir}/gradle.properties
 )
 
-#set(QT_ANDROID_EXTRA_LIBS
-#    ${CMAKE_CURRENT_SOURCE_DIR}/android/libcrypto_1_1.so
-#    ${CMAKE_CURRENT_SOURCE_DIR}/android/libssl_1_1.so
-#    CACHE INTERNAL "")
-#set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-#    ${CMAKE_CURRENT_SOURCE_DIR}/android/libcrypto_1_1.so
-#    ${CMAKE_CURRENT_SOURCE_DIR}/android/libssl_1_1.so)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^armv7")
+    message("------armv7------")
+set(QT_ANDROID_EXTRA_LIBS
+    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libcrypto_1_1.so
+    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libssl_1_1.so
+    CACHE INTERNAL "")
+set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
+    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libcrypto_1_1.so
+    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libssl_1_1.so)
 
-#set(QT_ANDROID_EXTRA_LIBS
-#    ${CMAKE_CURRENT_SOURCE_DIR}/android/64/libcrypto_1_1.so
-#    ${CMAKE_CURRENT_SOURCE_DIR}/android/64/libssl_1_1.so
-#    CACHE INTERNAL "")
-#set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-#    ${CMAKE_CURRENT_SOURCE_DIR}/android/64/libcrypto_1_1.so
-#    ${CMAKE_CURRENT_SOURCE_DIR}/android/64/libssl_1_1.so)
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^aarch64")
+    message("------arm64------")
+set(QT_ANDROID_EXTRA_LIBS
+    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libcrypto_1_1.so
+    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libssl_1_1.so
+    CACHE INTERNAL "")
+set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
+    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libcrypto_1_1.so
+    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libssl_1_1.so)
+endif()
 
 else()
 
