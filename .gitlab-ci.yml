@@ -11,7 +11,7 @@ build:
     name: "stateoftheartio/qt6:6.4-android-aqt"
     entrypoint: [""]
   script :
-    - build_android_in_docker.sh
+    - ./build_android_in_docker.sh
   artifacts:
     paths:
       - /builds/company31/momoslauncher/momoslauncher-armv7.apk
@@ -21,7 +21,8 @@ upload:
     name: curlimages/curl
   stage: upload
   script:
-    - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher-armv7.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.2/momoslaucher-armv7.apk"'
-    - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher-x86.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.2/momoslaucher-x86.apk"'
+  - export BUILD_NUMBER=$(expr $CI_PIPELINE_ID % 100)
+  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher-armv7.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/momoslaucher-armv7.apk"'
+  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher-x86.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/momoslaucher-x86.apk"'
   dependencies:
   - build
