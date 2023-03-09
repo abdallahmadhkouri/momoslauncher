@@ -11,7 +11,8 @@ build:
     name: "stateoftheartio/qt6:6.4-android-aqt"
     entrypoint: [""]
   script :
-    - docker run --privileged -v "$(pwd):/builds" "stateoftheartio/qt6:6.4-android-aqt" /bin/bash -c "cd /builds && chmod +x build_android_in_docker.sh && ./build_android_in_docker.sh"
+    - sudo chmod +x ./build_android_in_docker.sh
+    - ./build_android_in_docker.sh
 
   artifacts:
     paths:
