@@ -8,25 +8,10 @@ stages:
 build:
   stage : build
   image:
-    #name: "carlonluca/qt-dev:6.2.3"
     name: "stateoftheartio/qt6:6.4-android-aqt"
-    #name: "stateoftheartio/qt6:6.2-mingw-aqt"
     entrypoint: [""]
   script :
-    - pwd
-    - ls
-    - ls widgets/launcher
-    - cat widgets/launcher/CMakeLists.txt
-    - mkdir build
-    - cd build
-    - qt-cmake -DQT_ANDROID_ABIS="armeabi-v7a" ../ -G Ninja -B .     
-    - cmake --build .
-    - mv /builds/company31/momoslauncher/build/android-build//build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher-armv7.apk
-    - qt-cmake -DQT_ANDROID_ABIS="x86" ../ -G Ninja -B .
-    - cmake --build .
-    - mv /builds/company31/momoslauncher/build/android-build//build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher-x86.apk
-    - pwd
-    - ls    
+    - build_android_in_docker.sh
   artifacts:
     paths:
       - /builds/company31/momoslauncher/momoslauncher-armv7.apk
@@ -36,8 +21,6 @@ upload:
     name: curlimages/curl
   stage: upload
   script:
-    - ls
-    - pwd
     - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher-armv7.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.2/momoslaucher-armv7.apk"'
     - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher-x86.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.2/momoslaucher-x86.apk"'
   dependencies:
