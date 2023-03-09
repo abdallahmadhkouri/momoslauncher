@@ -1,0 +1,10 @@
+#!/bin/bash
+
+mkdir build
+cd build
+qt-cmake -DQT_ANDROID_ABIS="armeabi-v7a" ../ -G Ninja -B .
+cmake --build .
+mv /builds/company31/momoslauncher/build/android-build//build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher-armv7.apk
+qt-cmake -DQT_ANDROID_ABIS="x86" ../ -G Ninja -B .
+cmake --build .
+mv /builds/company31/momoslauncher/build/android-build//build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher-x86.apk
