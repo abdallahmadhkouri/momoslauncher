@@ -10,6 +10,8 @@ set(targetName MomosLauncher)
 find_package(Qt6 6.4 COMPONENTS Quick REQUIRED)
 
 if(ANDROID)
+    set(ANDROID_API "28")
+    set(ANDROID_PLATFORM "android-${ANDROID_API}")
 #    add_subdirectory(android_openssl)
 
     #    include(cmake/android.cmake)
