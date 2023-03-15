@@ -83,7 +83,7 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
 
         if (icon == null)
         {
-        Log.d("Launcher", "saif1 ");
+//        Log.d("Launcher", "saif1 ");
         try
         {
         icon = manager.getApplicationIcon(packageName);
