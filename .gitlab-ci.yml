@@ -41,7 +41,7 @@ stages:
   - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file MomosLauncher-MacOS.tar.gz "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/MomosLauncher-MacOS.tar.gz"'
 
   dependencies:
-  - build
+  - MacOS build
   
 #"Android upload":
 #  image: 
