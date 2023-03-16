@@ -91,31 +91,16 @@ Item {
     Component {
         id: weather
         SimpleWeather {
-            city: dataModel.city//""//CityInfo.currentCity.name
+            city: dataModel.city
         }
     }
     Component {
         id: prayerTimes
         PrayerTimes {
             id: prayTimeWidget
-            //TODO
-            city: dataModel.city//"paris"//CityInfo.currentCity.name
-//            country: home.country
-            latitude: dataModel.cityLat//CityInfo.currentCity.latitude
-            longitude: dataModel.cityLng//CityInfo.currentCity.longitude
-//            Connections {
-//                target: dataModel
-//                function cityLatLngReady() {
-//                    print("------cityLatLngReady")
-//                    prayTimeWidget.cityLatLngChanged()
-//                    prayTimeWidget.latitude = dataModel.cityLat//CityInfo.currentCity.latitude
-//                    prayTimeWidget.longitude = dataModel.cityLng//CityInfo.currentCity.longitude
-//                }
-//                function cityChanged() {
-//                    print("------onCityChanged")
-//                    prayTimeWidget.city = dataModel.city//CityInfo.currentCity.name
-//                }
-//            }
+            city: dataModel.city
+            latitude: dataModel.cityLat
+            longitude: dataModel.cityLng
         }
     }
 

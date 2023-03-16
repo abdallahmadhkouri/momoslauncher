@@ -15,31 +15,10 @@ import widgets.launcher
 
 RowLayout {
     width: parent.width - 20
-//    property alias cityLabel: _cityLabel
     property alias bgSettings: _bgSettings
     property alias settingsLabel: _settingsLabel
     property alias systemSettingsIconFocus: _systemSettingsIconFocus
-//    Item {
-//        id: cityLabelFocus
-//        Layout.preferredWidth: cityLabel.width + 10
-//        height: cityLabel.height + 10
-//        Layout.alignment: Qt.AlignVCenter
-//        visible: true
-//        Text {
-//            id: _cityLabel
-//            text: Util.capitalize(CityInfo.currentCity.name) ?? ''
-//            anchors.centerIn: parent
-//            font.pixelSize: 21
-//            color: "white"
-//            style: Text.Outline
-//            styleColor: "black"
-//        }
-//        Keys.onPressed: function (event) {
-//            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-//                cityChoicePopup.open()
-//            }
-//        }
-//    }
+
     Item {
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -110,11 +89,4 @@ RowLayout {
             }
         }
     }
-
-//    Connections {
-//        target: CityInfo
-////        function onCurrentCityChanged() {
-////            _cityLabel.text = Util.capitalize(CityInfo.currentCity.name) ?? ''
-////        }
-//    }
 }

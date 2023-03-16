@@ -63,40 +63,6 @@ FocusScope {
         layoutPopup.onClosed: home.forceActiveFocus()
     }
 
-    //TODO
-
-//    Connections {
-//        target: CityInfo
-//        function onCurrentCountryChanged() {
-//            //console.log('changed')
-//            for (var c = 0; c < CityInfo.country_city.length; c++) {
-//                if (CityInfo.country_city[c].name.toLowerCase(
-//                            ) === CityInfo.currentCountry.toLowerCase()) {
-////                    console.log('Here',
-////                                JSON.stringify(CityInfo.country_city[c]))
-//                    home.countryInfo = CityInfo.country_city[c]
-//                }
-//            }
-//        }
-//    }
-
-    Item {
-        id: _ipToCountryController
-        property url ipToCountryUrl: "http://ip-api.com/json/"
-        function fetchCurrentCity() {
-            Http.checkInternet().then(function () {
-                Http.get(ipToCountryUrl).then(function (data) {
-                    CityInfo.currentCity = {
-                        "name": data.city.toLowerCase().split(' ').join('-'),
-                        "latitude": data.lat,
-                        "longitude": data.lon
-                    }
-                    CityInfo.currentCountry = data.country
-                })
-            })
-        }
-    }
-
     HeaderController {
         id: head
         anchors.horizontalCenter: parent.horizontalCenter
@@ -114,8 +80,9 @@ FocusScope {
         anchors.bottomMargin: 30
         width: 600
         height: 400
-        sourceComponent: Launcher {}
-        KeyNavigation.up: head.systemSettingsIconFocus
+        sourceComponent: Launcher {
+        }
+        Keys.onUpPressed:launcherLdr.item.addingListOpened ? print("addingList opened"): head.systemSettingsIconFocus.forceActiveFocus()
         asynchronous: true
     }
 
@@ -128,9 +95,5 @@ FocusScope {
         anchors.leftMargin: -18
         anchors.bottom: launcherLdr.bottom
         anchors.bottomMargin: 12
-    }
-
-    Component.onCompleted: {
-        $IptoContryController.fetchCurrentCity()
     }
 }
