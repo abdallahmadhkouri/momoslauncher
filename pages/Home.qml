@@ -22,7 +22,7 @@ FocusScope {
     //TODO: migrate variables to DataModel
     property string country: "france"
     property var countryInfo
-    property alias $IptoContryController: _ipToCountryController
+//    property alias $IptoContryController: _ipToCountryController
     signal closing(var close)
 
 
@@ -86,14 +86,14 @@ FocusScope {
         asynchronous: true
     }
 
-    Rectangle {
-        width: 8
-        height: 68
-        color: "grey"
-        visible: launcherLdr.activeFocus
-        anchors.left: launcherLdr.left
-        anchors.leftMargin: -18
-        anchors.bottom: launcherLdr.bottom
-        anchors.bottomMargin: 12
-    }
+//    Rectangle {
+//        width: 8
+//        height: 68
+//        color: "grey"
+//        visible: launcherLdr.activeFocus
+//        anchors.left: launcherLdr.left
+//        anchors.leftMargin: -18
+//        anchors.bottom: launcherLdr.bottom
+//        anchors.bottomMargin: 12
+//    }
 }

@@ -12,7 +12,7 @@ find_package(Qt6 6.4 COMPONENTS Quick REQUIRED)
 if(ANDROID)
     set(ANDROID_API "28")
     set(ANDROID_PLATFORM "android-${ANDROID_API}")
-#    add_subdirectory(android_openssl)
+    #    add_subdirectory(android_openssl)
 
     #    include(cmake/android.cmake)
     qt_add_executable(${targetName}
@@ -38,33 +38,46 @@ add_custom_target(android
 
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^armv7")
     message("------armv7------")
-set(QT_ANDROID_EXTRA_LIBS
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libcrypto_1_1.so
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libssl_1_1.so
-    CACHE INTERNAL "")
-set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libcrypto_1_1.so
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libssl_1_1.so)
+    set(QT_ANDROID_EXTRA_LIBS
+        #    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libcrypto_1_1.so
+        #    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libssl_1_1.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so
+        CACHE INTERNAL "")
+    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
+        #    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libcrypto_1_1.so
+        #    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libssl_1_1.so)
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so)
 
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^aarch64")
     message("------arm64------")
-set(QT_ANDROID_EXTRA_LIBS
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libcrypto_1_1.so
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libssl_1_1.so
-    CACHE INTERNAL "")
-set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libcrypto_1_1.so
-    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libssl_1_1.so)
+    set(QT_ANDROID_EXTRA_LIBS
+        #        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libcrypto_1_1.so
+        #        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libssl_1_1.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so
+        CACHE INTERNAL "")
+    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
+        #        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libcrypto_1_1.so
+        #        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libssl_1_1.so)
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so)
+
 endif()
 
 else()
 
-qt_add_executable(${targetName}
-    ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
-)
+    qt_add_executable(${targetName}
+        ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
+    )
 endif()
 
 set_source_files_properties(controls/TeleCommande.qml PROPERTIES
+    QT_QML_SINGLETON_TYPE TRUE
+)
+
+set_source_files_properties(mdi/Mdi.qml PROPERTIES
     QT_QML_SINGLETON_TYPE TRUE
 )
 
@@ -73,17 +86,19 @@ qt_add_qml_module(${targetName}
     VERSION 1.0
     RESOURCE_PREFIX /momoslab/imports
     QML_FILES
-        main.qml
-        DataModel.qml
-        pages/Home.qml
-        pages/WidgetManager.qml
-        pages/BackgroundManager.qml
-        pages/BackgroundSurface.qml
-        pages/SettingsMenu.qml
-        pages/HeaderController.qml
-        controls/MWindow.qml
-        controls/FocusZone.qml
-        controls/TeleCommande.qml
+    main.qml
+    DataModel.qml
+    pages/Home.qml
+    pages/WidgetManager.qml
+    pages/BackgroundManager.qml
+    pages/BackgroundSurface.qml
+    pages/SettingsMenu.qml
+    pages/HeaderController.qml
+    controls/MWindow.qml
+    controls/FocusZone.qml
+    controls/TeleCommande.qml
+    mdi/Mdi.qml
+    mdi/materialdesignicons-webfont.ttf
 )
 
 add_subdirectory(services)

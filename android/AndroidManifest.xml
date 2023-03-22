@@ -27,7 +27,7 @@
 <meta-data android:name="android.app.splash_screen_drawable" android:resource="@drawable/splashscreen"/>
 </activity>
 
-<receiver android:name=".PackagesChangedReceiver">
+<receiver android:name=".PackagesChangedReceiver"  android:enabled="true" android:exported="false">>
 <intent-filter>
 <action android:name="android.intent.action.PACKAGE_ADDED"/>
 <action android:name="android.intent.action.PACKAGE_REMOVED"/>
@@ -60,4 +60,7 @@ android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
 
 <uses-feature android:name="android.software.leanback" android:required="true"/>
 <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+
+<uses-permission android:name="android.permission.BROADCAST_PACKAGE_REMOVED" />
+<uses-permission android:name="android.permission.READ_PHONE_STATE" />
 </manifest>

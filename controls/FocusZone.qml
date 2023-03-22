@@ -1,6 +1,6 @@
 import QtQuick
 
 Rectangle {
-    color: focus ? "#4d383636" : "transparent"
+    color: focus ? "black" : "transparent"
     radius: 4
 }

@@ -30,9 +30,11 @@ RowLayout {
         Layout.alignment: Qt.AlignVCenter
         opacity: widgetManager.layoutPopup.opened ? .2 : 1
         Text {
-            text: String.fromCharCode("0x2756")
+            font.family: Mdi.mdiFont.name
+            textFormat: Text.RichText
+            text: Mdi.imageFrame//"M"// String.fromCharCode("0x2756")
             anchors.centerIn: parent
-            font.pixelSize: 34
+            font.pixelSize: 30
             color: "white"
             style: Text.Outline
             styleColor: "black"
@@ -52,9 +54,11 @@ RowLayout {
         Layout.alignment: Qt.AlignVCenter
         opacity: widgetManager.layoutPopup.opened ? .2 : 1
         Text {
-            text: String.fromCharCode("0x270F")
+            font.family: Mdi.mdiFont.name
+            textFormat: Text.RichText
+            text: Mdi.widgetsOutline//String.fromCharCode("0x270F")
             anchors.centerIn: parent
-            font.pixelSize: 34
+            font.pixelSize: 30
             color: "white"
             style: Text.Outline
             styleColor: "black"
@@ -76,9 +80,11 @@ RowLayout {
         opacity: widgetManager.layoutPopup.opened ? .2 : 1
         Text {
             id: settingsIcon
-            text: String.fromCodePoint("0x2699")
+            font.family: Mdi.mdiFont.name
+            textFormat: Text.RichText
+            text: Mdi.tune//String.fromCodePoint("0x2699")
             anchors.centerIn: parent
-            font.pixelSize: 34
+            font.pixelSize: 30
             color: "white"
         }
         KeyNavigation.left: settingsLabel

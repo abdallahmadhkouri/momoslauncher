@@ -22,23 +22,38 @@ import java.util.HashMap;
 import java.util.Map;
 import android.widget.Toast;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.util.Log;
+import android.content.IntentFilter;
+
+
 
 
 public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
 {
     private PackageManager manager;
+    private PackagesChangedReceiver packagesChangedReceiver;
 
-//    @Override
-//    public void onCreate(Bundle bundle) {
-//        Toast.makeText(this, "Happy!!!!", Toast.LENGTH_SHORT).show();
-//        if (Build.VERSION.SDK_INT > 28) {
-//            if (!Settings.canDrawOverlays(this)) {
-//                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
-//                startActivityForResult(intent, 0);
-//            }
-//        }
-//        super.onCreate(bundle);
-//    }
+    public void onCreate(Bundle bundle)
+    {
+            super.onCreate(bundle);
+            // Register the BroadcastReceiver
+            packagesChangedReceiver = new PackagesChangedReceiver();
+            IntentFilter intentFilter = new IntentFilter();
+            intentFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
+            intentFilter.addDataScheme("package");
+            registerReceiver(packagesChangedReceiver, intentFilter);
+//            if (Build.VERSION.SDK_INT > 28) {
+            //            if (!Settings.canDrawOverlays(this)) {
+            //                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+            //                startActivityForResult(intent, 0);
+            //            }
+            //        }
+            //        super.onCreate(bundle);
+    }
 
     // get applications as Map<packageName, applicationName>
     public Map<String, String> applicationList()
@@ -118,7 +133,7 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     // launch application
     public void launchApplication(String packageName)
     {
-        System.out.printf("Hello %s!%n", "JVVVV");
+//        System.out.printf("Hello %s!%n", "JVVVV");
         Intent intent = manager.getLaunchIntentForPackage(packageName);
         startActivity(intent);
     }

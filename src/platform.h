@@ -39,7 +39,8 @@ public:
 
 signals:
     // signal when packages have changed (installed/uninstalled)
-    void packagesChanged();
+    void packagesChanged(const QString &packageName);
+
 
 private:
 };
