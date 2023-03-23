@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.19)
 
 project(momosLauncher VERSION 0.1 LANGUAGES CXX)
 
@@ -10,11 +10,6 @@ set(targetName MomosLauncher)
 find_package(Qt6 6.4 COMPONENTS Quick REQUIRED)
 
 if(ANDROID)
-    set(ANDROID_API "28")
-    set(ANDROID_PLATFORM "android-${ANDROID_API}")
-    #    add_subdirectory(android_openssl)
-
-    #    include(cmake/android.cmake)
     qt_add_executable(${targetName}
         ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.h
@@ -24,6 +19,8 @@ if(ANDROID)
     )
 set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
 set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
+set_property(TARGET ${targetName} PROPERTY QT_ANDROID_TARGET_SDK_VERSION 29)
+set_property(TARGET ${targetName} PROPERTY QT_ANDROID_MIN_SDK_VERSION 28)
 
 add_custom_target(android
     SOURCES
