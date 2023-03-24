@@ -172,6 +172,8 @@ Item {
                         modelData.selectedCountry = data.country_name
                         modelData.selectedCountryCode = data.country_code
                         modelData.city = data.city
+                        cityLat = data.latitude
+                        cityLng = data.longitude
                         for (var i = 0; i < allCountriesModel.count ; i++) {
                             if (allCountriesModel.get(i).name === modelData.selectedCountry) {
                                 modelData.selectedCountryIndex = i
