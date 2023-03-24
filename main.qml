@@ -4,7 +4,7 @@ import launcher
 import QtQuick.Layouts
 import Qt.labs.qmlmodels
 
-import Qt.labs.settings
+//import Qt.labs.settings
 
 //TODO: BUG: BackgourndManager, you can't change color background when there is a bckground picture (at the first time after run)
 
