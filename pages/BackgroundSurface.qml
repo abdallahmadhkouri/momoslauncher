@@ -3,9 +3,6 @@ import QtQuick.Controls
 import QtQml
 import QtCore
 
-//import launcher
-//import services
-
 Item {
     id: surface
     property int backgroundType
@@ -13,7 +10,6 @@ Item {
     property color gradColor1 : "black"
     property color gradColor2 : "black"
     property url imageUrl
-
 
     Rectangle {
         anchors.fill: parent
@@ -33,9 +29,7 @@ Item {
             id: name
             anchors.fill: parent
             source: surface.imageUrl
-            visible: surface.backgroundType == 1
+            visible: surface.backgroundType === 1
         }
     }
-
-
 }

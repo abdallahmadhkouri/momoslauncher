@@ -41,7 +41,7 @@ Popup {
         opacity: .6
     }
     onOpened: {
-        tab1.forceActiveFocus()
+        tab2.forceActiveFocus()
         refreshData()
     }
 
@@ -51,11 +51,12 @@ Popup {
         height: parent.height/7
         contentHeight : height
         anchors.top : parent.top
+//        TabButton {
+//            id: tab1
+//            text: qsTr("Interactive")
+//        }
         TabButton {
-            id: tab1
-            text: qsTr("Interactive")
-        }
-        TabButton {
+            id: tab2
             text: qsTr("Images")
         }
         TabButton {
@@ -71,10 +72,10 @@ Popup {
         height: parent.height - bar.height
         anchors.bottom: parent.bottom
         currentIndex: bar.currentIndex
-        Item {
-            id: interactiveTab
+//        Item {
+//            id: interactiveTab
 
-        }
+//        }
         Item {
             id: imagesTab
             function up() {
@@ -166,6 +167,7 @@ Popup {
                 delegate: Item {
                     Keys.onPressed: function(event) {
                         if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                            backgroundType = 1
                             backgroundType = 0
                             gradColor1 = Color1
                             gradColor2 = Color2
