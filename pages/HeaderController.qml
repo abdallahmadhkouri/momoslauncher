@@ -37,6 +37,8 @@ RowLayout {
             anchors.centerIn: parent
             font.pixelSize: 30
             color: _bgSettings.focus ? "black" : "lightgrey"
+            style: _bgSettings.focus ? Text.Normal : Text.Outline
+            styleColor: "black"
         }
         Text {
             id: bgSettingsLabel
@@ -82,6 +84,8 @@ RowLayout {
             anchors.centerIn: parent
             font.pixelSize: 30
             color: _settingsLabel.focus ? "black" : "lightgrey"
+            style: _settingsLabel.focus ? Text.Normal : Text.Outline
+            styleColor: "black"
         }
         Text {
             id: settingsLabelLabel
@@ -129,6 +133,8 @@ RowLayout {
             anchors.centerIn: parent
             font.pixelSize: 30
             color: _systemSettingsIconFocus.focus ? "black" : "lightgrey"
+            style: _systemSettingsIconFocus.focus ? Text.Normal : Text.Outline
+            styleColor: "black"
         }
         Text {
             id: systemSettingsLabel
