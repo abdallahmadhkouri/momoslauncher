@@ -18,6 +18,7 @@ RowLayout {
     property alias bgSettings: _bgSettings
     property alias settingsLabel: _settingsLabel
     property alias systemSettingsIconFocus: _systemSettingsIconFocus
+    property int spc : settingsIcon.width /9
 
     Item {
         Layout.fillWidth: true
@@ -32,13 +33,31 @@ RowLayout {
         Text {
             font.family: Mdi.mdiFont.name
             textFormat: Text.RichText
-            text: Mdi.imageFrame//"M"// String.fromCharCode("0x2756")
+            text: Mdi.image
             anchors.centerIn: parent
             font.pixelSize: 30
+            color: _bgSettings.focus ? "black" : "lightgrey"
+        }
+        Text {
+            id: bgSettingsLabel
+            text: "Background"
             color: "white"
             style: Text.Outline
             styleColor: "black"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.bottom
+            anchors.topMargin: 5
+            opacity: 0
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 200
+                    easing.type: Easing.InOutQuad
+                }
+            }
+            Component.onCompleted: opacity = _bgSettings.focus ? 1 : 0
         }
+        onFocusChanged: bgSettingsLabel.opacity = focus ? 1 : 0
+
         KeyNavigation.down: launcherLdr
         KeyNavigation.right: settingsLabel
         Keys.onPressed: function (event) {
@@ -46,6 +65,9 @@ RowLayout {
                 backgroundmanager.open()
             }
         }
+    }
+    Item {
+        Layout.preferredWidth: spc
     }
     FocusZone {
         id: _settingsLabel
@@ -56,13 +78,31 @@ RowLayout {
         Text {
             font.family: Mdi.mdiFont.name
             textFormat: Text.RichText
-            text: Mdi.widgetsOutline//String.fromCharCode("0x270F")
+            text: Mdi.widgets
             anchors.centerIn: parent
             font.pixelSize: 30
+            color: _settingsLabel.focus ? "black" : "lightgrey"
+        }
+        Text {
+            id: settingsLabelLabel
+            text: "Widgets"
             color: "white"
             style: Text.Outline
             styleColor: "black"
+            opacity: 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.bottom
+            anchors.topMargin: 5
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 200
+                    easing.type: Easing.InOutQuad
+                }
+            }
+            Component.onCompleted: opacity = _settingsLabel.focus ? 1 : 0
         }
+        onFocusChanged: settingsLabelLabel.opacity = focus ? 1 : 0
         KeyNavigation.left: bgSettings
         KeyNavigation.down: launcherLdr
         KeyNavigation.right: systemSettingsIconFocus
@@ -71,6 +111,9 @@ RowLayout {
                 widgetManager.layoutEditor.show()
             }
         }
+    }
+    Item {
+        Layout.preferredWidth: spc
     }
     FocusZone {
         id: _systemSettingsIconFocus
@@ -82,17 +125,41 @@ RowLayout {
             id: settingsIcon
             font.family: Mdi.mdiFont.name
             textFormat: Text.RichText
-            text: Mdi.tune//String.fromCodePoint("0x2699")
+            text: Mdi.tune
             anchors.centerIn: parent
             font.pixelSize: 30
-            color: "white"
+            color: _systemSettingsIconFocus.focus ? "black" : "lightgrey"
         }
+        Text {
+            id: systemSettingsLabel
+            text: "Settings"
+            color: "white"
+            style: Text.Outline
+            styleColor: "black"
+            opacity: 0
+            anchors.horizontalCenter: settingsIcon.horizontalCenter
+            anchors.top: settingsIcon.bottom
+            anchors.topMargin: 5
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 200
+                    easing.type: Easing.InOutQuad
+                }
+            }
+            Component.onCompleted: opacity = _systemSettingsIconFocus.focus ? 1 : 0
+        }
+        onFocusChanged: systemSettingsLabel.opacity = focus ? 1 : 0
+
         KeyNavigation.left: settingsLabel
         KeyNavigation.down: launcherLdr
         Keys.onPressed: function (event) {
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-               settingsMenu.settingsDrawer.open()
+                settingsMenu.settingsDrawer.open()
             }
         }
+    }
+    Item {
+        Layout.preferredWidth: spc/2
     }
 }
