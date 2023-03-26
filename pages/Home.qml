@@ -37,7 +37,7 @@ FocusScope {
 
     Settings {
         id: settings
-        property bool homeBinding: true
+//        property bool homeBinding: true
         property string layoutPos1: widgetManager.layoutPos1
         property string layoutPos2: widgetManager.layoutPos2
         property string layoutPos3: widgetManager.layoutPos3
@@ -65,9 +65,12 @@ FocusScope {
 
     HeaderController {
         id: head
+        width: parent.width - 20
+        anchors.top: parent.top
+        anchors.topMargin: 18
         anchors.horizontalCenter: parent.horizontalCenter
-        height: 50
-        spacing: 14
+//        height: 60
+        spacing: 20
     }
 
     Loader {
@@ -82,7 +85,7 @@ FocusScope {
         height: 400
         sourceComponent: Launcher {
         }
-        Keys.onUpPressed:launcherLdr.item.addingListOpened ? print("addingList opened"): head.systemSettingsIconFocus.forceActiveFocus()
+        Keys.onUpPressed:launcherLdr.item.addingListOpened ? print("addingList opened"): head.appSettings.forceActiveFocus()
         asynchronous: true
     }
 

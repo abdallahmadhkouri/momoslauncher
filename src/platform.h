@@ -10,23 +10,23 @@ class platform : public QObject
     Q_OBJECT
 
 public slots:
+    // return if accessibility is enabled
+    bool isAccessEnabled();
 
-        // get application list from java and convert to QVariantList format that can be used directly in QML
-        QVariantList applicationList();
+    // get application list from java and convert to QVariantList format that can be used directly in QML
+    QVariantList applicationList();
 
-        // launch application by package name
-        void launchApplication(const QString &packageName);
+    // launch application by package name
+    void launchApplication(const QString &packageName);
 
-        // open wallpaper picker menu
-        //void pickWallpaper();
+    // open wallpaper picker menu
+    //void pickWallpaper();
+    void launchAccessibilitySettings();
 
-        // launch application by package name
-        void launchSettings();
+    // launch application by package name
+    void launchSettings();
 
-        // return if system clock is in 24 hour format
-        bool is24HourFormat();
-
-        void sendCode(int code);
+    void sendCode(int code);
 
 public:
 

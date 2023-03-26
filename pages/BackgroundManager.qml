@@ -25,11 +25,9 @@ Popup {
         var doc = new XMLHttpRequest();
         doc.onreadystatechange = function() {
             if (doc.readyState === XMLHttpRequest.DONE) {
-                print("raw : ",doc.responseText)
                 backgroundImageJson = doc.responseText;
                 var mdlTemp = JSON.parse(backgroundImageJson)
                 imagesGridView.model = mdlTemp.backgroundImages// JSON.parse(backgroundImageJson[0]);
-                //print("json : ", mdlTemp.backgroundImages[0].image )
             }
         }
         doc.open("GET", "https://momoslauncher-default-rtdb.europe-west1.firebasedatabase.app/backgroundImages.json");

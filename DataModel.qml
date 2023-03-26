@@ -5,6 +5,9 @@ import QtCore
 
 Item {
     id: modelData
+    property bool firstLaunch: true
+    property bool askedForAccessibility: false
+    property alias manuallyDisabledAccessibility: mainSettings.manuallyDisabledAccessibility
     property bool homeBinding : true
 
     property alias  backgroundType : mainSettings.backgroundType
@@ -36,20 +39,18 @@ Item {
 
 
     onHomeBindingChanged: if (Qt.platform.os === "android") {
-                              if (homeBinding) {
+                              if (homeBinding === true) {
                                   __platform.sendCode(25)
                               } else {
                                   __platform.sendCode(26)
                               }
                           }
 
-    //    onCityChanged: {
-    //        dataModel.getPlaceDetails(dataModel.cityModel.get(citiesListView.currentIndex).placeId)
-
-    //    }
-
     Settings{
         id : mainSettings
+        property alias firstLaunch : modelData.firstLaunch
+        property bool manuallyDisabledAccessibility: false
+
         property int backgroundType
         property color gradColor1
         property color gradColor2
@@ -149,8 +150,6 @@ Item {
                         allCountriesTempModel.push((allCountriesModel.get(i)))
                     }
                     mainSettings.allCountriesDatastore = JSON.stringify(allCountriesTempModel)
-                    print("online all countries retreive done")
-                    //                        print(mainSettings.allCountriesDatastore)
                     getIpLocation()
                 } else {
                     console.error("Error getting allcountries");
@@ -177,7 +176,6 @@ Item {
                         for (var i = 0; i < allCountriesModel.count ; i++) {
                             if (allCountriesModel.get(i).name === modelData.selectedCountry) {
                                 modelData.selectedCountryIndex = i
-                                //                                print("Automatic country: ", modelData.selectedCountry, " index: ",modelData.selectedCountryIndex , " country code: ", data.country_code)
                                 break
                             }
                         }
@@ -193,7 +191,6 @@ Item {
         modelData.autocompleteLoading = true
         var xhr = new XMLHttpRequest()
         var autoComleteUrl = "https://maps.googleapis.com/maps/api/place/autocomplete/json?input=" + city + "&types=(cities)" + "&components=country:" + modelData.selectedCountryCode + "&key="+googleApiKey
-        //        print(autoComleteUrl)
         xhr.open("GET", autoComleteUrl)
 
         xhr.onreadystatechange = function() {
@@ -214,9 +211,7 @@ Item {
     }
 
     function getPlaceDetails(placeId) {
-        //        print(placeId)
         var placeDetailsUrl = "https://maps.googleapis.com/maps/api/place/details/json?placeid=" + placeId + "&fields=name,geometry&key=" + googleApiKey;
-        //        print(placeDetailsUrl)
         var xhr = new XMLHttpRequest();
         xhr.open("GET", placeDetailsUrl);
         xhr.onreadystatechange = function() {
@@ -226,7 +221,6 @@ Item {
                     var place = response.result;
                     cityLat = place.geometry.location.lat
                     cityLng = place.geometry.location.lng
-                    //                    print(xhr.responseText)
                 } else {
                     console.log("Error retrieving place details: " + response.status);
                 }

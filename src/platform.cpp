@@ -6,6 +6,14 @@
 #include <QJniObject>
 #include <QJniEnvironment>
 
+// return if accessibility is enabled
+bool platform::isAccessEnabled()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    return activity.callMethod<jboolean>("isAccessEnabled");
+#endif
+}
 
 // Add JNIEnv* and jobject parameters to match the JNI function signature
 void onPackagesChanged(JNIEnv *env, jobject /* this */, jstring packageName)
@@ -79,6 +87,20 @@ void platform::launchApplication(const QString &packageName)
 #endif
 }
 
+
+// launch system settings by package name
+void platform::launchAccessibilitySettings()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    int sdkVersion = QNativeInterface::QAndroidApplication::sdkVersion();
+    if (sdkVersion>=33)
+        activity.callMethod<void>("launchAccessibilitySettings");
+    else
+        activity.callMethod<void>("launchSettings");
+#endif
+}
+
 // launch system settings by package name
 void platform::launchSettings()
 {
@@ -86,19 +108,6 @@ void platform::launchSettings()
     QJniObject activity = QNativeInterface::QAndroidApplication::context();
     activity.callMethod<void>("launchSettings");
 #endif
-}
-
-// return if system clock is in 24 hour format
-bool platform::is24HourFormat()
-{
-#ifdef Q_OS_ANDROID
-    QJniObject activity = QNativeInterface::QAndroidApplication::context();
-
-    return activity.callMethod<jboolean>("is24HourFormat");
-
-#endif
-
-    return true;
 }
 
 void platform::sendCode(int code)

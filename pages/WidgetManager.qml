@@ -231,8 +231,6 @@ Item {
                 if (event.key === TeleCommande.ok
                         || event.key === Qt.Key_Space) {
                     let pos = appLayoutEdit.currentIndex
-//                    console.log(pos,
-//                                JSON.stringify(pluginModel.get(currentIndex)))
                     let widget = pluginModel.get(currentIndex).main
                     switch (pos) {
                     case 0:

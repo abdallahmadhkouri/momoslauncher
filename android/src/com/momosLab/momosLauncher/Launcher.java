@@ -29,6 +29,7 @@ import android.net.Uri;
 import android.util.Log;
 import android.content.IntentFilter;
 
+import android.content.ActivityNotFoundException;
 
 
 
@@ -55,6 +56,20 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
             //        super.onCreate(bundle);
     }
 
+    public static boolean isAccessibilityServiceEnabled(Context context, String accessibilityService) {
+        String enabledServices = Settings.Secure.getString(
+            context.getContentResolver(),
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return enabledServices != null && enabledServices.contains(accessibilityService);
+    }
+
+    public boolean isAccessEnabled()
+    {
+        boolean isEnabled = isAccessibilityServiceEnabled(getApplicationContext(),
+                "com.momoslab.momosLauncher/com.momosLab.keyScan.KeyAccessibilityService");
+        return isEnabled;
+    }
+
     // get applications as Map<packageName, applicationName>
     public Map<String, String> applicationList()
     {
@@ -73,8 +88,6 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
 
            applications.put(packageName, applicationName);
         }
-
-
         return applications;
     }
 
@@ -144,10 +157,11 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         startActivityForResult(new Intent(android.provider.Settings.ACTION_SETTINGS), 0);
     }
 
-    // return if system clock is in 24 hour format
-    public boolean is24HourFormat()
+    // launch system settings
+    public void launchAccessibilitySettings()
     {
-        System.out.printf("Hello %s!%n", "World");
-        return DateFormat.is24HourFormat(this);
+        Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        startActivityForResult(intent, 0);
     }
+
 }
