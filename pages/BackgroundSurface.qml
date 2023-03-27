@@ -7,8 +7,8 @@ Item {
     id: surface
     property int backgroundType
     property color backgroundColor
-    property color gradColor1 : "black"
-    property color gradColor2 : "black"
+    property color gradColor1
+    property color gradColor2
     property url imageUrl
 
     Rectangle {

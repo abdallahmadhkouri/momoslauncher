@@ -64,6 +64,10 @@ Window {
     BackgroundManager {
         id: backgroundmanager
         onClosed: home.forceActiveFocus()
+        backgroundType : 1
+        gradColor1 : "#1e213a"
+        gradColor2 : "#3b4262"
+        imageUrl : "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg"
     }
 
     Popup {
