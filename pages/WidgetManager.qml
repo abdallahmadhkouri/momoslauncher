@@ -15,12 +15,15 @@ Item {
     property alias appEditorChoosePopup: _appEditorChoosePopup
     property alias layoutPopup: layoutPopup
     property var layoutEditor: layoutEditor
-    property string layoutPos1: "nothing"
-    property string layoutPos2: "nothing"
+    property string layoutPos1: "weather"
+    property string layoutPos2: "digitalClock"
     property string layoutPos3: "nothing"
     property string layoutPos4: "nothing"
     property string layoutPos5: "nothing"
     property string layoutPos6: "nothing"
+
+
+
 
     property var homePlugin: {
         "weather": weather,
@@ -37,7 +40,7 @@ Item {
                            })
         pluginModel.append({
                                "main": "digitalClock",
-                               "name": "Digital"
+                               "name": "Digital clock"
                            })
         pluginModel.append({
                                "main": "prayerTimes",
@@ -45,8 +48,11 @@ Item {
                            })
         pluginModel.append({
                                "main": "nothing",
-                               "name": "Nothing"
+                               "name": "Empty"
                            })
+
+
+//            widgetManager.layoutPos1 = pluginModel.get(0).main
     }
 
     function loadLayout() {
@@ -244,6 +250,7 @@ Item {
                         break
                     case 3:
                         widgetManager.layoutPos4 = widget
+                        print(widget)
                         break
                     case 4:
                         widgetManager.layoutPos5 = widget
