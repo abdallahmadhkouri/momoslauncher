@@ -10,6 +10,8 @@ Item {
     property color gradColor1
     property color gradColor2
     property url imageUrl
+    property string imgAuthor
+    property string imgSource
 
     Rectangle {
         anchors.fill: parent
@@ -24,12 +26,19 @@ Item {
                 color: surface.gradColor2
             }
         }
-
         Image {
-            id: name
             anchors.fill: parent
             source: surface.imageUrl
             visible: surface.backgroundType === 1
+            Text {
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                text: "@Author: " + imgSource + "/" + imgAuthor
+                font.pixelSize: 7
+                color: "grey"
+                style: Text.Outline
+                styleColor: "black"
+            }
         }
     }
 }

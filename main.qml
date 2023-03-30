@@ -49,6 +49,8 @@ Window {
         gradColor1 : dataModel.gradColor1
         gradColor2 : dataModel.gradColor2
         imageUrl : dataModel.imageUrl
+        imgAuthor: dataModel.imgAuthor
+        imgSource: dataModel.imgSource
     }
 
     SettingsMenu{
@@ -68,6 +70,8 @@ Window {
         gradColor1 : "#1e213a"
         gradColor2 : "#3b4262"
         imageUrl : "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg"
+        imgAuthor: "Asad Photo Maldives"
+        imgSource: "Pexels"
     }
 
     Popup {
@@ -150,6 +154,8 @@ Window {
         gradColor1 : backgroundmanager.gradColor1
         gradColor2 : backgroundmanager.gradColor2
         imageUrl : backgroundmanager.imageUrl
+        imgAuthor: backgroundmanager.imgAuthor
+        imgSource: backgroundmanager.imgSource
     }
 
     Component.onCompleted: {

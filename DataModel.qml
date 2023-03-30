@@ -14,6 +14,8 @@ Item {
     property alias gradColor1 : mainSettings.gradColor1
     property alias gradColor2 : mainSettings.gradColor2
     property alias imageUrl : mainSettings.imageUrl
+    property alias imgAuthor : mainSettings.imgAuthor
+    property alias imgSource : mainSettings.imgSource
 
     property alias allCountriesDatastore: mainSettings.allCountriesDatastore
 
@@ -55,6 +57,8 @@ Item {
         property color gradColor1
         property color gradColor2
         property url imageUrl
+        property string imgAuthor
+        property string imgSource
 
         property string allCountriesDatastore: ""
 

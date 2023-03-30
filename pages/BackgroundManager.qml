@@ -17,9 +17,14 @@ Popup {
 
     property color gradColor1
     property color gradColor2
+
     property url imageUrl
     property int backgroundType
+    property string imgAuthor
+    property string imgSource
+
     property var backgroundImageJson
+
 
     function refreshData(){
         var doc = new XMLHttpRequest();
@@ -101,9 +106,11 @@ Popup {
 
                 delegate: Item {
                     Keys.onPressed: function(event) {
-                        if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                        if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {                            
                             backgroundType = 1
                             imageUrl = modelData.image
+                            imgAuthor = modelData.author
+                            imgSource = modelData.source
                         }
                         else if (event.key === TeleCommande.up ) {
                             if (index < 4)
@@ -123,7 +130,6 @@ Popup {
                             anchors.fill: parent
                             anchors.margins: 1
                             source: modelData.thumbnail
-                                //thumbnailUrl
                         }
                     }
                 }
