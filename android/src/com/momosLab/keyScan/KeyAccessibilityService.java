@@ -26,6 +26,7 @@ public class KeyAccessibilityService extends AccessibilityService {
     @Override
     public void onServiceConnected() {
         Log.i(LOG_TAG, "Starting service");
+        homeBinding = true;
     }
 
     public static void setCode(int code) {
