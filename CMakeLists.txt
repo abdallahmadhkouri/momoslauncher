@@ -10,17 +10,57 @@ set(targetName MomosLauncher)
 find_package(Qt6 6.4 COMPONENTS Quick REQUIRED)
 
 if(ANDROID)
-    qt_add_executable(${targetName}
-        ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.cpp
+    function(generate_version_code outVar)
+        # Get the number of git commits
+        execute_process(
+            COMMAND git rev-list HEAD --count
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+            OUTPUT_VARIABLE commit_count
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+    # Convert the commit count to an integer and add 1
+    math(EXPR version_code "${commit_count}+1")
+    # Set the output variable
+    set(${outVar} ${version_code} PARENT_SCOPE)
+endfunction()
+
+generate_version_code(VERSION_CODE)
+message(STATUS "Version code: ${VERSION_CODE}")
+
+function(generate_version_name outVar)
+    # Get the current git commit hash
+    execute_process(
+        COMMAND git rev-parse --short HEAD
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        OUTPUT_VARIABLE commit_hash
+        OUTPUT_STRIP_TRAILING_WHITESPACE
     )
+# Get the current timestamp
+string(TIMESTAMP current_timestamp "%Y%m%d-%H%M%S" UTC)
+# Combine the version name
+set(version_name "0.0.${VERSION_CODE}-dev-${commit_hash}-${current_timestamp}")
+set(${outVar} ${version_name} PARENT_SCOPE)
+endfunction()
+
+
+generate_version_name(VERSION_NAME)
+message(STATUS "Version name: ${VERSION_NAME}")
+
+
+qt_add_executable(${targetName}
+    ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.cpp
+)
 set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
 set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
 set_property(TARGET ${targetName} PROPERTY QT_ANDROID_TARGET_SDK_VERSION 29)
 set_property(TARGET ${targetName} PROPERTY QT_ANDROID_MIN_SDK_VERSION 28)
+set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_CODE ${VERSION_CODE})
+set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_NAME ${VERSION_NAME})
+
 
 add_custom_target(android
     SOURCES

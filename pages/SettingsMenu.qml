@@ -396,6 +396,31 @@ Drawer  {
                     }
                 }
             }
+            Component {
+                id: appVersion
+                ColumnLayout {
+                    width: pane1.width
+                    height: pane1.height * 0.08
+                    Layout.fillWidth: false
+                    spacing: -10
+                    Label {
+                        text: "Application version"
+                        focus: true
+                        leftPadding: 22
+                        font.pixelSize: 15
+                        font.weight: Font.Bold
+                        color: textColor
+                    }
+                    Label {
+                        text: Application.version
+                        leftPadding: 22
+                        font.pixelSize: 12
+                        font.weight: Font.Light
+                        color: textColor
+                    }
+                }
+            }
+
 
             ColumnLayout {
                 spacing: 0
@@ -425,6 +450,7 @@ Drawer  {
                                              case "Select Country": return btn2
                                              case "Select your city": return mnu
                                              case "Home button remapping": return swc
+                                             case "App version": return appVersion
                                              }
                         }
                     }

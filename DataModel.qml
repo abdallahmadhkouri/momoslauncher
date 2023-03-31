@@ -96,6 +96,11 @@ Item {
             type: "switch"
             submenu: false
         }
+        ListElement {
+            txt: "App version"
+            type: "button"
+            submenu: false
+        }
     }
 
     ListModel {
