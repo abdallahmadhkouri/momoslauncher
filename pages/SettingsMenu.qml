@@ -5,19 +5,19 @@ import launcher
 
 //TODO: optimization (variables, simplification)
 //TODO: when country changes defaultCity(last saved one or capital, bydefault takes capital unless a validated city is saved) goes the city
+//TODO: separate component for the highliter, with animations
 
 Drawer  {
     id: settingsMenu
+    edge: Qt.RightEdge
 
     property color textColor : "#D1D1D1"
-    property color highlighterColor: "#343537"
-
-    edge: Qt.RightEdge
+    property color highlighterColor1: "#404244"
+    property color highlighterColor2: "#343537"
 
     onOpened: {
         lst.forceActiveFocus()
     }
-
     onClosed:
     {
         pane2.finished = true
@@ -86,9 +86,7 @@ Drawer  {
 
                     highlight: Rectangle {
                         z: -1
-                        color: highlighterColor
-                        border.width: 1
-                        border.color: "#cccccc"
+                        color: allCountriesListView.focus? highlighterColor1 : highlighterColor2
                     }
 
                     delegate: Rectangle {
@@ -136,6 +134,7 @@ Drawer  {
                 id: citySelectionContent
                 anchors.fill: parent
                 visible: false
+
                 Column{
                     id: pane2Column
                     anchors.topMargin: 20
@@ -149,7 +148,7 @@ Drawer  {
                         placeholderTextColor: textColor
                         color: textColor
                         anchors.horizontalCenter: parent.horizontalCenter
-                        placeholderText: dataModel.city //"Change city" //TODO
+                        placeholderText: dataModel.city
 
                         onTextEdited: {
                             if(cityTextField.length === 0)
@@ -174,12 +173,16 @@ Drawer  {
                                 pane2.visible = false
                                 Qt.callLater(lst.forceActiveFocus)
                             }
+                            else if (event.key === 16777217 && cityTextField.length>0)
+                            {
+                                Qt.callLater(popupLdr.forceActiveFocus)
+                                event.accepted = true
+                            }
                         }
                     }
 
                     Loader{
                         anchors.horizontalCenter: parent.horizontalCenter
-                        //                            width : parent.width
                         id: popupLdr
                         sourceComponent: pane2.busy ? busy_component: lv_component
                     }
@@ -205,9 +208,7 @@ Drawer  {
 
                             highlight: Rectangle {
                                 z: -1
-                                color: highlighterColor
-                                border.width: 1
-                                border.color: "#cccccc"
+                                color: citiesListView.focus? highlighterColor1: highlighterColor2
                             }
                             delegate: Rectangle {
                                 width: allCountriesListView.width
@@ -247,8 +248,9 @@ Drawer  {
                                 else if (event.key === TeleCommande.back || event.key === TeleCommande.right)
                                 {
                                     cityTextField.clear()
+                                    dataModel.cityModel.clear()
                                     pane2.visible = false
-                                    lst.forceActiveFocus()
+                                    Qt.callLater(lst.forceActiveFocus)
                                 }
                             }
                         }
@@ -438,7 +440,7 @@ Drawer  {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     highlight: Rectangle {
-                        color: highlighterColor
+                        color: lst.activeFocus ? highlighterColor1 : highlighterColor2
                         z: -1
                     }
                     model: dataModel.settingsModel
