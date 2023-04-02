@@ -76,10 +76,10 @@ void platform::launchApplication(const QString &packageName)
 #ifdef Q_OS_ANDROID
     QJniObject activity = QNativeInterface::QAndroidApplication::context();
     activity.callMethod<void>(
-                //"hr/envizia/letihome/LetiHome",
-                "launchApplication",
-                "(Ljava/lang/String;)V",
-                QJniObject::fromString(packageName).object<jstring>());
+        //"hr/envizia/letihome/LetiHome",
+        "launchApplication",
+        "(Ljava/lang/String;)V",
+        QJniObject::fromString(packageName).object<jstring>());
 #else
 
     Q_UNUSED(packageName);
@@ -113,4 +113,46 @@ void platform::launchSettings()
 void platform::sendCode(int code)
 {
     QJniObject::callStaticMethod<void>("com/momosLab/keyScan/KeyAccessibilityService", "setCode", "(I)V", code);
+}
+
+void platform::crashlyticsSetCustomKey(const QString &property, const QString &value)
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+
+    activity.callMethod<void>(
+        "crashlyticsSetCustomKey",
+        "(Ljava/lang/String;Ljava/lang/String;)V",
+        QJniObject::fromString(property).object<jstring>(),
+        QJniObject::fromString(value).object<jstring>());
+
+#else
+
+    Q_UNUSED(packageName);
+
+#endif
+}
+
+void platform::crashlyticsLog(const QString &message)
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>(
+        "crashlyticsLog",
+        "(Ljava/lang/String;)V",
+        QJniObject::fromString(message).object<jstring>());
+#else
+
+    Q_UNUSED(packageName);
+
+#endif
+
+}
+
+void platform::stopFullStartuptrace()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("stopFullStartuptrace");
+#endif
 }

@@ -26,11 +26,16 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
-import android.util.Log;
 import android.content.IntentFilter;
 
 import android.content.ActivityNotFoundException;
 
+import com.google.firebase.crashlytics.FirebaseCrashlytics;
+import com.google.firebase.analytics.FirebaseAnalytics;
+import com.google.firebase.perf.FirebasePerformance;
+import com.google.firebase.perf.metrics.Trace;
+
+import com.google.firebase.FirebaseApp;
 
 
 public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
@@ -38,8 +43,21 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     private PackageManager manager;
     private PackagesChangedReceiver packagesChangedReceiver;
 
+    private FirebaseAnalytics mFirebaseAnalytics;
+
+    FirebaseCrashlytics crashlytics = FirebaseCrashlytics.getInstance();
+    FirebasePerformance performance = FirebasePerformance.getInstance();
+
+    Trace fullStartupTrace;
+
     public void onCreate(Bundle bundle)
     {
+//            FirebaseApp.initializeApp(this);
+//            Log.w("Launcher", "--------onCreate trace ");
+            fullStartupTrace = performance.newTrace("full_Startup");
+            fullStartupTrace.start();
+            crashlytics.log("Launcher onCreate");
+
             super.onCreate(bundle);
             // Register the BroadcastReceiver
             packagesChangedReceiver = new PackagesChangedReceiver();
@@ -47,6 +65,7 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
             intentFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
             intentFilter.addDataScheme("package");
             registerReceiver(packagesChangedReceiver, intentFilter);
+
 //            if (Build.VERSION.SDK_INT > 28) {
             //            if (!Settings.canDrawOverlays(this)) {
             //                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
@@ -55,6 +74,14 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
             //        }
             //        super.onCreate(bundle);
     }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+//        Log.d("Launcher", "onResume ");
+        crashlytics.log("Launcher onResume");
+    }
+
 
     public static boolean isAccessibilityServiceEnabled(Context context, String accessibilityService) {
         String enabledServices = Settings.Secure.getString(
@@ -67,13 +94,14 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     {
         boolean isEnabled = isAccessibilityServiceEnabled(getApplicationContext(),
                 "com.momoslab.momosLauncher/com.momosLab.keyScan.KeyAccessibilityService");
+        crashlytics.setCustomKey("isAccessEnabled", isEnabled);
         return isEnabled;
     }
 
     // get applications as Map<packageName, applicationName>
     public Map<String, String> applicationList()
     {
-        System.out.printf("applicationList", "1");
+        crashlytics.log("Launcher applicationList");
         Map<String, String> applications = new HashMap<String, String>();
         manager = getPackageManager();
 
@@ -94,36 +122,33 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     // get application icon as byte array
     public byte[] getApplicationIcon(String packageName)
     {
+        crashlytics.log("Launcher getApplicationIcon : " + packageName);
         Drawable icon;
-
         try
         {
-            //icon = manager.getApplicationIcon(packageName);
             icon = manager.getApplicationBanner(packageName);
         }
         catch(Exception e)
         {
-            Log.d("Launcher", "saif2 ");
             // load generic application icon if we were unable to load requested
             Log.w("Launcher", "exception getApplicationIcon for " + packageName, e);
             icon = getDefaultApplicationIcon();
+            crashlytics.recordException(e);
         }
 
         if (icon == null)
         {
-//        Log.d("Launcher", "saif1 ");
-        try
-        {
-        icon = manager.getApplicationIcon(packageName);
-        }
-    catch(Exception e)
-    {
-        Log.d("Launcher", "saif2 ");
-        // load generic application icon if we were unable to load requested
-        Log.w("Launcher", "exception getApplicationIcon for " + packageName, e);
-        icon = getDefaultApplicationIcon();
-    }
-
+            try
+            {
+                icon = manager.getApplicationIcon(packageName);
+            }
+            catch(Exception e)
+            {
+                // load generic application icon if we were unable to load requested
+//                Log.w("Launcher", "exception getApplicationIcon for " + packageName, e);
+//                crashlytics.recordException(e);
+                icon = getDefaultApplicationIcon();
+            }
         }
 
         // convert to byte array
@@ -146,7 +171,7 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     // launch application
     public void launchApplication(String packageName)
     {
-//        System.out.printf("Hello %s!%n", "JVVVV");
+        crashlytics.log("Launcher getApplicationIcon : " + packageName);
         Intent intent = manager.getLaunchIntentForPackage(packageName);
         startActivity(intent);
     }
@@ -164,4 +189,24 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         startActivityForResult(intent, 0);
     }
 
+    // setCustomKey
+    public void crashlyticsSetCustomKey(String property, String value)
+    {
+//        Log.w("Launcher", "crashlyticsSetCustomKey " + property + ", " + value);
+        crashlytics.setCustomKey(property, value);
+    }
+
+    // log
+    public void crashlyticsLog(String message)
+    {
+//        Log.w("Launcher", "crashlyticsLog " + message);
+        crashlytics.log(message);
+    }
+
+    // stop the startup trace from qml
+    public void stopFullStartuptrace()
+    {
+//        Log.w("Launcher", "--------stopping trace ");
+        fullStartupTrace.stop();
+    }
 }

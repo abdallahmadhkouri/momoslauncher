@@ -46,6 +46,7 @@ Item {
                               } else {
                                   __platform.sendCode(26)
                               }
+                              __platform.crashlyticsSetCustomKey("modelData.homeBinding",homeBinding)
                           }
 
     Settings{

@@ -28,6 +28,15 @@ public slots:
 
     void sendCode(int code);
 
+    // launch application by package name
+    void crashlyticsSetCustomKey(const QString &property, const QString &value);
+
+    // launch application by package name
+    void crashlyticsLog(const QString &message);
+
+    // stop the startup trace from qml
+    void stopFullStartuptrace();
+
 public:
 
     // singleton, so we can propagate notifications from java

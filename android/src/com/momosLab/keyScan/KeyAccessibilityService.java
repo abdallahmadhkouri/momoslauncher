@@ -11,36 +11,48 @@ import java.io.*;
 import java.util.Date;
 import java.util.Map;
 
+import com.google.firebase.crashlytics.FirebaseCrashlytics;
+
+
 
 public class KeyAccessibilityService extends AccessibilityService {
 
     private final static String LOG_TAG = "KEYLOG: ";
     public static boolean homeBinding = true;
+    private static FirebaseCrashlytics crashlytics = FirebaseCrashlytics.getInstance();
 
     @Override
     public void onCreate() {
       super.onCreate();
-      Log.i(LOG_TAG, "Service created!");
+//      Log.i(LOG_TAG, "Service created!");
+      crashlytics.setCustomKey("homeBinding java", true);
+      crashlytics.log("KeyAccessibilityService onCreate");
     }
 
     @Override
     public void onServiceConnected() {
-        Log.i(LOG_TAG, "Starting service");
+//        Log.i(LOG_TAG, "Starting service");
+        crashlytics.log("KeyAccessibilityService onServiceConnected");
         homeBinding = true;
+        crashlytics.setCustomKey("homeBinding java", true);
     }
 
     public static void setCode(int code) {
+         crashlytics.log("KeyAccessibilityService setCode: " + code);
          if(code == 26) {
             homeBinding = false;
-            Log.i(LOG_TAG, "Home binding disabled");
+            crashlytics.setCustomKey("homeBinding java", false);
+//            Log.i(LOG_TAG, "Home binding disabled");
          } else if(code == 25) {
             homeBinding = true;
-            Log.i(LOG_TAG, "Home binding enabled");
+            crashlytics.setCustomKey("homeBinding java", true);
+//            Log.i(LOG_TAG, "Home binding enabled");
          }
     }
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
+        crashlytics.log("KeyAccessibilityService onKeyEvent: " + event.getKeyCode());
         if(event.getKeyCode() == 3) {
             if(homeBinding == true) {
                 Intent intent = new Intent(this, com.momosLab.momosLauncher.Launcher.class);
