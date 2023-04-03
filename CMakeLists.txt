@@ -7,7 +7,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(targetName MomosLauncher)
 
-find_package(Qt6 6.4 COMPONENTS Quick REQUIRED)
+find_package(Qt6 6.5 COMPONENTS Quick REQUIRED)
+
+qt_standard_project_setup(REQUIRES 6.5)
 
 if(ANDROID)
     function(generate_version_code outVar)
@@ -76,28 +78,20 @@ add_custom_target(android
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^armv7")
     message("------armv7------")
     set(QT_ANDROID_EXTRA_LIBS
-        #    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libcrypto_1_1.so
-        #    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libssl_1_1.so
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so
         CACHE INTERNAL "")
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-        #    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libcrypto_1_1.so
-        #    ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm/libssl_1_1.so)
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so)
 
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^aarch64")
     message("------arm64------")
     set(QT_ANDROID_EXTRA_LIBS
-        #        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libcrypto_1_1.so
-        #        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libssl_1_1.so
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so
         CACHE INTERNAL "")
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-        #        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libcrypto_1_1.so
-        #        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/arm64/libssl_1_1.so)
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so)
 
@@ -121,9 +115,8 @@ set_source_files_properties(mdi/Mdi.qml PROPERTIES
 qt_add_qml_module(${targetName}
     URI launcher
     VERSION 1.0
-    RESOURCE_PREFIX /momoslab/imports
     QML_FILES
-    main.qml
+    Main.qml
     DataModel.qml
     pages/Home.qml
     pages/WidgetManager.qml
@@ -142,18 +135,33 @@ add_subdirectory(services)
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/digitalClock)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/simpleWeather)
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/prayerTimes)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/launcher)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/qmlPrayerTimes)
+
+set_target_properties(${targetName} PROPERTIES
+    MACOSX_BUNDLE_GUI_IDENTIFIER my.example.com
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+    MACOSX_BUNDLE TRUE
+    WIN32_EXECUTABLE TRUE
+)
 
 target_link_libraries(${targetName} PRIVATE
     launcherModuleplugin
     digitalClockModuleplugin
     simpleWeatherModuleplugin
-    prayerTimesModuleplugin
     momosServiceModuleplugin
+    prayerTimesModuleplugin
 )
 
-target_link_libraries(${targetName} PRIVATE Qt6::Quick)
+target_link_libraries(${targetName}
+    PRIVATE Qt6::Quick
+)
+
+install(TARGETS ${targetName}
+    BUNDLE DESTINATION .
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+
 
 if(QT_VERSION_MAJOR GREATER_EQUAL 6)
     qt_import_qml_plugins(${PROJECT_NAME})

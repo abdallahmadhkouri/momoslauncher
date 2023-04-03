@@ -10,7 +10,7 @@ import services
 
 import widgets.digitalClock
 import widgets.simpleWeather
-import widgets.prayerTimes
+import qmlPrayerTimes
 import widgets.launcher
 
 RowLayout {

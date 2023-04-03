@@ -21,18 +21,10 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("__platform", &platform::instance());
     #endif
 
-    const QUrl url(u"qrc:momoslab/imports/launcher/main.qml"_qs);
-    QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
-                     &app, [url](QObject *obj, const QUrl &objUrl) {
-        if (!obj && url == objUrl)
-            QCoreApplication::exit(-1);
-    }, Qt::QueuedConnection);
-
-    //TODO: why? the second is usefull for Android
-//    engine.addImportPath(QCoreApplication::applicationDirPath() + "/qml");
-    engine.addImportPath(":/momoslab/imports");
-
-    engine.load(url);
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
+        &app, []() { QCoreApplication::exit(-1); },
+        Qt::QueuedConnection);
+    engine.loadFromModule("launcher", "Main");
 
     return app.exec();
 }
