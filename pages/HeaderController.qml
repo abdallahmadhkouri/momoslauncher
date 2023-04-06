@@ -33,7 +33,7 @@ RowLayout {
         Layout.alignment: Qt.AlignVCenter
         opacity: widgetManager.layoutPopup.opened ? .2 : 1
         visible : !dataModel.homeBinding
-        onVisibleChanged: if(!visible) _appSettings.forceActiveFocus()
+//        onVisibleChanged: if(!visible) _appSettings.forceActiveFocus()
         Text {
             font.family: Mdi.mdiFont.name
             textFormat: Text.RichText
