@@ -53,6 +53,8 @@ public class KeyAccessibilityService extends AccessibilityService {
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
         crashlytics.log("KeyAccessibilityService onKeyEvent: " + event.getKeyCode());
+//        Log.i("onKeyEvent ---------------- :", String.valueOf(event.getKeyCode()));
+
         if(event.getKeyCode() == 3) {
             if(homeBinding == true) {
                 Intent intent = new Intent(this, com.momosLab.momosLauncher.Launcher.class);

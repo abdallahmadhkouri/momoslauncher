@@ -61,6 +61,8 @@ Item {
         property string imgAuthor
         property string imgSource
 
+
+
         property string allCountriesDatastore: ""
 
         property alias homeBinding : modelData.homeBinding
@@ -95,6 +97,11 @@ Item {
         ListElement {
             txt: "Home button remapping"
             type: "switch"
+            submenu: false
+        }
+        ListElement {
+            txt: "UI tour"
+            type: "button"
             submenu: false
         }
         ListElement {
@@ -172,6 +179,7 @@ Item {
     function getIpLocation() {
         var xhr = new XMLHttpRequest();
         xhr.open("GET", "http://api.ipapi.com/api/check?access_key="+ipApiApiKey);
+//        print("http://api.ipapi.com/api/check?access_key="+ipApiApiKey)
         //url : http://api.ipapi.com/api/check?access_key=9dc8c064acdd72e38f81a436e83b8eeb
         xhr.onreadystatechange = function() {
             if (xhr.readyState === XMLHttpRequest.DONE) {

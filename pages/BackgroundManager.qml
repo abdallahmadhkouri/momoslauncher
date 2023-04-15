@@ -8,18 +8,17 @@ import services
 
 Popup {
     id: backgroundManager
-    width: home.width * 0.8
-    height: home.height * 0.8
+    width: window.width * 0.8
+    height: window.height * 0.8
     dim: true
     modal: true
     anchors.centerIn: parent
     padding: 0
 
+    property int backgroundType
     property color gradColor1
     property color gradColor2
-
     property url imageUrl
-    property int backgroundType
     property string imgAuthor
     property string imgSource
 
@@ -106,10 +105,14 @@ Popup {
 
                 delegate: Item {
                     Keys.onPressed: function(event) {
-                        if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {                            
+                        if(event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                            backgroundType = 0
                             backgroundType = 1
+                            imageUrl = ""
                             imageUrl = modelData.image
+                            imgAuthor = ""
                             imgAuthor = modelData.author
+                            imgSource = ""
                             imgSource = modelData.source
                         }
                         else if (event.key === TeleCommande.up ) {

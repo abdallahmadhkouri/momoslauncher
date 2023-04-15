@@ -7,33 +7,23 @@ import QtCore
 import launcher
 import services
 
-
-import widgets.digitalClock
-import widgets.simpleWeather
-import qmlPrayerTimes
 import widgets.launcher
 
-RowLayout {
-    //    width: parent.width - 20
+RowLayout{
     property alias setDefault: _setDefault
     property alias bgSettings: _bgSettings
     property alias widgets: _widgets
     property alias appSettings: _appSettings
-    property int spc : 0//settingsIcon.width * 0.08
-    property int labelsSize: 15
+    property int labelsSize: 16
 
-    Item {
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-    }
+    spacing: 20
+
     FocusZone {
         id: _setDefault
         Layout.preferredWidth: settingsIcon.width * 1.1 + 3
         Layout.preferredHeight: settingsIcon.height * 1.1
-        Layout.alignment: Qt.AlignVCenter
         opacity: widgetManager.layoutPopup.opened ? .2 : 1
         visible : !dataModel.homeBinding
-//        onVisibleChanged: if(!visible) _appSettings.forceActiveFocus()
         Text {
             font.family: Mdi.mdiFont.name
             textFormat: Text.RichText
@@ -73,6 +63,10 @@ RowLayout {
                 {
                     accessibilityPopup.open()
                     openSettingsButton.forceActiveFocus()
+                    event.accepted = true
+                }
+                else if(event.key === TeleCommande.back) {
+                    event.accepted = true
                 }
                 else
                 {
@@ -85,7 +79,6 @@ RowLayout {
         id: _bgSettings
         Layout.preferredWidth: settingsIcon.width * 1.1 + 3
         Layout.preferredHeight: settingsIcon.height * 1.1
-        Layout.alignment: Qt.AlignVCenter
         opacity: widgetManager.layoutPopup.opened ? .2 : 1
         Text {
             font.family: Mdi.mdiFont.name
@@ -124,15 +117,17 @@ RowLayout {
         Keys.onPressed: function (event) {
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                 backgroundmanager.open()
+                backgroundmanager.forceActiveFocus()
+            }
+            else if(event.key === TeleCommande.back) {
+                event.accepted = true
             }
         }
     }
-
     FocusZone {
         id: _widgets
         Layout.preferredWidth: settingsIcon.width * 1.1  + 3
         Layout.preferredHeight: settingsIcon.height * 1.1
-        Layout.alignment: Qt.AlignVCenter
         opacity: widgetManager.layoutPopup.opened ? .2 : 1
         Text {
             font.family: Mdi.mdiFont.name
@@ -172,16 +167,15 @@ RowLayout {
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                 widgetManager.layoutEditor.show()
             }
+            else if(event.key === TeleCommande.back) {
+                event.accepted = true
+            }
         }
     }
-    //    Item {
-    //        Layout.preferredWidth: spc
-    //    }
     FocusZone {
         id: _appSettings
         Layout.preferredWidth: settingsIcon.width * 1.1 + 3
         Layout.preferredHeight: settingsIcon.height * 1.1 //+ 3
-        Layout.alignment: Qt.AlignVCenter
         opacity: widgetManager.layoutPopup.opened ? .2 : 1
         Text {
             id: settingsIcon
@@ -214,17 +208,19 @@ RowLayout {
             }
             Component.onCompleted: opacity = _appSettings.focus ? 1 : 0
         }
-        onFocusChanged: systemSettingsLabel.opacity = focus ? 1 : 0
+        onFocusChanged: {
+            systemSettingsLabel.opacity = focus ? 1 : 0
+        }
 
         KeyNavigation.left: widgets
         KeyNavigation.down: launcherLdr
         Keys.onPressed: function (event) {
-            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                 settingsMenu.open()
             }
+            else if(event.key === TeleCommande.back) {
+                event.accepted = true
+            }
         }
-    }
-    Item {
-        Layout.preferredWidth: spc/2
     }
 }

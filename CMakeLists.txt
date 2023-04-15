@@ -118,15 +118,15 @@ qt_add_qml_module(${targetName}
     QML_FILES
     Main.qml
     DataModel.qml
-    pages/Home.qml
     pages/WidgetManager.qml
     pages/BackgroundManager.qml
     pages/BackgroundSurface.qml
     pages/SettingsMenu.qml
     pages/HeaderController.qml
-    controls/MWindow.qml
+    pages/UITour.qml
     controls/FocusZone.qml
     controls/TeleCommande.qml
+    controls/MomosButton.qml
     mdi/Mdi.qml
     mdi/materialdesignicons-webfont.ttf
 )

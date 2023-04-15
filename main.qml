@@ -1,8 +1,17 @@
 import QtQuick
 import QtQuick.Controls
-import launcher
 import QtQuick.Layouts
 import Qt.labs.qmlmodels
+import QtCore
+import QtMultimedia
+
+import services
+import launcher
+
+import widgets.digitalClock
+import widgets.simpleWeather
+import qmlPrayerTimes
+import widgets.launcher
 
 //import Qt.labs.settings
 
@@ -17,11 +26,12 @@ Window {
     title: qsTr("ATV Launcher")
 
     Connections {
-        target: Qt.application//Qt.applicat
+        target: Qt.application
         function onStateChanged(){
             settingsMenu.close()
             if (Qt.application.state === Qt.ApplicationActive)
             {
+
                 //                console.log("-----Qt.ApplicationActive-----", Qt.application.state)
                 if(!__platform.isAccessEnabled())
                 {
@@ -39,39 +49,35 @@ Window {
                     dataModel.homeBinding = true
                 }
 
+                if (dataModel.firstLaunch === true)
+                {
+                    stepper.open()
+                    stepper.forceActiveFocus()
+                }
+                else
+                    launcherLdr.forceActiveFocus()
             }
         }
     }
 
-    BackgroundSurface{
-        anchors.fill: parent
-        backgroundType : dataModel.backgroundType
-        gradColor1 : dataModel.gradColor1
-        gradColor2 : dataModel.gradColor2
-        imageUrl : dataModel.imageUrl
-        imgAuthor: dataModel.imgAuthor
-        imgSource: dataModel.imgSource
+    Settings {
+        id: settings
+        property string layoutPos1: widgetManager.layoutPos1
+        property string layoutPos2: widgetManager.layoutPos2
+        property string layoutPos3: widgetManager.layoutPos3
+        property string layoutPos4: widgetManager.layoutPos4
+        property string layoutPos5: widgetManager.layoutPos5
+        property string layoutPos6: widgetManager.layoutPos6
     }
 
-    SettingsMenu{
-        id: settingsMenu
-        height: window.height
-    }
-
-    Home {
-        id: home
-        anchors.fill: parent
-    }
-
-    BackgroundManager {
-        id: backgroundmanager
-        onClosed: home.forceActiveFocus()
-        backgroundType : 1
-        gradColor1 : "#1e213a"
-        gradColor2 : "#3b4262"
-        imageUrl : "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg"
-        imgAuthor: "Asad Photo Maldives"
-        imgSource: "Pexels"
+    DataModel{
+        id: dataModel
+        backgroundType : backgroundmanager.backgroundType
+        gradColor1 : backgroundmanager.gradColor1
+        gradColor2 : backgroundmanager.gradColor2
+        imageUrl : backgroundmanager.imageUrl
+        imgAuthor: backgroundmanager.imgAuthor
+        imgSource: backgroundmanager.imgSource
     }
 
     Popup {
@@ -93,78 +99,354 @@ Window {
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
-            Button {
+            MomosButton {
                 id: openSettingsButton
                 text: "Open Accessibility Settings"
                 focus: true
-                background: Rectangle {
-                    id: buttonBackground
-                    color: openSettingsButton.pressed ? "#3a9" : (openSettingsButton.activeFocus ? "#6a9" : "#9a9")
-                    radius: 10
-
-                    SequentialAnimation on color {
-                        id: blinkingAnimation
-                        loops: Animation.Infinite
-                        running: openSettingsButton.activeFocus
-
-                        ColorAnimation {
-                            from: "#6a9"
-                            to: "#9a9"
-                            duration: 1000
-                        }
-                        ColorAnimation {
-                            from: "#9a9"
-                            to: "#6a9"
-                            duration: 1000
-                        }
-                    }
-                }
-                contentItem: Text {
-                    text: openSettingsButton.text
-                    color: "white"
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    font.pixelSize: 20
-                }
+                textSize: 20
                 Keys.onPressed:function (event) {
                     if (event.key === TeleCommande.ok || event.key === Qt.Key_Return)
                     {
+                        event.accepted = true
                         dataModel.askedForAccessibility = true
                         accessibilityPopup.close()
-                        home.forceActiveFocus()
                         __platform.launchAccessibilitySettings()
                     }
                     if (event.key === TeleCommande.back /*|| event.key === TeleCommande.right*/)
                     {
+                        event.accepted = true
                         accessibilityPopup.close()
-                        home.forceActiveFocus()
+                        head.setDefault.forceActiveFocus()
+                        //                        launcherLdr.forceActiveFocus()
                     }
                 }
             }
         }
     }
 
-    onClosing: function(close) {
-        home.closing(close)
-    }
+    UITour{
+        id: stepper
+        x:0
+        y:0
+        width: window.width //* 0.95
+        height: window.height //* 0.95
 
-    DataModel{
-        id: dataModel
-        backgroundType : backgroundmanager.backgroundType
-        gradColor1 : backgroundmanager.gradColor1
-        gradColor2 : backgroundmanager.gradColor2
-        imageUrl : backgroundmanager.imageUrl
-        imgAuthor: backgroundmanager.imgAuthor
-        imgSource: backgroundmanager.imgSource
-    }
+        property int labelTopMargin : 85
+        property int textSize : 31;
+        property color backColor: "#90000000";
 
-    Component.onCompleted: {
-        if (dataModel.firstLaunch === true && !__platform.isAccessEnabled())
-        {
-            accessibilityPopup.open()
-            openSettingsButton.forceActiveFocus()
+        data: [
+            Item {
+                property int innerRectX : launcherLdr.x - 20  //clmn.recX
+                property int innerRectY: launcherLdr.y + (launcherLdr.height * 0.77) //clmn. recY
+                property int innerRectWidth : launcherLdr.width * 1.15//clmn.recWidth
+                property int innerRectHeight : launcherLdr.height * 0.25 //clmn.recHeight
+            },
+            Item {
+                property int innerRectX : launcherLdr.x - 20  //clmn.recX
+                property int innerRectY: launcherLdr.y + (launcherLdr.height * 0.77) //clmn. recY
+                property int innerRectWidth : launcherLdr.width * 1.15//clmn.recWidth
+                property int innerRectHeight : launcherLdr.height * 0.25 //clmn.recHeight
+            },
+            Item {
+                property int innerRectX : head.x - 7//+ (window.width * 0.8) //clmn.recX
+                property int innerRectY:  head.y //clmn. recY
+                property int innerRectWidth : head.setDefault.width * 1.6 //* 0.05//clmn.recWidth
+                property int innerRectHeight : head.setDefault.height * 1.6 //clmn.recHeight
+            },
+            Item {
+                property int innerRectX : head.x + head.bgSettings.x - 7 //+ (window.width  * 0.8) + 55 //clmn.recX
+                property int innerRectY: head.y + head.bgSettings.y //clmn. recY
+                property int innerRectWidth : head.bgSettings.width * 1.6//* 0.05//clmn.recWidth
+                property int innerRectHeight : head.bgSettings.height  * 1.6//clmn.recHeight
+            },
+            Item {
+                property int innerRectX : head.x + head.widgets.x - 7//+ (window.width  * 0.8) + 110 //clmn.recX
+                property int innerRectY: head.y + head.widgets.y //clmn. recY
+                property int innerRectWidth :  head.widgets.width * 1.6//* 0.05//clmn.recWidth
+                property int innerRectHeight : head.widgets.height  * 1.6//clmn.recHeight
+            },
+            Item {
+                property int innerRectX : head.x + head.appSettings.x - 7//+ (window.width  * 0.8) + 110 //clmn.recX
+                property int innerRectY: head.y + head.appSettings.y //clmn. recY
+                property int innerRectWidth :  head.appSettings.width * 1.6 //* 0.05//clmn.recWidth
+                property int innerRectHeight : head.appSettings.height * 1.6  //clmn.recHeight
+            }
+        ]
 
+        pages: [
+            Component {
+                Column {
+                    id: clmn
+                    anchors.top: parent.top
+                    anchors.topMargin: stepper.labelTopMargin
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 5
+                    Rectangle{
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: "#90000000"
+                        radius: 15
+                        width: txt1.width * 1.1
+                        height: txt1.height * 1.2
+                        Label {
+                            id: txt1
+                            text: "Here you can add, \n remove and arrange your favorite applications"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            anchors.centerIn: parent
+                            color: "white"
+                            style: Text.Outline
+                            styleColor: "black"
+                            font.pixelSize: stepper.textSize
+                        }
+                    }
+                }
+            },
+            Component {
+                Column {
+                    id: clmn
+                    anchors.top: parent.top
+                    anchors.topMargin: stepper.labelTopMargin
+                    anchors.centerIn: parent
+                    spacing: 5
+                    Rectangle{
+                        id: backRec
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: "#90000000"
+                        radius: 15
+                        width: window.width * 0.74
+                        height: window.height * 0.74
+                        Video {
+                            id: video1
+                            width: backRec.width * 0.9
+                            height: backRec.height * 0.9
+                            anchors.centerIn: parent
+                            source: "https://momoslauncher.web.app/launcher_demo2.mp4"
+                            loops: MediaPlayer.Infinite
+                            fillMode: VideoOutput.PreserveAspectFit
+                            Component.onCompleted: video1.play()
+                        }
+                    }
+                }
+            },
+            Component {
+                Column {
+                    id: clmn
+                    anchors.top: parent.top
+                    anchors.topMargin: stepper.labelTopMargin
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    spacing: 5
+                    Rectangle{
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: "#90000000"
+                        radius: 15
+                        width: txt1.width * 1.1
+                        height: txt1.height * 1.2
+
+                        Label {
+                            id: txt1
+                            text: "And here you can set the app as a default launcher"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            //                        Layout.alignment: Qt.AlignLeft
+                            anchors.centerIn: parent
+                            color: "white"
+                            style: Text.Outline
+                            styleColor: "black"
+                            font.pixelSize: stepper.textSize
+                        }
+                    }
+                }
+            },
+            Component {
+                Column {
+                    id: clmn
+                    anchors.top: parent.top
+                    anchors.topMargin: stepper.labelTopMargin
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 5
+                    Rectangle{
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: "#90000000"
+                        radius: 15
+                        width: txt1.width * 1.1
+                        height: txt1.height * 1.2
+                        Label {
+                            id: txt1
+                            text: "You can change background and screen saver"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            anchors.centerIn: parent
+                            color: "white"
+                            style: Text.Outline
+                            styleColor: "black"
+                            font.pixelSize: stepper.textSize
+                        }
+                    }
+                }
+            },
+            Component {
+                Column {
+                    id: clmn
+                    anchors.top: parent.top
+                    anchors.topMargin: stepper.labelTopMargin
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 5
+                    Rectangle{
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: "#90000000"
+                        radius: 15
+                        width: txt1.width * 1.1
+                        height: txt1.height * 1.2
+                        Label {
+                            id: txt1
+                            text: "And you can add widgets to your home screen"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            anchors.centerIn: parent
+                            color: "white"
+                            style: Text.Outline
+                            styleColor: "black"
+                            font.pixelSize: stepper.textSize
+                        }
+                    }
+                }
+            },
+            Component {
+                Column {
+                    id: clmn
+                    anchors.top: parent.top
+                    anchors.topMargin: stepper.labelTopMargin
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 5
+                    Rectangle{
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: "#90000000"
+                        radius: 15
+                        width: txt1.width * 1.1
+                        height: txt1.height * 1.2
+                        Label {
+                            id: txt1
+                            text: "And here you can change your city and other settings"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            anchors.centerIn: parent
+                            color: "white"
+                            style: Text.Outline
+                            styleColor: "black"
+                            font.pixelSize: stepper.textSize
+                        }
+                    }
+                }
+            }
+        ]
+
+        onClosed: {
+            //            srfc.effect.visible = false
+
+            stepper.currentIndex = 0
+            //            settingsMenu.close()
+            if(dataModel.firstLaunch === true && !__platform.isAccessEnabled())
+            {
+                accessibilityPopup.open()
+                openSettingsButton.forceActiveFocus()
+            }
+            else{
+                launcherLdr.forceActiveFocus()
+            }
+            dataModel.firstLaunch = false
         }
-        dataModel.firstLaunch = false
-        dataModel.fetchData()}
+    }
+
+    FocusScope{
+        id: home
+        anchors.fill: parent
+        focus: true
+        Keys.onReleased:  function (event) {
+            if(event.key === TeleCommande.back) {
+                //                print("home TeleCommande.back detected")
+                event.accepted = true
+            }
+        }
+
+        BackgroundSurface{
+            id: srfc
+            anchors.fill: parent
+            backgroundType : dataModel.backgroundType
+            gradColor1 : dataModel.gradColor1
+            gradColor2 : dataModel.gradColor2
+            imageUrl : dataModel.imageUrl
+            imgAuthor: dataModel.imgAuthor
+            imgSource: dataModel.imgSource
+            //            effect.visible: false
+        }
+
+        BackgroundManager {
+            id: backgroundmanager
+            backgroundType : 1
+            gradColor1 : "#1e213a"
+            gradColor2 : "#3b4262"
+            imageUrl : "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg"
+            imgAuthor: "Asad Photo Maldives"
+            imgSource: "Pexels"
+
+            onClosed:  head.bgSettings.forceActiveFocus()
+        }
+
+        SettingsMenu{
+            id: settingsMenu
+            height: window.height
+        }
+
+        WidgetManager {
+            id: widgetManager
+            y: 10
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width - 20
+            height: parent.height - 200
+
+            layoutPos1: settings.layoutPos1
+            layoutPos2: settings.layoutPos2
+            layoutPos3: settings.layoutPos3
+            layoutPos4: settings.layoutPos4
+            layoutPos5: settings.layoutPos5
+            layoutPos6: settings.layoutPos6
+
+            layoutPopup.onClosed: head.widgets.forceActiveFocus()
+        }
+
+        HeaderController {
+            id: head
+            anchors.top: parent.top
+            anchors.topMargin: window.height * 0.02
+            anchors.right: parent.right
+            anchors.rightMargin: window.height * 0.03
+        }
+
+        Loader {
+            id: launcherLdr
+            focus: true
+            anchors.left: parent.left
+            anchors.leftMargin: window.width * 0.04
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: window.height * 0.03
+            width: 600
+            height: 400
+            opacity: widgetManager.layoutPopup.opened ? .2 : 1
+
+            sourceComponent: Launcher {
+
+            }
+            Keys.onUpPressed:
+            {
+                launcherLdr.item.addingListOpened ? print("addingList opened"): head.appSettings.forceActiveFocus() //head.forceActiveFocus() //head.appSettings.forceActiveFocus()
+            }
+            asynchronous: true
+        }
+    }
+    Component.onCompleted: {
+        dataModel.fetchData()
+    }
+    //    onActiveFocusItemChanged: print("---------------------------------------------",activeFocusItem)
 }

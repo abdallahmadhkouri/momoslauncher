@@ -23,8 +23,19 @@ Drawer  {
         pane2.finished = true
         pane2.busy = false
         pane2.visible = false
-        home.forceActiveFocus()
         lst.currentIndex = 0
+        if(stepper.opened)
+            stepper.forceActiveFocus()
+        else
+            head.appSettings.forceActiveFocus()
+    }
+
+    Keys.onPressed: function (event) {
+        if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+            event.accepted = true;
+            settingsMenu.close()
+            head.appSettings.forceActiveFocus()
+        }
     }
 
     RowLayout {
@@ -40,6 +51,14 @@ Drawer  {
 
             property bool finished: false
             property bool busy: false
+
+            Keys.onPressed: function (event) {
+                if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+                    event.accepted = true;
+                    settingsMenu.close()
+                    head.appSettings.forceActiveFocus()
+                }
+            }
 
             onActiveFocusChanged: if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select your city")
                                   {
@@ -264,7 +283,13 @@ Drawer  {
             Layout.fillHeight: true
             Layout.preferredWidth: window.width * 0.38// parent.width * 0.7
 
-
+            Keys.onPressed: function (event) {
+                if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+                    event.accepted = true;
+                    settingsMenu.close()
+                    head.appSettings.forceActiveFocus()
+                }
+            }
             Component {
                 id: btn
                 RowLayout {
@@ -278,8 +303,11 @@ Drawer  {
                         font.weight: Font.Bold
                         color: textColor
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.ok)
+                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === Qt.Key_Return)
+                            {
+                                event.accepted = true
                                 __platform.launchSettings()
+                            }
                         }
                     }
                 }
@@ -399,6 +427,36 @@ Drawer  {
                 }
             }
             Component {
+                id: launchUITour
+                ColumnLayout {
+                    width: pane1.width
+                    height: pane1.height * 0.08
+                    Layout.fillWidth: false
+                    spacing: -10
+                    Label {
+                        text: "How to use the app"
+                        focus: true
+                        leftPadding: 22
+                        font.pixelSize: 15
+                        font.weight: Font.Bold
+                        color: textColor
+                        Keys.onPressed: function (event) {
+                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space){
+                                stepper.open()
+                                settingsMenu.close()
+                            }
+                        }
+                    }
+                    Label {
+                        text: "See how to add/remove apps, widgets or backgrounds"
+                        leftPadding: 22
+                        font.pixelSize: 12
+                        font.weight: Font.Light
+                        color: textColor
+                    }
+                }
+            }
+            Component {
                 id: appVersion
                 ColumnLayout {
                     width: pane1.width
@@ -422,8 +480,6 @@ Drawer  {
                     }
                 }
             }
-
-
             ColumnLayout {
                 spacing: 0
                 anchors.fill: parent
@@ -452,6 +508,7 @@ Drawer  {
                                              case "Select Country": return btn2
                                              case "Select your city": return mnu
                                              case "Home button remapping": return swc
+                                             case "UI tour": return launchUITour
                                              case "App version": return appVersion
                                              }
                         }
