@@ -214,8 +214,8 @@ Window {
                         anchors.horizontalCenter: parent.horizontalCenter
                         color: "#90000000"
                         radius: 15
-                        width: window.width * 0.74
-                        height: window.height * 0.74
+                        width: window.width * 0.67
+                        height: window.height * 0.67
                         Video {
                             id: video1
                             width: backRec.width * 0.9
@@ -225,6 +225,11 @@ Window {
                             loops: MediaPlayer.Infinite
                             fillMode: VideoOutput.PreserveAspectFit
                             Component.onCompleted: video1.play()
+                        }
+                        BusyIndicator {
+                            id: busyIndicator
+                            anchors.centerIn: parent
+                            running: video1.bufferProgress < 1
                         }
                     }
                 }
