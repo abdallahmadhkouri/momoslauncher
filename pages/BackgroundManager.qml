@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 import launcher
@@ -14,6 +14,10 @@ Popup {
     modal: true
     anchors.centerIn: parent
     padding: 0
+
+    Overlay.modal: Rectangle {
+        color: "#aa000000"
+    }
 
     property int backgroundType
     property color gradColor1

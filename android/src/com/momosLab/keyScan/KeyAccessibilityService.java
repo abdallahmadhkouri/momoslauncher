@@ -70,6 +70,23 @@ public class KeyAccessibilityService extends AccessibilityService {
         return super.onKeyEvent(event);
     }
 
+//create anothe onKeyEvent function which is more optimized and performant
+//    @Override
+//    public void onKeyEvent(KeyEvent event) {
+//        Log.i("onKeyEvent ---------------- :", String.valueOf(event.getKeyCode()));
+//        if(event.getKeyCode() == 3) {
+//            if(homeBinding == true) {
+//                Intent intent = new Intent(this, com.momosLab.momosLauncher.Launcher.class);
+//                intent.setAction(Intent.ACTION_VIEW);
+//                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+//                intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+//                startActivity(intent);
+//            }
+//        }
+//    }
+
+
+
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) { }
 

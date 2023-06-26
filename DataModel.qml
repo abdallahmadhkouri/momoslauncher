@@ -26,6 +26,9 @@ Item {
     property int selectedCountryIndex
     property string selectedCountryCode: ""
 
+
+//    onSelectedCountryChanged: print(selectedCountry)
+
     property alias settingsModel : settingsModel
     property alias allCountriesModel : allCountriesModel
     property alias cityModel : cityModel
@@ -54,14 +57,12 @@ Item {
         property alias firstLaunch : modelData.firstLaunch
         property bool manuallyDisabledAccessibility: false
 
-        property int backgroundType
-        property color gradColor1
-        property color gradColor2
+        property int backgroundType : 0
+        property color gradColor1 : "#1e213a"
+        property color gradColor2 : "#1e213a"
         property url imageUrl
         property string imgAuthor
         property string imgSource
-
-
 
         property string allCountriesDatastore: ""
 
@@ -156,6 +157,10 @@ Item {
             if (allCountriesXhr.readyState === XMLHttpRequest.DONE) {
                 if (allCountriesXhr.status === 200) {
                     var allCountriesData = JSON.parse(allCountriesXhr.responseText);
+
+                    // Sort the countries alphabetically by name
+                    allCountriesData.sort((a, b) => a.name.common.localeCompare(b.name.common));
+
                     for (var i = 0; i < allCountriesData.length; i++) {
                         allCountriesModel.append({
                                                      "id": i+1,

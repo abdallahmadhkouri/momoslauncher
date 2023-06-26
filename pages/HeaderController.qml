@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 import QtCore
@@ -58,6 +58,7 @@ RowLayout{
         KeyNavigation.down: launcherLdr
         KeyNavigation.right: bgSettings
         Keys.onPressed: function (event) {
+            window.resetInactivity()
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                 if (!__platform.isAccessEnabled())
                 {
@@ -115,6 +116,7 @@ RowLayout{
         KeyNavigation.down: launcherLdr
         KeyNavigation.right: widgets
         Keys.onPressed: function (event) {
+            window.resetInactivity()
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                 backgroundmanager.open()
                 backgroundmanager.forceActiveFocus()
@@ -164,6 +166,7 @@ RowLayout{
         KeyNavigation.down: launcherLdr
         KeyNavigation.right: appSettings
         Keys.onPressed: function (event) {
+            window.resetInactivity()
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                 widgetManager.layoutEditor.show()
             }
@@ -215,6 +218,7 @@ RowLayout{
         KeyNavigation.left: widgets
         KeyNavigation.down: launcherLdr
         Keys.onPressed: function (event) {
+            window.resetInactivity()
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                 settingsMenu.open()
             }

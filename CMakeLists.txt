@@ -127,6 +127,7 @@ qt_add_qml_module(${targetName}
     controls/FocusZone.qml
     controls/TeleCommande.qml
     controls/MomosButton.qml
+    controls/HighLighter.qml
     mdi/Mdi.qml
     mdi/materialdesignicons-webfont.ttf
 )

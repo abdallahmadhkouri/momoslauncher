@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 import launcher
 
@@ -15,9 +15,14 @@ Drawer  {
     property color highlighterColor1: "#404244"
     property color highlighterColor2: "#343537"
 
+    Overlay.modal: Rectangle {
+        color: "#aa000000"
+    }
+
     onOpened: {
         lst.forceActiveFocus()
     }
+
     onClosed:
     {
         pane2.finished = true
@@ -30,6 +35,7 @@ Drawer  {
             head.appSettings.forceActiveFocus()
     }
 
+    //Key Back
     Keys.onPressed: function (event) {
         if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
             event.accepted = true;
@@ -58,8 +64,7 @@ Drawer  {
                     settingsMenu.close()
                     head.appSettings.forceActiveFocus()
                 }
-            }
-
+            }              
             onActiveFocusChanged: if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select your city")
                                   {
                                       cityTextField.forceActiveFocus()
@@ -99,20 +104,14 @@ Drawer  {
                     anchors.fill: parent
                     highlightMoveDuration: 500
                     currentIndex: dataModel.selectedCountryIndex
-                    onFocusChanged: {
-                        allCountriesListView.currentIndex = dataModel.selectedCountryIndex
+                    property bool firstModelLoad: true
+                    highlight: HighLighter{
+                        hasFocus: allCountriesListView.activeFocus
                     }
-
-                    highlight: Rectangle {
-                        z: -1
-                        color: allCountriesListView.focus? highlighterColor1 : highlighterColor2
-                    }
-
                     delegate: Rectangle {
                         width: allCountriesListView.width
                         height: 30
                         color: "transparent"
-
                         Text {
                             anchors.centerIn: parent
                             verticalAlignment: Text.AlignVCenter
@@ -124,14 +123,20 @@ Drawer  {
                             text: model.name
                         }
                     }
-
-                    onCurrentItemChanged: {
-                        dataModel.manualCountry = true
-                        dataModel.selectedCountry = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).name
-                        dataModel.selectedCountryIndex = currentIndex
-                        dataModel.selectedCountryCode = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).countryCode
+                    onFocusChanged: {
+                        allCountriesListView.currentIndex = dataModel.selectedCountryIndex
                     }
 
+                    onCurrentItemChanged: {
+                        //at the first time this signal is triggered we shouldn't use currentIndex coz it is 0
+                        if(!firstModelLoad){
+                            dataModel.manualCountry = true
+                            dataModel.selectedCountry = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).name
+                            dataModel.selectedCountryIndex = currentIndex
+                            dataModel.selectedCountryCode = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).countryCode
+                        }
+                        firstModelLoad = false
+                    }
                     Keys.onPressed:function (event) {
                         if (event.key === TeleCommande.back || event.key === TeleCommande.right)
                         {
@@ -139,7 +144,6 @@ Drawer  {
                             lst.forceActiveFocus()
                         }
                     }
-
                     Connections{
                         target: dataModel
                         function onSelectedCountryIndexChanged(){
@@ -225,9 +229,8 @@ Drawer  {
                             model: dataModel.cityModel
                             spacing: 10
 
-                            highlight: Rectangle {
-                                z: -1
-                                color: citiesListView.focus? highlighterColor1: highlighterColor2
+                            highlight: HighLighter{
+                                hasFocus: citiesListView.activeFocus
                             }
                             delegate: Rectangle {
                                 width: allCountriesListView.width
@@ -420,6 +423,8 @@ Drawer  {
                                 {
                                     dataModel.homeBinding = false
                                     accessibilityPopup.open()
+                                    openSettingsButton.forceActiveFocus()
+                                    event.accepted = true
                                 }
                             }
                         }
@@ -484,7 +489,6 @@ Drawer  {
                 spacing: 0
                 anchors.fill: parent
                 Rectangle {
-                    z: 1
                     height: 80
                     color: "#393939"
                     Layout.fillWidth: true
@@ -495,9 +499,8 @@ Drawer  {
                     spacing: 12
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    highlight: Rectangle {
-                        color: lst.activeFocus ? highlighterColor1 : highlighterColor2
-                        z: -1
+                    highlight: HighLighter{
+                        hasFocus: lst.activeFocus
                     }
                     model: dataModel.settingsModel
                     delegate: Component {
@@ -527,5 +530,4 @@ Drawer  {
             }
         }
     }
-
 }

@@ -1,18 +1,23 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Material
 import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Shapes
 import QtQuick.Effects
+import QtMultimedia
+
 import launcher
 
 Popup {
     id: stepperPopup
     property alias pages: pageLoader.data
     property list<Item> data  //: []
+    property int dataListLength: data.length
+
     property int  currentIndex : 0
 
     onCurrentIndexChanged: {
+        txt1.text = data[currentIndex].text
         anim1.from = shp.innerRectX
         anim2.from = shp.innerRectY
         anim3.from = shp.innerRectWidth
@@ -26,7 +31,16 @@ Popup {
     }
     modal: false
     onOpened: {
-        pageLoader.active = true
+        currentIndex = 0
+        txt1.text = data[currentIndex].text
+        anim1.from = headContents.x //shp.innerRectX
+        anim2.from = headContents.y //shp.innerRectY
+        anim3.from = headContents.width//shp.innerRectWidth
+        anim4.from = headContents.height//shp.innerRectHeight
+        anim1.to = data[currentIndex].innerRectX
+        anim2.to = data[currentIndex].innerRectY
+        anim3.to = data[currentIndex].innerRectWidth
+        anim4.to = data[currentIndex].innerRectHeight
         highlighterAnimation.start()
     }
 
@@ -119,124 +133,34 @@ Popup {
     ColumnLayout {
         anchors.fill: parent
         Rectangle{
-            Layout.alignment: Qt.AlignHCenter
+            Layout.alignment: Qt.AlignLeft
             color: "#90000000"
-            radius: 15
-            width: headContents.width * 1.2 // 340
-            height: headContents.height * 1.2 //90
+            radius: 17
+            width: headContents.width //* 1.1//stepperPopup.width * 0.65 // headContents.width * 1.1 // 340
+            height: 160//headContents.width * 1.1 //+  100//stepperPopup.height * 0.37//headContents.height * 1.1 //90
 
-            Column {
+            ColumnLayout {
                 id: headContents
-                anchors.centerIn: parent
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                //                anchors.fill: parent
+                width:stepperPopup.width * 0.65
                 spacing: 7
 
                 RowLayout {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 10
-
-                    MomosButton {
-                        id: prevButton
-                        text: "Previous"
-                        enabled: currentIndex > 0
-                        onClicked: currentIndex -= 1
-
-                        Keys.onPressed: function (event) {
-                            if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
-                                //                        print("back from prevButton")
-                                event.accepted = true;
-                                stepperPopup.close()
-                            }
-                            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space || event.key === TeleCommande.ok) {
-                                currentIndex -= 1;
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Right && nextButton.enabled) {
-                                nextButton.forceActiveFocus();
-                                event.accepted = true;
-                            }
-                            else if (event.key === Qt.Key_Right && !nextButton.enabled) {
-                                closeButton.forceActiveFocus();
-                                event.accepted = true;
-                            }
-                        }
-                        onEnabledChanged: {
-                            if (!enabled) {
-                                nextButton.forceActiveFocus();
-                            }
-                        }
+                    Layout.alignment: {
+                        Qt.AlignTop
+                        Qt.AlignHCenter
                     }
+                    Layout.topMargin: headContents.height * 0.06
 
-                    MomosButton {
-                        id: nextButton
-                        text: "Next"
-                        enabled: currentIndex < pages.length - 2
-                        onClicked: currentIndex += 1
-                        focus: true
-                        Keys.onPressed: function (event) {
-                            if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
-                                //                        print("back from nextButton")
-                                event.accepted = true;
-                                stepperPopup.close()
-                            }
-                            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space || event.key === TeleCommande.ok) {
-                                event.accepted = true;
-                                currentIndex += 1;
-                                //                        highlighterAnimation.start()
-                            } else if (event.key === Qt.Key_Left && prevButton.enabled) {
-                                prevButton.forceActiveFocus();
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Right) {
-                                event.accepted = true;
-                                closeButton.forceActiveFocus();
-                            }
-                        }
-                        onEnabledChanged: {
-                            if (!enabled) {
-                                closeButton.forceActiveFocus();
-                            }
-                        }
-                    }
-
-                    MomosButton {
-                        id: closeButton
-                        text: "Close"
-                        property bool okPressed : false
-                        Keys.onReleased:function (event) {
-                            if (event.key === TeleCommande.ok  && okPressed) {
-                                okPressed = false
-                                event.accepted = true;
-                                stepperPopup.close()
-                            }
-                        }
-                        Keys.onPressed: function (event) {
-                            if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
-                                //                        print("back from closeButton")
-                                event.accepted = true;
-                                stepperPopup.close()
-                            }
-                            else if ( event.key === TeleCommande.ok) {
-                                okPressed = true
-                            }
-                            else if (event.key === Qt.Key_Left && nextButton.enabled) {
-                                nextButton.forceActiveFocus();
-                                event.accepted = true;
-                            }
-                            else if (event.key === Qt.Key_Left && !nextButton.enabled) {
-                                prevButton.forceActiveFocus();
-                                event.accepted = true;
-                            }
-                        }
-                    }
-                }
-
-                RowLayout {
-                    anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 15
                     Repeater {
                         id: dotsRepeater
-                        model: pages.length
+                        model: dataListLength
                         delegate: Item {
-                            width: 20
-                            height: 20
+                            width: 17
+                            height: 17
                             Rectangle {
                                 id: dot
                                 anchors.centerIn: parent
@@ -248,7 +172,157 @@ Popup {
                         }
                     }
                 }
+                Item {
+                    Layout.fillHeight: true
+                }
+                Label {
+                    id: txt1
+                    //                    Layout.fillHeight: false
+                    //                    Layout.alignment: Qt.AlignVCenter
+                    //                    text: data[currentIndex].text
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    Layout.alignment: {
+                        Qt.AlignVCenter
+                        Qt.AlignHCenter
+                    }
+                    color: "white"
+                    style: Text.Outline
+                    styleColor: "black"
+                    font.pixelSize: 23
+                }
+                Item {
+                    Layout.fillHeight: true
+                }
+
+                //                Video {
+                //                    id: video1
+                //                    Layout.alignment: {
+                //                        //                        Qt.AlignCenter
+                //                        Qt.AlignVCenter
+                //                        Qt.AlignHCenter
+                //                    }
+                //                    Layout.preferredWidth: parent.width
+                //                    Layout.preferredHeight: 180
+                //                    //                                            Layout.fillHeight: true
+
+                //                    //                                            width: backRec.width * 0.9
+                //                    //                                            height: backRec.height * 0.9
+                //                    //                                            anchors.centerIn: parent
+                //                    source: "https://momoslauncher.web.app/launcher_demo2.mp4"
+                //                    loops: MediaPlayer.Infinite
+                //                    fillMode: VideoOutput.PreserveAspectFit
+                //                    Component.onCompleted: video1.play()
+                //                }
+                //                                        BusyIndicator {
+                //                                            id: busyIndicator
+                //                                            anchors.centerIn: parent
+                //                                            running: video1.bufferProgress < 1
+                //                                        }
+
+                //                Item {
+                //                    Layout.fillHeight: true
+                //                }
             }
+            RowLayout {
+                id : stepperButtons
+                anchors.bottom: parent.bottom
+                anchors.horizontalCenter: parent.horizontalCenter
+                //                Layout.alignment: {
+                //                    Qt.AlignBottom
+                //                    Qt.AlignHCenter
+                //                }
+                //                Layout.bottomMargin: headContents.height * 0.01 //headContents.height * 0.01
+                spacing: 10
+
+                MomosButton {
+                    id: prevButton
+                    text: "Previous"
+                    enabled: currentIndex > 0
+                    onClicked: currentIndex -= 1
+
+                    Keys.onPressed: function (event) {
+                        if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+                            //                        print("back from prevButton")
+                            event.accepted = true;
+                            stepperPopup.close()
+                        }
+                        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space || event.key === TeleCommande.ok) {
+                            currentIndex -= 1;
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Right) {
+                            closeButton.forceActiveFocus();
+                            event.accepted = true;
+                        }
+                    }
+                    onEnabledChanged: {
+                        if (!enabled) {
+                            nextButton.forceActiveFocus();
+                        }
+                    }
+                }
+
+                MomosButton {
+                    id: closeButton
+                    text: "Close"
+                    property bool okPressed : false
+                    Keys.onReleased:function (event) {
+                        if (event.key === TeleCommande.ok  && okPressed) {
+                            okPressed = false
+                            event.accepted = true;
+                            stepperPopup.close()
+                        }
+                    }
+                    Keys.onPressed: function (event) {
+                        if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+                            //                        print("back from closeButton")
+                            event.accepted = true;
+                            stepperPopup.close()
+                        }
+                        else if ( event.key === TeleCommande.ok) {
+                            okPressed = true
+                        }
+                        else if (event.key === Qt.Key_Right && nextButton.enabled) {
+                            nextButton.forceActiveFocus();
+                            event.accepted = true;
+                        }
+                        else if (event.key === Qt.Key_Left && prevButton.enabled) {
+                            prevButton.forceActiveFocus();
+                            event.accepted = true;
+                        }
+
+                    }
+                }
+
+                MomosButton {
+                    id: nextButton
+                    text: "Next"
+                    enabled: currentIndex < pages.length - 2
+                    onClicked: currentIndex += 1
+                    focus: true
+                    Keys.onPressed: function (event) {
+                        if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+                            //                        print("back from nextButton")
+                            event.accepted = true;
+                            stepperPopup.close()
+                        }
+                        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space || event.key === TeleCommande.ok) {
+                            event.accepted = true;
+                            currentIndex += 1;
+                            //                        highlighterAnimation.start()
+                        } else if (event.key === Qt.Key_Left) {
+                            closeButton.forceActiveFocus();
+                            event.accepted = true;
+                        }
+                    }
+                    onEnabledChanged: {
+                        if (!enabled) {
+                            closeButton.forceActiveFocus();
+                        }
+                    }
+                }
+            }
+
         }
 
         Item {

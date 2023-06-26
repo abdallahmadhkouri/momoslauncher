@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Material
 
 import launcher
 import services
@@ -52,7 +52,7 @@ Item {
                            })
 
 
-//            widgetManager.layoutPos1 = pluginModel.get(0).main
+        //            widgetManager.layoutPos1 = pluginModel.get(0).main
     }
 
     function loadLayout() {
@@ -211,9 +211,16 @@ Item {
     }
     Popup {
         id: _appEditorChoosePopup
+        anchors.centerIn: parent
+
         height: parent.height - 40
         width: parent.width - 80
-        anchors.centerIn: parent
+//        radius: 15
+        modal: true
+        Overlay.modal: Rectangle {
+            color: "#aa000000"
+        }
+
         onClosed: appLayoutEdit.forceActiveFocus()
         onOpened: choosePlugin.forceActiveFocus()
         GridView {
@@ -222,6 +229,7 @@ Item {
             model: pluginModel
             cellHeight: height / 3
             cellWidth: width / 4
+            highlightMoveDuration: 200
             highlight: Item {
                 width: choosePlugin.cellWidth
                 height: choosePlugin.cellHeight
@@ -229,8 +237,9 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 2
                     radius: 10
-                    color: "#4d383636"
-                    visible: choosePlugin.focus
+                    color:  Material.primaryColor //"#4d383636"
+                    border.width: 1
+                    border.color: 'white'
                 }
             }
             Keys.onPressed: function (event) {
@@ -270,13 +279,13 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 3
-                    radius: 10
-                    color: 'transparent'
+                    color: "#33a6a6a6"
                     border.color: '#ccc'
+                    radius: 10
                     Text {
                         text: name
                         font.pixelSize: 14
-                        color: 'black'
+                        color: Material.primaryTextColor
                         anchors.centerIn: parent
                     }
                 }
