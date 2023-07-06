@@ -12,11 +12,7 @@ import widgets.digitalClock
 import widgets.simpleWeather
 import qmlPrayerTimes
 import widgets.launcher
-
-
 //import Qt.labs.settings
-
-//TODO: BUG: BackgourndManager, you can't change color background when there is a bckground picture (at the first time after run)
 
 Window {
     id: window
@@ -27,7 +23,6 @@ Window {
     title: qsTr("ATV Launcher")
 
     Material.theme: Material.Dark
-
     Material.accent: Material.Brown
     Material.primary: Material.Teal
 
@@ -60,6 +55,11 @@ Window {
                 {
                     stepper.open()
                     stepper.forceActiveFocus()
+                    //Set default background
+                    dataModel.backgroundType = 1
+                    dataModel.imageUrl = "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg"
+                    dataModel.imgAuthor =  "Asad Photo Maldives"
+                    dataModel.imgSource = "Pexels"
                 }
                 else
                     launcherLdr.forceActiveFocus()
@@ -79,12 +79,6 @@ Window {
 
     DataModel{
         id: dataModel
-//        backgroundType : backgroundmanager.backgroundType
-//        gradColor1 : backgroundmanager.gradColor1
-//        gradColor2 : backgroundmanager.gradColor2
-//        imageUrl : backgroundmanager.imageUrl
-//        imgAuthor: backgroundmanager.imgAuthor
-//        imgSource: backgroundmanager.imgSource
     }
 
     Popup {
@@ -155,13 +149,13 @@ Window {
                 property int innerRectHeight : launcherLdr.height * 0.25 //clmn.recHeight
                 property string text : "Here you can add, \n remove and arrange your favorite applications"
             },
-//            Item {
-//                property int innerRectX : launcherLdr.x - 20  //clmn.recX
-//                property int innerRectY: launcherLdr.y + (launcherLdr.height * 0.77) //clmn. recY
-//                property int innerRectWidth : launcherLdr.width * 1.15//clmn.recWidth
-//                property int innerRectHeight : launcherLdr.height * 0.25 //clmn.recHeight
-//                property string text : "Here you can add, \n remove and arrange your favorite applications"
-//            },
+            //            Item {
+            //                property int innerRectX : launcherLdr.x - 20  //clmn.recX
+            //                property int innerRectY: launcherLdr.y + (launcherLdr.height * 0.77) //clmn. recY
+            //                property int innerRectWidth : launcherLdr.width * 1.15//clmn.recWidth
+            //                property int innerRectHeight : launcherLdr.height * 0.25 //clmn.recHeight
+            //                property string text : "Here you can add, \n remove and arrange your favorite applications"
+            //            },
             Item {
                 property int innerRectX : head.x - 7//+ (window.width * 0.8) //clmn.recX
                 property int innerRectY:  head.y //clmn. recY
@@ -399,9 +393,9 @@ Window {
         BackgroundSurface{
             id: srfc
             anchors.fill: parent
-//            backgroundType : dataModel.backgroundType //TODO check this!
-//            gradColor1 : dataModel.gradColor1
-//            gradColor2 : dataModel.gradColor2
+            backgroundType : dataModel.backgroundType
+            gradColor1 : dataModel.gradColor1
+            gradColor2 : dataModel.gradColor2
             imageUrl : dataModel.imageUrl
             imgAuthor: dataModel.imgAuthor
             imgSource: dataModel.imgSource
@@ -410,22 +404,12 @@ Window {
 
         BackgroundManager {
             id: backgroundmanager
-//            backgroundType : 1
-//            gradColor1 : "#1e213a"
-//            gradColor2 : "#3b4262"
-//            imageUrl : "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg"
-//            imgAuthor: "Asad Photo Maldives"
-//            imgSource: "Pexels"
-
-
             onBackgroundTypeChanged:  dataModel.backgroundType = backgroundmanager.backgroundType
             onGradColor1Changed: dataModel.gradColor1 = backgroundmanager.gradColor1
             onGradColor2Changed: dataModel.gradColor2 = backgroundmanager.gradColor2
             onImageUrlChanged: dataModel.imageUrl = backgroundmanager.imageUrl
             onImgAuthorChanged: dataModel.imgAuthor = backgroundmanager.imgAuthor
             onImgSourceChanged: dataModel.imgSource = backgroundmanager.imgSource
-
-
             onClosed:  head.bgSettings.forceActiveFocus()
         }
 

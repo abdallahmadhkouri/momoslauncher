@@ -7,13 +7,12 @@ import QtCore
 
 Item {
     id: surface
-    property int backgroundType // : 1
-    property color gradColor1 : "#1e213a"
-    property color gradColor2 //: "#3b4262"
-    onGradColor1Changed: print("-xxxxxxxxxxxxxx-",surface.gradColor1)
-    property url imageUrl : "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg"
-    property string imgAuthor : "Asad Photo Maldives"
-    property string imgSource : "Pexels"
+    property int backgroundType
+    property color gradColor1
+    property color gradColor2
+    property url imageUrl
+    property string imgAuthor
+    property string imgSource
 
     //    onGradColor1Changed: imgfadeInAnim.start()
     onGradColor2Changed: imgfadeInAnim.start()
@@ -22,7 +21,6 @@ Item {
     Loader {
         id: backgroundLoader
         anchors.fill: parent
-        Component.onCompleted: print("-------------------------Loader: ",surface.gradColor1)
         sourceComponent: surface.backgroundType === 0 ? colorComponent :
                                                         surface.backgroundType === 1 ? imageComponent :
                                                                                        surface.backgroundType === 2 ? shaderComponent : colorComponent
@@ -52,7 +50,7 @@ Item {
         Image {
             id: img
             anchors.fill: parent
-            source:  "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg"//surface.imageUrl
+            source: surface.imageUrl
             fillMode: Image.PreserveAspectCrop
         }
     }

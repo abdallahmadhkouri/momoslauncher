@@ -2,7 +2,6 @@ import QtQuick
 import QtCore
 //import Qt.labs.settings
 
-
 Item {
     id: modelData
     property bool firstLaunch: true
@@ -19,7 +18,7 @@ Item {
 
     property alias allCountriesDatastore: mainSettings.allCountriesDatastore
 
-//    property alias cityLatLngReady: modelData.cityLatLngReady
+    //    property alias cityLatLngReady: modelData.cityLatLngReady
 
     property bool manualCountry //: false
     property string selectedCountry: ""
@@ -27,7 +26,7 @@ Item {
     property string selectedCountryCode: ""
 
 
-//    onSelectedCountryChanged: print(selectedCountry)
+    //    onSelectedCountryChanged: print(selectedCountry)
 
     property alias settingsModel : settingsModel
     property alias allCountriesModel : allCountriesModel
@@ -57,9 +56,9 @@ Item {
         property alias firstLaunch : modelData.firstLaunch
         property bool manuallyDisabledAccessibility: false
 
-        property int backgroundType : 0
-        property color gradColor1 : "#1e213a"
-        property color gradColor2 : "#1e213a"
+        property int backgroundType
+        property color gradColor1
+        property color gradColor2
         property url imageUrl
         property string imgAuthor
         property string imgSource
@@ -121,7 +120,7 @@ Item {
     }
 
     function fetchData() {
-//        modelData.manualCountry = false
+        //        modelData.manualCountry = false
         getAllCountries()
     }
 
@@ -184,7 +183,7 @@ Item {
     function getIpLocation() {
         var xhr = new XMLHttpRequest();
         xhr.open("GET", "http://api.ipapi.com/api/check?access_key="+ipApiApiKey);
-//        print("http://api.ipapi.com/api/check?access_key="+ipApiApiKey)
+        //        print("http://api.ipapi.com/api/check?access_key="+ipApiApiKey)
         //url : http://api.ipapi.com/api/check?access_key=9dc8c064acdd72e38f81a436e83b8eeb
         xhr.onreadystatechange = function() {
             if (xhr.readyState === XMLHttpRequest.DONE) {
