@@ -152,14 +152,25 @@ Popup {
                 id: choosePlugin
                 anchors.fill: parent
                 model: ListModel {
-                    ListElement { name: "darkBlue"; Color1: "darkBlue"; Color2: "darkBlue" }
-                    ListElement { name: "darkGreen"; Color1: "darkGreen"; Color2: "darkGreen"  }
-                    ListElement { name: "Blue"; Color1: "blue"; Color2: "blue"  }
-                    ListElement { name: "dark blue"; Color1: "darkGrey"; Color2: "darkGrey"  }
-                    ListElement { name: "Gray"; Color1: "gray"; Color2: "gray" }
-                    ListElement { name: "Yellow"; Color1: "darkGray"; Color2: "yellow"  }
-                    ListElement { name: "Blue"; Color1: "blue"; Color2: "gray"  }
-                    ListElement { name: "dark blue"; Color1: "darkBlue"; Color2: "gray"  }
+                    ListElement { name: "Midnight Blue"; Color1: "#000033"; Color2: "#000066" }
+                    ListElement { name: "Forest Green"; Color1: "#004d00"; Color2: "#009900"  }
+                    ListElement { name: "Ocean Blue"; Color1: "#0000cc"; Color2: "#0000ff"  }
+                    ListElement { name: "Charcoal Grey"; Color1: "#333333"; Color2: "#666666"  }
+                    ListElement { name: "Slate Gray"; Color1: "#708090"; Color2: "#708090" }
+                    ListElement { name: "Deep Black"; Color1: "#000000"; Color2: "#000000" }
+                    ListElement { name: "Dark Brown"; Color1: "#654321"; Color2: "#3d2b1f" }
+                    ListElement { name: "Dark Olive Green"; Color1: "#556b2f"; Color2: "#6b8e23" }
+                    ListElement { name: "Dark Slate Gray"; Color1: "#2f4f4f"; Color2: "#708090" }
+                    ListElement { name: "Dark Red"; Color1: "#8b0000"; Color2: "#a52a2a" }
+                    ListElement { name: "Dark Orange"; Color1: "#ff8c00"; Color2: "#ff4500" }
+                    ListElement { name: "Dark Violet"; Color1: "#9400d3"; Color2: "#8a2be2" }
+                    ListElement { name: "Dark Turquoise"; Color1: "#00ced1"; Color2: "#40e0d0" }
+                    ListElement { name: "Dark Goldenrod"; Color1: "#b8860b"; Color2: "#daa520" }
+                    ListElement { name: "Dark Green"; Color1: "#006400"; Color2: "#556b2f" }
+                    ListElement { name: "Dark Khaki"; Color1: "#bdb76b"; Color2: "#f0e68c" }
+                    ListElement { name: "Dark Magenta"; Color1: "#8b008b"; Color2: "#c71585" }
+                    ListElement { name: "Dark Sea Green"; Color1: "#8fbc8f"; Color2: "#20b2aa" }
+                    ListElement { name: "Dark Blue"; Color1: "#00008b"; Color2: "#0000cd" }
                 }
                 cellHeight: height / 3
                 cellWidth: width / 4
