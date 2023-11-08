@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.19)
+cmake_minimum_required(VERSION 3.24)
 
 project(momosLauncher VERSION 0.1 LANGUAGES CXX)
 
@@ -7,9 +7,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(targetName MomosLauncher)
 
-find_package(Qt6 6.5 COMPONENTS Quick REQUIRED)
+find_package(Qt6 6.6 COMPONENTS Quick REQUIRED)
 
-qt_standard_project_setup(REQUIRES 6.5)
+qt_standard_project_setup(REQUIRES 6.6)
 
 if(ANDROID)
     function(generate_version_code outVar)
@@ -55,6 +55,7 @@ qt_add_executable(${targetName}
     ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.cpp
+    android/proguard-rules.pro
 )
 set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
 set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
@@ -115,6 +116,7 @@ set_source_files_properties(mdi/Mdi.qml PROPERTIES
 qt_add_qml_module(${targetName}
     URI launcher
     VERSION 1.0
+    # ENABLE_TYPE_COMPILER
     QML_FILES
     Main.qml
     DataModel.qml
