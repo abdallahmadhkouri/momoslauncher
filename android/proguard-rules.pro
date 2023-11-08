@@ -1,0 +1,2 @@
+-keep class org.qtproject.qt.android.** { *; }
+-keep class com.momosLab.momosLauncher.** { *; }
