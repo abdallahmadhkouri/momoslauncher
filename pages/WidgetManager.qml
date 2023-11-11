@@ -1,10 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Material
-
 import launcher
 import services
-
-
 import widgets.digitalClock
 import widgets.simpleWeather
 import qmlPrayerTimes
@@ -22,9 +19,6 @@ Item {
     property string layoutPos5: "nothing"
     property string layoutPos6: "nothing"
 
-
-
-
     property var homePlugin: {
         "weather": weather,
         "digitalClock": digitalClock,
@@ -33,54 +27,53 @@ Item {
     }
 
     Component.onCompleted: {
-        loadLayout()
+        loadLayout();
         pluginModel.append({
-                               "main": "weather",
-                               "name": "Weather"
-                           })
+                "main": "weather",
+                "name": "Weather"
+            });
         pluginModel.append({
-                               "main": "digitalClock",
-                               "name": "Digital clock"
-                           })
+                "main": "digitalClock",
+                "name": "Digital clock"
+            });
         pluginModel.append({
-                               "main": "prayerTimes",
-                               "name": "Prayer"
-                           })
+                "main": "prayerTimes",
+                "name": "Prayer"
+            });
         pluginModel.append({
-                               "main": "nothing",
-                               "name": "Empty"
-                           })
-
+                "main": "nothing",
+                "name": "Empty"
+            });
 
         //            widgetManager.layoutPos1 = pluginModel.get(0).main
     }
 
     function loadLayout() {
-        layoutAppModel.clear()
+        layoutAppModel.clear();
         layoutAppModel.append({
-                                  "main": widgetManager.layoutPos1,
-                                  "isNull": widgetManager.layoutPos1 === "nothing" ? true : false
-                              })
+                "main": widgetManager.layoutPos1,
+                "isNull": widgetManager.layoutPos1 === "nothing" ? true : false
+            });
         layoutAppModel.append({
-                                  "main": widgetManager.layoutPos2,
-                                  "isNull": widgetManager.layoutPos2 === "nothing" ? true : false
-                              })
+                "main": widgetManager.layoutPos2,
+                "isNull": widgetManager.layoutPos2 === "nothing" ? true : false
+            });
         layoutAppModel.append({
-                                  "main": widgetManager.layoutPos3,
-                                  "isNull": widgetManager.layoutPos3 === "nothing" ? true : false
-                              })
+                "main": widgetManager.layoutPos3,
+                "isNull": widgetManager.layoutPos3 === "nothing" ? true : false
+            });
         layoutAppModel.append({
-                                  "main": widgetManager.layoutPos4,
-                                  "isNull": widgetManager.layoutPos4 === "nothing" ? true : false
-                              })
+                "main": widgetManager.layoutPos4,
+                "isNull": widgetManager.layoutPos4 === "nothing" ? true : false
+            });
         layoutAppModel.append({
-                                  "main": widgetManager.layoutPos5,
-                                  "isNull": widgetManager.layoutPos5 === "nothing" ? true : false
-                              })
+                "main": widgetManager.layoutPos5,
+                "isNull": widgetManager.layoutPos5 === "nothing" ? true : false
+            });
         layoutAppModel.append({
-                                  "main": widgetManager.layoutPos6,
-                                  "isNull": widgetManager.layoutPos6 === "nothing" ? true : false
-                              })
+                "main": widgetManager.layoutPos6,
+                "isNull": widgetManager.layoutPos6 === "nothing" ? true : false
+            });
     }
 
     ListModel {
@@ -92,7 +85,8 @@ Item {
 
     Component {
         id: digitalClock
-        DigitalClock {}
+        DigitalClock {
+        }
     }
     Component {
         id: weather
@@ -148,7 +142,8 @@ Item {
         id: layoutPopup
         width: parent.width
         height: parent.height
-        background: Item {}
+        background: Item {
+        }
         padding: 0
         Control {
             id: layoutEditor
@@ -158,8 +153,8 @@ Item {
                 opacity: 0
             }
             GridView {
-                y: 50
                 id: appLayoutEdit
+                y: 50
                 width: parent.width
                 height: parent.height
                 model: layoutAppModel
@@ -167,10 +162,9 @@ Item {
                 cellWidth: width / 3
                 anchors.horizontalCenter: parent.horizontalCenter
                 Keys.onPressed: function (event) {
-                    if (event.key === TeleCommande.ok
-                            || event.key === Qt.Key_Space) {
-                        _appEditorChoosePopup.open()
-                        _appEditorChoosePopup.forceActiveFocus()
+                    if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                        _appEditorChoosePopup.open();
+                        _appEditorChoosePopup.forceActiveFocus();
                     }
                 }
 
@@ -204,8 +198,8 @@ Item {
                 }
             }
             function show() {
-                layoutPopup.open()
-                appLayoutEdit.forceActiveFocus()
+                layoutPopup.open();
+                appLayoutEdit.forceActiveFocus();
             }
         }
     }
@@ -215,7 +209,7 @@ Item {
 
         height: parent.height - 40
         width: parent.width - 80
-//        radius: 15
+        //        radius: 15
         modal: true
         Overlay.modal: Rectangle {
             color: "#aa000000"
@@ -237,39 +231,38 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 2
                     radius: 10
-                    color:  Material.primaryColor //"#4d383636"
+                    color: Material.primaryColor //"#4d383636"
                     border.width: 1
                     border.color: 'white'
                 }
             }
             Keys.onPressed: function (event) {
-                if (event.key === TeleCommande.ok
-                        || event.key === Qt.Key_Space) {
-                    let pos = appLayoutEdit.currentIndex
-                    let widget = pluginModel.get(currentIndex).main
+                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                    let pos = appLayoutEdit.currentIndex;
+                    let widget = pluginModel.get(currentIndex).main;
                     switch (pos) {
                     case 0:
-                        widgetManager.layoutPos1 = widget
-                        break
+                        widgetManager.layoutPos1 = widget;
+                        break;
                     case 1:
-                        widgetManager.layoutPos2 = widget
-                        break
+                        widgetManager.layoutPos2 = widget;
+                        break;
                     case 2:
-                        widgetManager.layoutPos3 = widget
-                        break
+                        widgetManager.layoutPos3 = widget;
+                        break;
                     case 3:
-                        widgetManager.layoutPos4 = widget
-                        print(widget)
-                        break
+                        widgetManager.layoutPos4 = widget;
+                        print(widget);
+                        break;
                     case 4:
-                        widgetManager.layoutPos5 = widget
-                        break
+                        widgetManager.layoutPos5 = widget;
+                        break;
                     case 5:
-                        widgetManager.layoutPos6 = widget
-                        break
+                        widgetManager.layoutPos6 = widget;
+                        break;
                     }
-                    loadLayout()
-                    _appEditorChoosePopup.close()
+                    loadLayout();
+                    _appEditorChoosePopup.close();
                 }
             }
 

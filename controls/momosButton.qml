@@ -3,14 +3,18 @@ import QtQuick.Controls.Material
 
 Button {
     id: momosButton
-    property int textSize : 15
+    property int textSize: 15
     highlighted: activeFocus
 
     Material.elevation: {
-        if (momosButton.pressed) return Material.LowElevation
-        if (momosButton.activeFocus) return Material.MediumElevation
-        else return Material.FlatElevation
+        if (momosButton.pressed)
+            return Material.LowElevation;
+        if (momosButton.activeFocus)
+            return Material.MediumElevation;
+        else
+            return Material.FlatElevation;
     }
+
     //    background: Rectangle {
     //        color: {
     //            if (!parent.enabled) return "#D3D3D3";
@@ -40,9 +44,11 @@ Button {
     contentItem: Text {
         id: txt
         color: {
-            if (!parent.enabled) return "#808080"
-            else return Material.primaryTextColor
-//            return parent.activeFocus ? "white" : "black";
+            if (!parent.enabled)
+                return "#808080";
+            else
+                return Material.primaryTextColor;
+            //            return parent.activeFocus ? "white" : "black";
         }
         text: parent.text
         horizontalAlignment: Text.AlignHCenter

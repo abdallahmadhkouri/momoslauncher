@@ -1,9 +1,8 @@
 pragma Singleton
-
 import QtQml
 
 QtObject {
-//    id: remotecontrol
+    //    id: remotecontrol
     property int down: 16777237
     property int up: 16777235
     property int left: 16777234

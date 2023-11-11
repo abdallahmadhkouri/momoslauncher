@@ -1,15 +1,12 @@
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
-
 import QtCore
-
 import launcher
 import services
-
 import widgets.launcher
 
-RowLayout{
+RowLayout {
     property alias setDefault: _setDefault
     property alias bgSettings: _bgSettings
     property alias widgets: _widgets
@@ -23,7 +20,7 @@ RowLayout{
         Layout.preferredWidth: settingsIcon.width * 1.1 + 3
         Layout.preferredHeight: settingsIcon.height * 1.1
         opacity: widgetManager.layoutPopup.opened ? .2 : 1
-        visible : !dataModel.homeBinding
+        visible: !dataModel.homeBinding
         Text {
             font.family: Mdi.mdiFont.name
             textFormat: Text.RichText
@@ -58,20 +55,16 @@ RowLayout{
         KeyNavigation.down: launcherLdr
         KeyNavigation.right: bgSettings
         Keys.onPressed: function (event) {
-            window.resetInactivity()
+            window.resetInactivity();
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                if (!__platform.isAccessEnabled())
-                {
-                    accessibilityPopup.open()
-                    openSettingsButton.forceActiveFocus()
-                    event.accepted = true
-                }
-                else if(event.key === TeleCommande.back) {
-                    event.accepted = true
-                }
-                else
-                {
-                    settingsMenu.open()
+                if (!__platform.isAccessEnabled()) {
+                    accessibilityPopup.open();
+                    openSettingsButton.forceActiveFocus();
+                    event.accepted = true;
+                } else if (event.key === TeleCommande.back) {
+                    event.accepted = true;
+                } else {
+                    settingsMenu.open();
                 }
             }
         }
@@ -112,23 +105,22 @@ RowLayout{
         }
         onFocusChanged: bgSettingsLabel.opacity = focus ? 1 : 0
 
-        KeyNavigation.left: _setDefault?? setDefaultLabel
+        KeyNavigation.left: _setDefault ?? setDefaultLabel
         KeyNavigation.down: launcherLdr
         KeyNavigation.right: widgets
         Keys.onPressed: function (event) {
-            window.resetInactivity()
+            window.resetInactivity();
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                backgroundmanager.open()
-                backgroundmanager.forceActiveFocus()
-            }
-            else if(event.key === TeleCommande.back) {
-                event.accepted = true
+                backgroundmanager.open();
+                backgroundmanager.forceActiveFocus();
+            } else if (event.key === TeleCommande.back) {
+                event.accepted = true;
             }
         }
     }
     FocusZone {
         id: _widgets
-        Layout.preferredWidth: settingsIcon.width * 1.1  + 3
+        Layout.preferredWidth: settingsIcon.width * 1.1 + 3
         Layout.preferredHeight: settingsIcon.height * 1.1
         opacity: widgetManager.layoutPopup.opened ? .2 : 1
         Text {
@@ -166,12 +158,11 @@ RowLayout{
         KeyNavigation.down: launcherLdr
         KeyNavigation.right: appSettings
         Keys.onPressed: function (event) {
-            window.resetInactivity()
+            window.resetInactivity();
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
-                widgetManager.layoutEditor.show()
-            }
-            else if(event.key === TeleCommande.back) {
-                event.accepted = true
+                widgetManager.layoutEditor.show();
+            } else if (event.key === TeleCommande.back) {
+                event.accepted = true;
             }
         }
     }
@@ -212,18 +203,17 @@ RowLayout{
             Component.onCompleted: opacity = _appSettings.focus ? 1 : 0
         }
         onFocusChanged: {
-            systemSettingsLabel.opacity = focus ? 1 : 0
+            systemSettingsLabel.opacity = focus ? 1 : 0;
         }
 
         KeyNavigation.left: widgets
         KeyNavigation.down: launcherLdr
         Keys.onPressed: function (event) {
-            window.resetInactivity()
+            window.resetInactivity();
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
-                settingsMenu.open()
-            }
-            else if(event.key === TeleCommande.back) {
-                event.accepted = true
+                settingsMenu.open();
+            } else if (event.key === TeleCommande.back) {
+                event.accepted = true;
             }
         }
     }

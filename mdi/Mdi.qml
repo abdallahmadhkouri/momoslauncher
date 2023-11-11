@@ -24,13 +24,11 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 pragma Singleton
-
 import QtQuick
 
 QtObject {
-    function forButton(unicodeString)
-    {
-        return "<qt>&" + unicodeString + ";</qt>"
+    function forButton(unicodeString) {
+        return "<qt>&" + unicodeString + ";</qt>";
     }
 
     readonly property FontLoader mdiFont: FontLoader {

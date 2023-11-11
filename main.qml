@@ -4,14 +4,13 @@ import QtQuick.Layouts
 import Qt.labs.qmlmodels
 import QtCore
 import QtMultimedia
-
 import services
 import launcher
-
 import widgets.digitalClock
 import widgets.simpleWeather
 import qmlPrayerTimes
 import widgets.launcher
+
 //import Qt.labs.settings
 
 Window {
@@ -26,43 +25,33 @@ Window {
     Material.accent: Material.Brown
     Material.primary: Material.Teal
 
-
     Connections {
         target: Qt.application
-        function onStateChanged(){
-            settingsMenu.close()
-            if (Qt.application.state === Qt.ApplicationActive)
-            {
-                resetInactivity()
+        function onStateChanged() {
+            settingsMenu.close();
+            if (Qt.application.state === Qt.ApplicationActive) {
+                resetInactivity();
                 //                console.log("-----Qt.ApplicationActive-----", Qt.application.state)
-                if(!__platform.isAccessEnabled())
-                {
-                    dataModel.homeBinding = false
+                if (!__platform.isAccessEnabled()) {
+                    dataModel.homeBinding = false;
+                } else if (__platform.isAccessEnabled() && dataModel.askedForAccessibility === true) {
+                    dataModel.homeBinding = true;
+                    dataModel.manuallyDisabledAccessibility = false;
+                    dataModel.askedForAccessibility = false;
+                    dataModel.manuallyDisabledAccessibility = false;
+                } else if (__platform.isAccessEnabled() && dataModel.manuallyDisabledAccessibility === false) {
+                    dataModel.homeBinding = true;
                 }
-                else if (__platform.isAccessEnabled() && dataModel.askedForAccessibility === true)
-                {
-                    dataModel.homeBinding = true
-                    dataModel.manuallyDisabledAccessibility = false
-                    dataModel.askedForAccessibility = false
-                    dataModel.manuallyDisabledAccessibility = false
-                }
-                else if (__platform.isAccessEnabled() && dataModel.manuallyDisabledAccessibility === false)
-                {
-                    dataModel.homeBinding = true
-                }
-
-                if (dataModel.firstLaunch === true)
-                {
-                    stepper.open()
-                    stepper.forceActiveFocus()
+                if (dataModel.firstLaunch === true) {
+                    stepper.open();
+                    stepper.forceActiveFocus();
                     //Set default background
-                    dataModel.backgroundType = 1
-                    dataModel.imageUrl = "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg"
-                    dataModel.imgAuthor =  "Asad Photo Maldives"
-                    dataModel.imgSource = "Pexels"
-                }
-                else
-                    launcherLdr.forceActiveFocus()
+                    dataModel.backgroundType = 1;
+                    dataModel.imageUrl = "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg";
+                    dataModel.imgAuthor = "Asad Photo Maldives";
+                    dataModel.imgSource = "Pexels";
+                } else
+                    launcherLdr.forceActiveFocus();
             }
         }
     }
@@ -77,7 +66,7 @@ Window {
         property string layoutPos6: widgetManager.layoutPos6
     }
 
-    DataModel{
+    DataModel {
         id: dataModel
     }
 
@@ -110,19 +99,17 @@ Window {
                 text: "Open Accessibility Settings"
                 focus: true
                 textSize: 20
-                Keys.onPressed:function (event) {
-                    if (event.key === TeleCommande.ok || event.key === Qt.Key_Return)
-                    {
-                        event.accepted = true
-                        dataModel.askedForAccessibility = true
-                        accessibilityPopup.close()
-                        __platform.launchAccessibilitySettings()
+                Keys.onPressed: function (event) {
+                    if (event.key === TeleCommande.ok || event.key === Qt.Key_Return) {
+                        event.accepted = true;
+                        dataModel.askedForAccessibility = true;
+                        accessibilityPopup.close();
+                        __platform.launchAccessibilitySettings();
                     }
-                    if (event.key === TeleCommande.back /*|| event.key === TeleCommande.right*/)
-                    {
-                        event.accepted = true
-                        accessibilityPopup.close()
-                        head.setDefault.forceActiveFocus()
+                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/  {
+                        event.accepted = true;
+                        accessibilityPopup.close();
+                        head.setDefault.forceActiveFocus();
                         //                        launcherLdr.forceActiveFocus()
                     }
                 }
@@ -130,24 +117,24 @@ Window {
         }
     }
 
-    UITour{
+    UITour {
         id: stepper
-        x:0
-        y:0
+        x: 0
+        y: 0
         width: window.width //* 0.95
         height: window.height //* 0.95
 
-        property int labelTopMargin : 85
-        property int textSize : 31;
-        property color backColor: "#90000000";
+        property int labelTopMargin: 85
+        property int textSize: 31
+        property color backColor: "#90000000"
 
         data: [
             Item {
-                property int innerRectX : launcherLdr.x - 20  //clmn.recX
+                property int innerRectX: launcherLdr.x - 20  //clmn.recX
                 property int innerRectY: launcherLdr.y + (launcherLdr.height * 0.77) //clmn. recY
-                property int innerRectWidth : launcherLdr.width * 1.15//clmn.recWidth
-                property int innerRectHeight : launcherLdr.height * 0.25 //clmn.recHeight
-                property string text : "Here you can add, \n remove and arrange your favorite applications"
+                property int innerRectWidth: launcherLdr.width * 1.15//clmn.recWidth
+                property int innerRectHeight: launcherLdr.height * 0.25 //clmn.recHeight
+                property string text: "Here you can add, \n remove and arrange your favorite applications"
             },
             //            Item {
             //                property int innerRectX : launcherLdr.x - 20  //clmn.recX
@@ -157,32 +144,32 @@ Window {
             //                property string text : "Here you can add, \n remove and arrange your favorite applications"
             //            },
             Item {
-                property int innerRectX : head.x - 7//+ (window.width * 0.8) //clmn.recX
-                property int innerRectY:  head.y //clmn. recY
-                property int innerRectWidth : head.setDefault.width * 1.6 //* 0.05//clmn.recWidth
-                property int innerRectHeight : head.setDefault.height * 1.6 //clmn.recHeight
-                property string text : "And here you can set the app as a default launcher"
+                property int innerRectX: head.x - 7//+ (window.width * 0.8) //clmn.recX
+                property int innerRectY: head.y //clmn. recY
+                property int innerRectWidth: head.setDefault.width * 1.6 //* 0.05//clmn.recWidth
+                property int innerRectHeight: head.setDefault.height * 1.6 //clmn.recHeight
+                property string text: "And here you can set the app as a default launcher"
             },
             Item {
-                property int innerRectX : head.x + head.bgSettings.x - 7 //+ (window.width  * 0.8) + 55 //clmn.recX
+                property int innerRectX: head.x + head.bgSettings.x - 7 //+ (window.width  * 0.8) + 55 //clmn.recX
                 property int innerRectY: head.y + head.bgSettings.y //clmn. recY
-                property int innerRectWidth : head.bgSettings.width * 1.6//* 0.05//clmn.recWidth
-                property int innerRectHeight : head.bgSettings.height  * 1.6//clmn.recHeight
-                property string text : "You can change background and screen saver"
+                property int innerRectWidth: head.bgSettings.width * 1.6//* 0.05//clmn.recWidth
+                property int innerRectHeight: head.bgSettings.height * 1.6//clmn.recHeight
+                property string text: "You can change background and screen saver"
             },
             Item {
-                property int innerRectX : head.x + head.widgets.x - 7//+ (window.width  * 0.8) + 110 //clmn.recX
+                property int innerRectX: head.x + head.widgets.x - 7//+ (window.width  * 0.8) + 110 //clmn.recX
                 property int innerRectY: head.y + head.widgets.y //clmn. recY
-                property int innerRectWidth :  head.widgets.width * 1.6//* 0.05//clmn.recWidth
-                property int innerRectHeight : head.widgets.height  * 1.6//clmn.recHeight
-                property string text : "And you can add widgets to your home screen"
+                property int innerRectWidth: head.widgets.width * 1.6//* 0.05//clmn.recWidth
+                property int innerRectHeight: head.widgets.height * 1.6//clmn.recHeight
+                property string text: "And you can add widgets to your home screen"
             },
             Item {
-                property int innerRectX : head.x + head.appSettings.x - 7//+ (window.width  * 0.8) + 110 //clmn.recX
+                property int innerRectX: head.x + head.appSettings.x - 7//+ (window.width  * 0.8) + 110 //clmn.recX
                 property int innerRectY: head.y + head.appSettings.y //clmn. recY
-                property int innerRectWidth :  head.appSettings.width * 1.6 //* 0.05//clmn.recWidth
-                property int innerRectHeight : head.appSettings.height * 1.6  //clmn.recHeight
-                property string text : "And here you can change your city and other settings"
+                property int innerRectWidth: head.appSettings.width * 1.6 //* 0.05//clmn.recWidth
+                property int innerRectHeight: head.appSettings.height * 1.6  //clmn.recHeight
+                property string text: "And here you can change your city and other settings"
             }
         ]
 
@@ -362,41 +349,39 @@ Window {
         onClosed: {
             //            srfc.effect.visible = false
 
-            stepper.currentIndex = 0
+            stepper.currentIndex = 0;
             //            settingsMenu.close()
-            if(dataModel.firstLaunch === true && !__platform.isAccessEnabled())
-            {
-                accessibilityPopup.open()
-                openSettingsButton.forceActiveFocus()
+            if (dataModel.firstLaunch === true && !__platform.isAccessEnabled()) {
+                accessibilityPopup.open();
+                openSettingsButton.forceActiveFocus();
+            } else {
+                launcherLdr.forceActiveFocus();
             }
-            else{
-                launcherLdr.forceActiveFocus()
-            }
-            dataModel.firstLaunch = false
+            dataModel.firstLaunch = false;
         }
     }
 
-    FocusScope{
+    FocusScope {
         id: home
         anchors.fill: parent
         focus: true
-        Keys.onReleased:  function (event) {
-            if(event.key === TeleCommande.back) {
+        Keys.onReleased: function (event) {
+            if (event.key === TeleCommande.back) {
                 //                print("home TeleCommande.back detected")
-                event.accepted = true
+                event.accepted = true;
             }
         }
         Keys.onPressed: {
-            resetInactivity()
+            resetInactivity();
         }
 
-        BackgroundSurface{
+        BackgroundSurface {
             id: srfc
             anchors.fill: parent
-            backgroundType : dataModel.backgroundType
-            gradColor1 : dataModel.gradColor1
-            gradColor2 : dataModel.gradColor2
-            imageUrl : dataModel.imageUrl
+            backgroundType: dataModel.backgroundType
+            gradColor1: dataModel.gradColor1
+            gradColor2: dataModel.gradColor2
+            imageUrl: dataModel.imageUrl
             imgAuthor: dataModel.imgAuthor
             imgSource: dataModel.imgSource
             //            effect.visible: false
@@ -404,16 +389,16 @@ Window {
 
         BackgroundManager {
             id: backgroundmanager
-            onBackgroundTypeChanged:  dataModel.backgroundType = backgroundmanager.backgroundType
+            onBackgroundTypeChanged: dataModel.backgroundType = backgroundmanager.backgroundType
             onGradColor1Changed: dataModel.gradColor1 = backgroundmanager.gradColor1
             onGradColor2Changed: dataModel.gradColor2 = backgroundmanager.gradColor2
             onImageUrlChanged: dataModel.imageUrl = backgroundmanager.imageUrl
             onImgAuthorChanged: dataModel.imgAuthor = backgroundmanager.imgAuthor
             onImgSourceChanged: dataModel.imgSource = backgroundmanager.imgSource
-            onClosed:  head.bgSettings.forceActiveFocus()
+            onClosed: head.bgSettings.forceActiveFocus()
         }
 
-        SettingsMenu{
+        SettingsMenu {
             id: settingsMenu
             height: window.height
         }
@@ -455,41 +440,39 @@ Window {
             opacity: widgetManager.layoutPopup.opened ? .2 : 1
 
             sourceComponent: Launcher {
-
             }
-            Keys.onUpPressed:
-            {
-                launcherLdr.item.addingListOpened ? print("addingList opened"): head.appSettings.forceActiveFocus() //head.forceActiveFocus() //head.appSettings.forceActiveFocus()
-                window.resetInactivity()
+            Keys.onUpPressed: {
+                launcherLdr.item.addingListOpened ? print("addingList opened") : head.appSettings.forceActiveFocus(); //head.forceActiveFocus() //head.appSettings.forceActiveFocus()
+                window.resetInactivity();
             }
             asynchronous: true
         }
     }
     Component.onCompleted: {
-        dataModel.fetchData()
-        resetInactivity()
+        dataModel.fetchData();
+        resetInactivity();
     }
+
     //    onActiveFocusItemChanged: print("---------------------------------------------",activeFocusItem)
 
     Timer {
         id: inactivityTimer
         interval: 5000//3 * 60 * 1000 //  minutes
         onTriggered: {
-            if((launcherLdr.activeFocus || head.setDefault.activeFocus || head.bgSettings.activeFocus || head.widgets.activeFocus || head.appSettings.activeFocus) &&  !launcherLdr.item.addingListOpened){
-                launcherLdr.opacity = 0.1
-                head.opacity = 0.1
+            if ((launcherLdr.activeFocus || head.setDefault.activeFocus || head.bgSettings.activeFocus || head.widgets.activeFocus || head.appSettings.activeFocus) && !launcherLdr.item.addingListOpened) {
+                launcherLdr.opacity = 0.1;
+                head.opacity = 0.1;
             }
         }
     }
 
     function resetInactivity() {
-        inactivityTimer.restart()
-        launcherLdr.opacity = 1
-        head.opacity = 1
+        inactivityTimer.restart();
+        launcherLdr.opacity = 1;
+        head.opacity = 1;
     }
 
     Keys.onPressed: {
-        resetInactivity()
+        resetInactivity();
     }
-
 }

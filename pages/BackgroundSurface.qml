@@ -2,8 +2,8 @@ import QtQuick 2.0
 import QtQuick.Controls.Material
 import QtQml
 import QtCore
-//import QtQuick.Effects
 
+//import QtQuick.Effects
 
 Item {
     id: surface
@@ -21,9 +21,7 @@ Item {
     Loader {
         id: backgroundLoader
         anchors.fill: parent
-        sourceComponent: surface.backgroundType === 0 ? colorComponent :
-                                                        surface.backgroundType === 1 ? imageComponent :
-                                                                                       surface.backgroundType === 2 ? shaderComponent : colorComponent
+        sourceComponent: surface.backgroundType === 0 ? colorComponent : surface.backgroundType === 1 ? imageComponent : surface.backgroundType === 2 ? shaderComponent : colorComponent
     }
 
     // Color component

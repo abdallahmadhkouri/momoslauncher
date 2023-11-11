@@ -3,8 +3,8 @@ import QtQuick.Controls.Material
 
 Rectangle {
     id: appHighlight
-    z : -1
-    color: hasFocus?  Material.primaryColor : Material.secondaryTextColor
+    z: -1
+    color: hasFocus ? Material.primaryColor : Material.secondaryTextColor
     opacity: 0.5
     property bool hasFocus: false
 

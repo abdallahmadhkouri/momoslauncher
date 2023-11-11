@@ -7,11 +7,11 @@ import launcher
 //TODO: when country changes defaultCity(last saved one or capital, bydefault takes capital unless a validated city is saved) goes the city
 //TODO: separate component for the highliter, with animations
 
-Drawer  {
+Drawer {
     id: settingsMenu
     edge: Qt.RightEdge
 
-    property color textColor : "#D1D1D1"
+    property color textColor: "#D1D1D1"
     property color highlighterColor1: "#404244"
     property color highlighterColor2: "#343537"
 
@@ -20,27 +20,26 @@ Drawer  {
     }
 
     onOpened: {
-        lst.forceActiveFocus()
+        lst.forceActiveFocus();
     }
 
-    onClosed:
-    {
-        pane2.finished = true
-        pane2.busy = false
-        pane2.visible = false
-        lst.currentIndex = 0
-        if(stepper.opened)
-            stepper.forceActiveFocus()
+    onClosed: {
+        pane2.finished = true;
+        pane2.busy = false;
+        pane2.visible = false;
+        lst.currentIndex = 0;
+        if (stepper.opened)
+            stepper.forceActiveFocus();
         else
-            head.appSettings.forceActiveFocus()
+            head.appSettings.forceActiveFocus();
     }
 
     //Key Back
     Keys.onPressed: function (event) {
-        if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+        if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
             event.accepted = true;
-            settingsMenu.close()
-            head.appSettings.forceActiveFocus()
+            settingsMenu.close();
+            head.appSettings.forceActiveFocus();
         }
     }
 
@@ -59,39 +58,30 @@ Drawer  {
             property bool busy: false
 
             Keys.onPressed: function (event) {
-                if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+                if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
                     event.accepted = true;
-                    settingsMenu.close()
-                    head.appSettings.forceActiveFocus()
+                    settingsMenu.close();
+                    head.appSettings.forceActiveFocus();
                 }
-            }              
-            onActiveFocusChanged: if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select your city")
-                                  {
-                                      cityTextField.forceActiveFocus()
-                                  }
-                                  else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country")
-                                  {
-                                      allCountriesListView.forceActiveFocus()
-                                  }
+            }
+            onActiveFocusChanged: if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select your city") {
+                cityTextField.forceActiveFocus();
+            } else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country") {
+                allCountriesListView.forceActiveFocus();
+            }
 
-            onVisibleChanged: if(visible)
-                              {
-                                  if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select your city")
-                                  {
-                                      citySelectionContent.visible  = true
-                                  }
-                                  else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country")
-                                  {
-                                      editCountryContent.visible  = true
-                                  }
-                              }
-                              else
-                              {
-                                  citySelectionContent.visible  = false
-                                  editCountryContent.visible  = false
-                                  finished = true
-                                  busy = false
-                              }
+            onVisibleChanged: if (visible) {
+                if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select your city") {
+                    citySelectionContent.visible = true;
+                } else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country") {
+                    editCountryContent.visible = true;
+                }
+            } else {
+                citySelectionContent.visible = false;
+                editCountryContent.visible = false;
+                finished = true;
+                busy = false;
+            }
 
             Item {
                 id: editCountryContent
@@ -105,7 +95,7 @@ Drawer  {
                     highlightMoveDuration: 500
                     currentIndex: dataModel.selectedCountryIndex
                     property bool firstModelLoad: true
-                    highlight: HighLighter{
+                    highlight: HighLighter {
                         hasFocus: allCountriesListView.activeFocus
                     }
                     delegate: Rectangle {
@@ -124,41 +114,40 @@ Drawer  {
                         }
                     }
                     onFocusChanged: {
-                        allCountriesListView.currentIndex = dataModel.selectedCountryIndex
+                        allCountriesListView.currentIndex = dataModel.selectedCountryIndex;
                     }
 
                     onCurrentItemChanged: {
                         //at the first time this signal is triggered we shouldn't use currentIndex coz it is 0
-                        if(!firstModelLoad){
-                            dataModel.manualCountry = true
-                            dataModel.selectedCountry = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).name
-                            dataModel.selectedCountryIndex = currentIndex
-                            dataModel.selectedCountryCode = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).countryCode
+                        if (!firstModelLoad) {
+                            dataModel.manualCountry = true;
+                            dataModel.selectedCountry = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).name;
+                            dataModel.selectedCountryIndex = currentIndex;
+                            dataModel.selectedCountryCode = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).countryCode;
                         }
-                        firstModelLoad = false
+                        firstModelLoad = false;
                     }
-                    Keys.onPressed:function (event) {
-                        if (event.key === TeleCommande.back || event.key === TeleCommande.right)
-                        {
-                            pane2.visible = false
-                            lst.forceActiveFocus()
+                    Keys.onPressed: function (event) {
+                        if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
+                            pane2.visible = false;
+                            lst.forceActiveFocus();
                         }
                     }
-                    Connections{
+                    Connections {
                         target: dataModel
-                        function onSelectedCountryIndexChanged(){
-                            allCountriesListView.currentIndex = dataModel.selectedCountryIndex
+                        function onSelectedCountryIndexChanged() {
+                            allCountriesListView.currentIndex = dataModel.selectedCountryIndex;
                         }
                     }
                 }
             }
 
-            Item{
+            Item {
                 id: citySelectionContent
                 anchors.fill: parent
                 visible: false
 
-                Column{
+                Column {
                     id: pane2Column
                     anchors.topMargin: 20
                     anchors.fill: parent
@@ -174,62 +163,57 @@ Drawer  {
                         placeholderText: dataModel.city
 
                         onTextEdited: {
-                            if(cityTextField.length === 0)
-                                dataModel.cityModel.clear()
-                            else{
-                                pane2.busy = dataModel.autocompleteLoading
-                                pane2.finished = false
+                            if (cityTextField.length === 0)
+                                dataModel.cityModel.clear();
+                            else {
+                                pane2.busy = dataModel.autocompleteLoading;
+                                pane2.finished = false;
                                 //                        dataModel.fetchAutocomplete(cityTextField.text)
-                                Qt.callLater(dataModel.fetchAutocomplete, text)
+                                Qt.callLater(dataModel.fetchAutocomplete, text);
                             }
                         }
 
-                        Keys.onPressed:function (event) {
-                            if (event.key === TeleCommande.down && cityTextField.length>0)
-                            {
-                                popupLdr.forceActiveFocus()
-                                event.accepted = true
-                            }
-                            else if (event.key === TeleCommande.back || event.key === TeleCommande.right)
-                            {
-                                dataModel.cityModel.clear()
-                                pane2.visible = false
-                                Qt.callLater(lst.forceActiveFocus)
-                            }
-                            else if (event.key === 16777217 && cityTextField.length>0)
-                            {
-                                Qt.callLater(popupLdr.forceActiveFocus)
-                                event.accepted = true
+                        Keys.onPressed: function (event) {
+                            if (event.key === TeleCommande.down && cityTextField.length > 0) {
+                                popupLdr.forceActiveFocus();
+                                event.accepted = true;
+                            } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
+                                dataModel.cityModel.clear();
+                                pane2.visible = false;
+                                Qt.callLater(lst.forceActiveFocus);
+                            } else if (event.key === 16777217 && cityTextField.length > 0) {
+                                Qt.callLater(popupLdr.forceActiveFocus);
+                                event.accepted = true;
                             }
                         }
                     }
 
-                    Loader{
-                        anchors.horizontalCenter: parent.horizontalCenter
+                    Loader {
                         id: popupLdr
-                        sourceComponent: pane2.busy ? busy_component: lv_component
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        sourceComponent: pane2.busy ? busy_component : lv_component
                     }
 
-                    Component{
+                    Component {
                         id: busy_component
                         BusyIndicator {
                             running: true
                         }
                     }
 
-                    Component{
+                    Component {
                         id: lv_component
 
                         ListView {
                             id: citiesListView
-                            signal focusRequested()
+                            signal focusRequested
                             width: pane2Column.width
                             height: pane2Column.height
                             focus: true
                             model: dataModel.cityModel
                             spacing: 10
 
-                            highlight: HighLighter{
+                            highlight: HighLighter {
                                 hasFocus: citiesListView.activeFocus
                             }
                             delegate: Rectangle {
@@ -249,30 +233,23 @@ Drawer  {
                                     wrapMode: Text.Wrap
                                 }
                             }
-                            Keys.onPressed:function (event) {
-                                if (event.key === TeleCommande.ok || event.key === Qt.Key_Return)
-                                {
-                                    dataModel.cityLat = ""
-                                    dataModel.cityLng = ""
-                                    cityTextField.text = dataModel.cityModel.get(citiesListView.currentIndex).city //citiesListView.currentItem.txt.text
-                                    dataModel.city = dataModel.cityModel.get(citiesListView.currentIndex).city// citiesListView.currentItem.txt.text
-                                    dataModel.getPlaceDetails(dataModel.cityModel.get(citiesListView.currentIndex).placeId)
-
-                                    pane2.finished = true
-                                    event.accepted = true
-                                }
-                                else if (event.key === TeleCommande.up)
-                                {
+                            Keys.onPressed: function (event) {
+                                if (event.key === TeleCommande.ok || event.key === Qt.Key_Return) {
+                                    dataModel.cityLat = "";
+                                    dataModel.cityLng = "";
+                                    cityTextField.text = dataModel.cityModel.get(citiesListView.currentIndex).city; //citiesListView.currentItem.txt.text
+                                    dataModel.city = dataModel.cityModel.get(citiesListView.currentIndex).city;// citiesListView.currentItem.txt.text
+                                    dataModel.getPlaceDetails(dataModel.cityModel.get(citiesListView.currentIndex).placeId);
+                                    pane2.finished = true;
+                                    event.accepted = true;
+                                } else if (event.key === TeleCommande.up) {
                                     if (currentIndex < 1)
-                                        cityTextField.forceActiveFocus()
-                                }
-
-                                else if (event.key === TeleCommande.back || event.key === TeleCommande.right)
-                                {
-                                    cityTextField.clear()
-                                    dataModel.cityModel.clear()
-                                    pane2.visible = false
-                                    Qt.callLater(lst.forceActiveFocus)
+                                        cityTextField.forceActiveFocus();
+                                } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
+                                    cityTextField.clear();
+                                    dataModel.cityModel.clear();
+                                    pane2.visible = false;
+                                    Qt.callLater(lst.forceActiveFocus);
                                 }
                             }
                         }
@@ -287,10 +264,10 @@ Drawer  {
             Layout.preferredWidth: window.width * 0.38// parent.width * 0.7
 
             Keys.onPressed: function (event) {
-                if ( event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+                if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
                     event.accepted = true;
-                    settingsMenu.close()
-                    head.appSettings.forceActiveFocus()
+                    settingsMenu.close();
+                    head.appSettings.forceActiveFocus();
                 }
             }
             Component {
@@ -306,10 +283,9 @@ Drawer  {
                         font.weight: Font.Bold
                         color: textColor
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === Qt.Key_Return)
-                            {
-                                event.accepted = true
-                                __platform.launchSettings()
+                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
+                                event.accepted = true;
+                                __platform.launchSettings();
                             }
                         }
                     }
@@ -329,11 +305,10 @@ Drawer  {
                         font.pixelSize: 15
                         font.weight: Font.Bold
                         color: textColor
-                        Keys.onPressed:function (event) {
-                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === TeleCommande.left)
-                            {
-                                pane2.visible = true
-                                pane2.forceActiveFocus()
+                        Keys.onPressed: function (event) {
+                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === TeleCommande.left) {
+                                pane2.visible = true;
+                                pane2.forceActiveFocus();
                             }
                         }
                     }
@@ -352,18 +327,17 @@ Drawer  {
                     width: pane1.width
                     height: pane1.height * 0.08
                     spacing: -10
-                    Label{
+                    Label {
                         text: "Choose City"
                         focus: true
                         leftPadding: 22
                         font.pixelSize: 15
                         font.weight: Font.Bold
                         color: textColor
-                        Keys.onPressed:function (event) {
-                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === TeleCommande.left)
-                            {
-                                pane2.visible = true
-                                pane2.forceActiveFocus()
+                        Keys.onPressed: function (event) {
+                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === TeleCommande.left) {
+                                pane2.visible = true;
+                                pane2.forceActiveFocus();
                             }
                         }
                     }
@@ -393,38 +367,34 @@ Drawer  {
                         focus: true
                         enabled: true
                         checked: dataModel.homeBinding
-                        Connections{
+                        Connections {
                             target: dataModel
-                            function onHomeBindingChanged(){
-                                homeBingSwitch.checked = dataModel.homeBinding
+                            function onHomeBindingChanged() {
+                                homeBingSwitch.checked = dataModel.homeBinding;
                             }
                         }
                         Component.onCompleted: {
-                            if(!__platform.isAccessEnabled()){
-                                dataModel.homeBinding = false
-                                homeBingSwitch.checked = dataModel.homeBinding
+                            if (!__platform.isAccessEnabled()) {
+                                dataModel.homeBinding = false;
+                                homeBingSwitch.checked = dataModel.homeBinding;
                             }
                         }
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok) {
-
-                                if (homeBingSwitch.checked)
-                                {
-                                    dataModel.homeBinding = false
-                                    dataModel.manuallyDisabledAccessibility = true
-                                }
+                                if (homeBingSwitch.checked) {
+                                    dataModel.homeBinding = false;
+                                    dataModel.manuallyDisabledAccessibility = true;
+                                } else
                                 //Now we are going to activate the switch
-                                else if (__platform.isAccessEnabled())
-                                {
-                                    dataModel.homeBinding = true
-                                    dataModel.manuallyDisabledAccessibility = false
-                                    homeBingSwitch.forceActiveFocus()
-                                } else if (!__platform.isAccessEnabled())
-                                {
-                                    dataModel.homeBinding = false
-                                    accessibilityPopup.open()
-                                    openSettingsButton.forceActiveFocus()
-                                    event.accepted = true
+                                if (__platform.isAccessEnabled()) {
+                                    dataModel.homeBinding = true;
+                                    dataModel.manuallyDisabledAccessibility = false;
+                                    homeBingSwitch.forceActiveFocus();
+                                } else if (!__platform.isAccessEnabled()) {
+                                    dataModel.homeBinding = false;
+                                    accessibilityPopup.open();
+                                    openSettingsButton.forceActiveFocus();
+                                    event.accepted = true;
                                 }
                             }
                         }
@@ -446,9 +416,9 @@ Drawer  {
                         font.weight: Font.Bold
                         color: textColor
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space){
-                                stepper.open()
-                                settingsMenu.close()
+                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                                stepper.open();
+                                settingsMenu.close();
                             }
                         }
                     }
@@ -494,37 +464,40 @@ Drawer  {
                     Layout.fillWidth: true
                 }
                 ListView {
-                    id:lst
+                    id: lst
                     focus: true
                     spacing: 12
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    highlight: HighLighter{
+                    highlight: HighLighter {
                         hasFocus: lst.activeFocus
                     }
                     model: dataModel.settingsModel
                     delegate: Component {
                         id: delegateComponent
                         Loader {
-                            sourceComponent: switch(txt) {
-                                             case "System settings": return btn
-                                             case "Select Country": return btn2
-                                             case "Select your city": return mnu
-                                             case "Home button remapping": return swc
-                                             case "UI tour": return launchUITour
-                                             case "App version": return appVersion
-                                             }
+                            sourceComponent: switch (txt) {
+                            case "System settings":
+                                return btn;
+                            case "Select Country":
+                                return btn2;
+                            case "Select your city":
+                                return mnu;
+                            case "Home button remapping":
+                                return swc;
+                            case "UI tour":
+                                return launchUITour;
+                            case "App version":
+                                return appVersion;
+                            }
                         }
                     }
-                    onCurrentIndexChanged:
-                    {
-                        if ( dataModel.settingsModel.get(lst.currentIndex).submenu === true)
-                        {
-                            pane2.visible = false
-                            pane2.visible = true
-                        }
-                        else
-                            pane2.visible = false
+                    onCurrentIndexChanged: {
+                        if (dataModel.settingsModel.get(lst.currentIndex).submenu === true) {
+                            pane2.visible = false;
+                            pane2.visible = true;
+                        } else
+                            pane2.visible = false;
                     }
                 }
             }
