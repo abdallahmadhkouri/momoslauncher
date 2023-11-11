@@ -15,18 +15,31 @@ import widgets.launcher
 
 Window {
     id: window
-    width: Qt.platform.os.toString() === "android" ? Screen.width : 900
-    height: Qt.platform.os.toString() === "android" ? Screen.height : 600
-    visible: true
-    color: "black"
-    title: qsTr("ATV Launcher")
 
-    Material.theme: Material.Dark
+    function resetInactivity() {
+        inactivityTimer.restart();
+        launcherLdr.opacity = 1;
+        head.opacity = 1;
+    }
+
     Material.accent: Material.Brown
     Material.primary: Material.Teal
+    Material.theme: Material.Dark
+    color: "black"
+    height: Qt.platform.os.toString() === "android" ? Screen.height : 600
+    title: qsTr("ATV Launcher")
+    visible: true
+    width: Qt.platform.os.toString() === "android" ? Screen.width : 900
+
+    Component.onCompleted: {
+        dataModel.fetchData();
+        resetInactivity();
+    }
+    Keys.onPressed: {
+        resetInactivity();
+    }
 
     Connections {
-        target: Qt.application
         function onStateChanged() {
             settingsMenu.close();
             if (Qt.application.state === Qt.ApplicationActive) {
@@ -54,10 +67,12 @@ Window {
                     launcherLdr.forceActiveFocus();
             }
         }
-    }
 
+        target: Qt.application
+    }
     Settings {
         id: settings
+
         property string layoutPos1: widgetManager.layoutPos1
         property string layoutPos2: widgetManager.layoutPos2
         property string layoutPos3: widgetManager.layoutPos3
@@ -65,19 +80,20 @@ Window {
         property string layoutPos5: widgetManager.layoutPos5
         property string layoutPos6: widgetManager.layoutPos6
     }
-
     DataModel {
         id: dataModel
-    }
 
+    }
     Popup {
         id: accessibilityPopup
-        width: 400
-        height: 300
+
         anchors.centerIn: parent
-        modal: true
-        focus: false
         closePolicy: Popup.NoAutoClose
+        focus: false
+        height: 300
+        modal: true
+        width: 400
+
         Overlay.modal: Rectangle {
             color: "#aa000000"
         }
@@ -86,19 +102,23 @@ Window {
             anchors.fill: parent
             anchors.margins: 20
             spacing: 20
+
             Text {
                 id: popupTxt
-                text: "To use this app, you need to enable the accessibility service. Please follow these steps:\n\n1. Open 'Settings'\n2. Go to 'Accessibility'\n3. Find and enable 'Your App Name'"
+
+                Layout.fillWidth: true
                 color: Material.primaryTextColor
                 font.pixelSize: 18
+                text: "To use this app, you need to enable the accessibility service. Please follow these steps:\n\n1. Open 'Settings'\n2. Go to 'Accessibility'\n3. Find and enable 'Your App Name'"
                 wrapMode: Text.Wrap
-                Layout.fillWidth: true
             }
             MomosButton {
                 id: openSettingsButton
-                text: "Open Accessibility Settings"
+
                 focus: true
+                text: "Open Accessibility Settings"
                 textSize: 20
+
                 Keys.onPressed: function (event) {
                     if (event.key === TeleCommande.ok || event.key === Qt.Key_Return) {
                         event.accepted = true;
@@ -106,7 +126,7 @@ Window {
                         accessibilityPopup.close();
                         __platform.launchAccessibilitySettings();
                     }
-                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/  {
+                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/   {
                         event.accepted = true;
                         accessibilityPopup.close();
                         head.setDefault.forceActiveFocus();
@@ -116,24 +136,25 @@ Window {
             }
         }
     }
-
     UITour {
         id: stepper
-        x: 0
-        y: 0
-        width: window.width //* 0.95
-        height: window.height //* 0.95
 
+        property color backColor: "#90000000"
         property int labelTopMargin: 85
         property int textSize: 31
-        property color backColor: "#90000000"
+
+        height: window.height //* 0.95
+
+        width: window.width //* 0.95
+        x: 0
+        y: 0
 
         data: [
             Item {
+                property int innerRectHeight: launcherLdr.height * 0.25 //clmn.recHeight
+                property int innerRectWidth: launcherLdr.width * 1.15//clmn.recWidth
                 property int innerRectX: launcherLdr.x - 20  //clmn.recX
                 property int innerRectY: launcherLdr.y + (launcherLdr.height * 0.77) //clmn. recY
-                property int innerRectWidth: launcherLdr.width * 1.15//clmn.recWidth
-                property int innerRectHeight: launcherLdr.height * 0.25 //clmn.recHeight
                 property string text: "Here you can add, \n remove and arrange your favorite applications"
             },
             //            Item {
@@ -144,42 +165,42 @@ Window {
             //                property string text : "Here you can add, \n remove and arrange your favorite applications"
             //            },
             Item {
+                property int innerRectHeight: head.setDefault.height * 1.6 //clmn.recHeight
+                property int innerRectWidth: head.setDefault.width * 1.6 //* 0.05//clmn.recWidth
                 property int innerRectX: head.x - 7//+ (window.width * 0.8) //clmn.recX
                 property int innerRectY: head.y //clmn. recY
-                property int innerRectWidth: head.setDefault.width * 1.6 //* 0.05//clmn.recWidth
-                property int innerRectHeight: head.setDefault.height * 1.6 //clmn.recHeight
                 property string text: "And here you can set the app as a default launcher"
             },
             Item {
+                property int innerRectHeight: head.bgSettings.height * 1.6//clmn.recHeight
+                property int innerRectWidth: head.bgSettings.width * 1.6//* 0.05//clmn.recWidth
                 property int innerRectX: head.x + head.bgSettings.x - 7 //+ (window.width  * 0.8) + 55 //clmn.recX
                 property int innerRectY: head.y + head.bgSettings.y //clmn. recY
-                property int innerRectWidth: head.bgSettings.width * 1.6//* 0.05//clmn.recWidth
-                property int innerRectHeight: head.bgSettings.height * 1.6//clmn.recHeight
                 property string text: "You can change background and screen saver"
             },
             Item {
+                property int innerRectHeight: head.widgets.height * 1.6//clmn.recHeight
+                property int innerRectWidth: head.widgets.width * 1.6//* 0.05//clmn.recWidth
                 property int innerRectX: head.x + head.widgets.x - 7//+ (window.width  * 0.8) + 110 //clmn.recX
                 property int innerRectY: head.y + head.widgets.y //clmn. recY
-                property int innerRectWidth: head.widgets.width * 1.6//* 0.05//clmn.recWidth
-                property int innerRectHeight: head.widgets.height * 1.6//clmn.recHeight
                 property string text: "And you can add widgets to your home screen"
             },
             Item {
+                property int innerRectHeight: head.appSettings.height * 1.6  //clmn.recHeight
+                property int innerRectWidth: head.appSettings.width * 1.6 //* 0.05//clmn.recWidth
                 property int innerRectX: head.x + head.appSettings.x - 7//+ (window.width  * 0.8) + 110 //clmn.recX
                 property int innerRectY: head.y + head.appSettings.y //clmn. recY
-                property int innerRectWidth: head.appSettings.width * 1.6 //* 0.05//clmn.recWidth
-                property int innerRectHeight: head.appSettings.height * 1.6  //clmn.recHeight
                 property string text: "And here you can change your city and other settings"
             }
         ]
-
         pages: [
             Component {
                 Column {
                     id: clmn
+
+                    anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: stepper.labelTopMargin
-                    anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 5
                     //                    Rectangle{
                     //                        anchors.horizontalCenter: parent.horizontalCenter
@@ -204,9 +225,10 @@ Window {
             Component {
                 Column {
                     id: clmn
+
+                    anchors.centerIn: parent
                     anchors.top: parent.top
                     anchors.topMargin: stepper.labelTopMargin
-                    anchors.centerIn: parent
                     spacing: 5
                     //                    Rectangle{
                     //                        id: backRec
@@ -236,10 +258,10 @@ Window {
             Component {
                 Column {
                     id: clmn
+
+                    anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: stepper.labelTopMargin
-                    anchors.horizontalCenter: parent.horizontalCenter
-
                     spacing: 5
                     //                    Rectangle{
                     //                        anchors.horizontalCenter: parent.horizontalCenter
@@ -266,9 +288,10 @@ Window {
             Component {
                 Column {
                     id: clmn
+
+                    anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: stepper.labelTopMargin
-                    anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 5
                     //                    Rectangle{
                     //                        anchors.horizontalCenter: parent.horizontalCenter
@@ -293,9 +316,10 @@ Window {
             Component {
                 Column {
                     id: clmn
+
+                    anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: stepper.labelTopMargin
-                    anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 5
                     //                    Rectangle{
                     //                        anchors.horizontalCenter: parent.horizontalCenter
@@ -320,9 +344,10 @@ Window {
             Component {
                 Column {
                     id: clmn
+
+                    anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: stepper.labelTopMargin
-                    anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 5
                     //                    Rectangle{
                     //                        anchors.horizontalCenter: parent.horizontalCenter
@@ -360,23 +385,25 @@ Window {
             dataModel.firstLaunch = false;
         }
     }
-
     FocusScope {
         id: home
+
         anchors.fill: parent
         focus: true
+
+        Keys.onPressed: {
+            resetInactivity();
+        }
         Keys.onReleased: function (event) {
             if (event.key === TeleCommande.back) {
                 //                print("home TeleCommande.back detected")
                 event.accepted = true;
             }
         }
-        Keys.onPressed: {
-            resetInactivity();
-        }
 
         BackgroundSurface {
             id: srfc
+
             anchors.fill: parent
             backgroundType: dataModel.backgroundType
             gradColor1: dataModel.gradColor1
@@ -386,93 +413,81 @@ Window {
             imgSource: dataModel.imgSource
             //            effect.visible: false
         }
-
         BackgroundManager {
             id: backgroundmanager
+
             onBackgroundTypeChanged: dataModel.backgroundType = backgroundmanager.backgroundType
+            onClosed: head.bgSettings.forceActiveFocus()
             onGradColor1Changed: dataModel.gradColor1 = backgroundmanager.gradColor1
             onGradColor2Changed: dataModel.gradColor2 = backgroundmanager.gradColor2
             onImageUrlChanged: dataModel.imageUrl = backgroundmanager.imageUrl
             onImgAuthorChanged: dataModel.imgAuthor = backgroundmanager.imgAuthor
             onImgSourceChanged: dataModel.imgSource = backgroundmanager.imgSource
-            onClosed: head.bgSettings.forceActiveFocus()
         }
-
         SettingsMenu {
             id: settingsMenu
+
             height: window.height
         }
-
         WidgetManager {
             id: widgetManager
-            y: 10
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width - 20
-            height: parent.height - 200
 
+            anchors.horizontalCenter: parent.horizontalCenter
+            height: parent.height - 200
             layoutPos1: settings.layoutPos1
             layoutPos2: settings.layoutPos2
             layoutPos3: settings.layoutPos3
             layoutPos4: settings.layoutPos4
             layoutPos5: settings.layoutPos5
             layoutPos6: settings.layoutPos6
+            width: parent.width - 20
+            y: 10
 
             layoutPopup.onClosed: head.widgets.forceActiveFocus()
         }
-
         HeaderController {
             id: head
-            anchors.top: parent.top
-            anchors.topMargin: window.height * 0.02
+
             anchors.right: parent.right
             anchors.rightMargin: window.height * 0.03
+            anchors.top: parent.top
+            anchors.topMargin: window.height * 0.02
         }
-
         Loader {
             id: launcherLdr
-            focus: true
-            anchors.left: parent.left
-            anchors.leftMargin: window.width * 0.04
+
             anchors.bottom: parent.bottom
             anchors.bottomMargin: window.height * 0.03
-            width: 600
+            anchors.left: parent.left
+            anchors.leftMargin: window.width * 0.04
+            asynchronous: true
+            focus: true
             height: 400
             opacity: widgetManager.layoutPopup.opened ? .2 : 1
+            width: 600
 
             sourceComponent: Launcher {
             }
+
             Keys.onUpPressed: {
                 launcherLdr.item.addingListOpened ? print("addingList opened") : head.appSettings.forceActiveFocus(); //head.forceActiveFocus() //head.appSettings.forceActiveFocus()
                 window.resetInactivity();
             }
-            asynchronous: true
         }
-    }
-    Component.onCompleted: {
-        dataModel.fetchData();
-        resetInactivity();
     }
 
     //    onActiveFocusItemChanged: print("---------------------------------------------",activeFocusItem)
 
     Timer {
         id: inactivityTimer
+
         interval: 5000//3 * 60 * 1000 //  minutes
+
         onTriggered: {
             if ((launcherLdr.activeFocus || head.setDefault.activeFocus || head.bgSettings.activeFocus || head.widgets.activeFocus || head.appSettings.activeFocus) && !launcherLdr.item.addingListOpened) {
                 launcherLdr.opacity = 0.1;
                 head.opacity = 0.1;
             }
         }
-    }
-
-    function resetInactivity() {
-        inactivityTimer.restart();
-        launcherLdr.opacity = 1;
-        head.opacity = 1;
-    }
-
-    Keys.onPressed: {
-        resetInactivity();
     }
 }

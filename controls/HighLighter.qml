@@ -3,40 +3,45 @@ import QtQuick.Controls.Material
 
 Rectangle {
     id: appHighlight
-    z: -1
+
+    property bool hasFocus: false
+
     color: hasFocus ? Material.primaryColor : Material.secondaryTextColor
     opacity: 0.5
-    property bool hasFocus: false
+    z: -1
 
     states: [
         State {
             name: "focused"
             when: hasFocus
+
             PropertyChanges {
-                target: appHighlight
                 opacity: 1.0
                 scale: 1.1
+                target: appHighlight
             }
         },
         State {
             name: "unfocused"
             when: !hasFocus
+
             PropertyChanges {
-                target: appHighlight
                 opacity: 0.5
                 scale: 1.0
+                target: appHighlight
             }
         }
     ]
     transitions: [
         Transition {
             from: "focused"
-            to: "unfocused"
             reversible: true
+            to: "unfocused"
+
             NumberAnimation {
-                properties: "opacity, scale"
                 duration: 250
                 easing.type: Easing.InOutQuad
+                properties: "opacity, scale"
             }
         }
     ]

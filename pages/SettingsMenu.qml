@@ -9,29 +9,15 @@ import launcher
 
 Drawer {
     id: settingsMenu
-    edge: Qt.RightEdge
 
-    property color textColor: "#D1D1D1"
     property color highlighterColor1: "#404244"
     property color highlighterColor2: "#343537"
+    property color textColor: "#D1D1D1"
+
+    edge: Qt.RightEdge
 
     Overlay.modal: Rectangle {
         color: "#aa000000"
-    }
-
-    onOpened: {
-        lst.forceActiveFocus();
-    }
-
-    onClosed: {
-        pane2.finished = true;
-        pane2.busy = false;
-        pane2.visible = false;
-        lst.currentIndex = 0;
-        if (stepper.opened)
-            stepper.forceActiveFocus();
-        else
-            head.appSettings.forceActiveFocus();
     }
 
     //Key Back
@@ -42,6 +28,19 @@ Drawer {
             head.appSettings.forceActiveFocus();
         }
     }
+    onClosed: {
+        pane2.finished = true;
+        pane2.busy = false;
+        pane2.visible = false;
+        lst.currentIndex = 0;
+        if (stepper.opened)
+            stepper.forceActiveFocus();
+        else
+            head.appSettings.forceActiveFocus();
+    }
+    onOpened: {
+        lst.forceActiveFocus();
+    }
 
     RowLayout {
         height: parent.height
@@ -49,13 +48,14 @@ Drawer {
 
         Rectangle {
             id: pane2
-            color: "#1B1C1E"
+
+            property bool busy: false
+            property bool finished: false
+
             Layout.fillHeight: true
             Layout.preferredWidth: pane1.width * 0.6 //200
+            color: "#1B1C1E"
             visible: false
-
-            property bool finished: false
-            property bool busy: false
 
             Keys.onPressed: function (event) {
                 if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
@@ -69,7 +69,6 @@ Drawer {
             } else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country") {
                 allCountriesListView.forceActiveFocus();
             }
-
             onVisibleChanged: if (visible) {
                 if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select your city") {
                     citySelectionContent.visible = true;
@@ -85,38 +84,46 @@ Drawer {
 
             Item {
                 id: editCountryContent
+
                 anchors.fill: parent
 
                 ListView {
                     id: allCountriesListView
-                    focus: true
-                    model: dataModel.allCountriesModel
-                    anchors.fill: parent
-                    highlightMoveDuration: 500
-                    currentIndex: dataModel.selectedCountryIndex
+
                     property bool firstModelLoad: true
+
+                    anchors.fill: parent
+                    currentIndex: dataModel.selectedCountryIndex
+                    focus: true
+                    highlightMoveDuration: 500
+                    model: dataModel.allCountriesModel
+
+                    delegate: Rectangle {
+                        color: "transparent"
+                        height: 30
+                        width: allCountriesListView.width
+
+                        Text {
+                            anchors.centerIn: parent
+                            color: textColor
+                            font.pixelSize: 14
+                            height: parent.height
+                            leftPadding: 22
+                            text: model.name
+                            verticalAlignment: Text.AlignVCenter
+                            width: parent.width
+                        }
+                    }
                     highlight: HighLighter {
                         hasFocus: allCountriesListView.activeFocus
                     }
-                    delegate: Rectangle {
-                        width: allCountriesListView.width
-                        height: 30
-                        color: "transparent"
-                        Text {
-                            anchors.centerIn: parent
-                            verticalAlignment: Text.AlignVCenter
-                            leftPadding: 22
-                            width: parent.width
-                            height: parent.height
-                            font.pixelSize: 14
-                            color: textColor
-                            text: model.name
+
+                    Keys.onPressed: function (event) {
+                        if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
+                            pane2.visible = false;
+                            lst.forceActiveFocus();
                         }
                     }
-                    onFocusChanged: {
-                        allCountriesListView.currentIndex = dataModel.selectedCountryIndex;
-                    }
-
                     onCurrentItemChanged: {
                         //at the first time this signal is triggered we shouldn't use currentIndex coz it is 0
                         if (!firstModelLoad) {
@@ -127,51 +134,41 @@ Drawer {
                         }
                         firstModelLoad = false;
                     }
-                    Keys.onPressed: function (event) {
-                        if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
-                            pane2.visible = false;
-                            lst.forceActiveFocus();
-                        }
+                    onFocusChanged: {
+                        allCountriesListView.currentIndex = dataModel.selectedCountryIndex;
                     }
+
                     Connections {
-                        target: dataModel
                         function onSelectedCountryIndexChanged() {
                             allCountriesListView.currentIndex = dataModel.selectedCountryIndex;
                         }
+
+                        target: dataModel
                     }
                 }
             }
-
             Item {
                 id: citySelectionContent
+
                 anchors.fill: parent
                 visible: false
 
                 Column {
                     id: pane2Column
-                    anchors.topMargin: 20
+
                     anchors.fill: parent
                     anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.topMargin: 20
                     spacing: 10
 
                     TextField {
                         id: cityTextField
-                        width: parent.width * 0.9
-                        placeholderTextColor: textColor
-                        color: textColor
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        placeholderText: dataModel.city
 
-                        onTextEdited: {
-                            if (cityTextField.length === 0)
-                                dataModel.cityModel.clear();
-                            else {
-                                pane2.busy = dataModel.autocompleteLoading;
-                                pane2.finished = false;
-                                //                        dataModel.fetchAutocomplete(cityTextField.text)
-                                Qt.callLater(dataModel.fetchAutocomplete, text);
-                            }
-                        }
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: textColor
+                        placeholderText: dataModel.city
+                        placeholderTextColor: textColor
+                        width: parent.width * 0.9
 
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.down && cityTextField.length > 0) {
@@ -186,53 +183,67 @@ Drawer {
                                 event.accepted = true;
                             }
                         }
+                        onTextEdited: {
+                            if (cityTextField.length === 0)
+                                dataModel.cityModel.clear();
+                            else {
+                                pane2.busy = dataModel.autocompleteLoading;
+                                pane2.finished = false;
+                                //                        dataModel.fetchAutocomplete(cityTextField.text)
+                                Qt.callLater(dataModel.fetchAutocomplete, text);
+                            }
+                        }
                     }
-
                     Loader {
                         id: popupLdr
+
                         anchors.horizontalCenter: parent.horizontalCenter
                         sourceComponent: pane2.busy ? busy_component : lv_component
                     }
-
                     Component {
                         id: busy_component
+
                         BusyIndicator {
                             running: true
                         }
                     }
-
                     Component {
                         id: lv_component
 
                         ListView {
                             id: citiesListView
+
                             signal focusRequested
-                            width: pane2Column.width
-                            height: pane2Column.height
+
                             focus: true
+                            height: pane2Column.height
                             model: dataModel.cityModel
                             spacing: 10
+                            width: pane2Column.width
 
-                            highlight: HighLighter {
-                                hasFocus: citiesListView.activeFocus
-                            }
                             delegate: Rectangle {
-                                width: allCountriesListView.width
-                                height: 30
-                                color: "transparent"
                                 property alias txt: cityDelegateText
+
+                                color: "transparent"
+                                height: 30
+                                width: allCountriesListView.width
 
                                 Text {
                                     id: cityDelegateText
-                                    text: model.city
+
                                     anchors.fill: parent
-                                    verticalAlignment: Text.AlignVCenter
-                                    font.pixelSize: 15
                                     color: textColor
+                                    font.pixelSize: 15
                                     leftPadding: 18
+                                    text: model.city
+                                    verticalAlignment: Text.AlignVCenter
                                     wrapMode: Text.Wrap
                                 }
                             }
+                            highlight: HighLighter {
+                                hasFocus: citiesListView.activeFocus
+                            }
+
                             Keys.onPressed: function (event) {
                                 if (event.key === TeleCommande.ok || event.key === Qt.Key_Return) {
                                     dataModel.cityLat = "";
@@ -259,9 +270,11 @@ Drawer {
         }
         Rectangle {
             id: pane1
-            color: "#252627"
+
             Layout.fillHeight: true
             Layout.preferredWidth: window.width * 0.38// parent.width * 0.7
+
+            color: "#252627"
 
             Keys.onPressed: function (event) {
                 if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
@@ -270,18 +283,22 @@ Drawer {
                     head.appSettings.forceActiveFocus();
                 }
             }
+
             Component {
                 id: btn
+
                 RowLayout {
-                    width: pane1.width
                     height: pane1.height * 0.08
+                    width: pane1.width
+
                     Label {
-                        text: "System Settings"
+                        color: textColor
                         focus: true
-                        leftPadding: 22
                         font.pixelSize: 15
                         font.weight: Font.Bold
-                        color: textColor
+                        leftPadding: 22
+                        text: "System Settings"
+
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                                 event.accepted = true;
@@ -293,18 +310,21 @@ Drawer {
             }
             Component {
                 id: btn2
+
                 ColumnLayout {
-                    width: pane1.width
-                    height: pane1.height * 0.08
                     Layout.fillWidth: false
+                    height: pane1.height * 0.08
                     spacing: -10
+                    width: pane1.width
+
                     Label {
-                        text: "Select Country"
+                        color: textColor
                         focus: true
-                        leftPadding: 22
                         font.pixelSize: 15
                         font.weight: Font.Bold
-                        color: textColor
+                        leftPadding: 22
+                        text: "Select Country"
+
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === TeleCommande.left) {
                                 pane2.visible = true;
@@ -313,27 +333,30 @@ Drawer {
                         }
                     }
                     Label {
-                        text: dataModel.selectedCountry
-                        leftPadding: 22
+                        color: textColor
                         font.pixelSize: 12
                         font.weight: Font.Light
-                        color: textColor
+                        leftPadding: 22
+                        text: dataModel.selectedCountry
                     }
                 }
             }
             Component {
                 id: mnu
+
                 ColumnLayout {
-                    width: pane1.width
                     height: pane1.height * 0.08
                     spacing: -10
+                    width: pane1.width
+
                     Label {
-                        text: "Choose City"
+                        color: textColor
                         focus: true
-                        leftPadding: 22
                         font.pixelSize: 15
                         font.weight: Font.Bold
-                        color: textColor
+                        leftPadding: 22
+                        text: "Choose City"
+
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === TeleCommande.left) {
                                 pane2.visible = true;
@@ -342,37 +365,35 @@ Drawer {
                         }
                     }
                     Label {
-                        text: dataModel.city
-                        leftPadding: 22
+                        color: textColor
                         font.pixelSize: 12
                         font.weight: Font.Light
-                        color: textColor
+                        leftPadding: 22
+                        text: dataModel.city
                     }
                 }
             }
             Component {
                 id: swc
+
                 RowLayout {
-                    width: pane1.width
                     height: pane1.height * 0.08
+                    width: pane1.width
+
                     Label {
-                        text: 'Default launcher (home button)'
-                        leftPadding: 22
+                        color: textColor
                         font.pixelSize: 15
                         font.weight: Font.Bold
-                        color: textColor
+                        leftPadding: 22
+                        text: 'Default launcher (home button)'
                     }
                     Switch {
                         id: homeBingSwitch
-                        focus: true
-                        enabled: true
+
                         checked: dataModel.homeBinding
-                        Connections {
-                            target: dataModel
-                            function onHomeBindingChanged() {
-                                homeBingSwitch.checked = dataModel.homeBinding;
-                            }
-                        }
+                        enabled: true
+                        focus: true
+
                         Component.onCompleted: {
                             if (!__platform.isAccessEnabled()) {
                                 dataModel.homeBinding = false;
@@ -398,23 +419,34 @@ Drawer {
                                 }
                             }
                         }
+
+                        Connections {
+                            function onHomeBindingChanged() {
+                                homeBingSwitch.checked = dataModel.homeBinding;
+                            }
+
+                            target: dataModel
+                        }
                     }
                 }
             }
             Component {
                 id: launchUITour
+
                 ColumnLayout {
-                    width: pane1.width
-                    height: pane1.height * 0.08
                     Layout.fillWidth: false
+                    height: pane1.height * 0.08
                     spacing: -10
+                    width: pane1.width
+
                     Label {
-                        text: "How to use the app"
+                        color: textColor
                         focus: true
-                        leftPadding: 22
                         font.pixelSize: 15
                         font.weight: Font.Bold
-                        color: textColor
+                        leftPadding: 22
+                        text: "How to use the app"
+
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                                 stepper.open();
@@ -423,58 +455,61 @@ Drawer {
                         }
                     }
                     Label {
-                        text: "See how to add/remove apps, widgets or backgrounds"
-                        leftPadding: 22
+                        color: textColor
                         font.pixelSize: 12
                         font.weight: Font.Light
-                        color: textColor
+                        leftPadding: 22
+                        text: "See how to add/remove apps, widgets or backgrounds"
                     }
                 }
             }
             Component {
                 id: appVersion
+
                 ColumnLayout {
-                    width: pane1.width
-                    height: pane1.height * 0.08
                     Layout.fillWidth: false
+                    height: pane1.height * 0.08
                     spacing: -10
+                    width: pane1.width
+
                     Label {
-                        text: "Application version"
+                        color: textColor
                         focus: true
-                        leftPadding: 22
                         font.pixelSize: 15
                         font.weight: Font.Bold
-                        color: textColor
+                        leftPadding: 22
+                        text: "Application version"
                     }
                     Label {
-                        text: Application.version
-                        leftPadding: 22
+                        color: textColor
                         font.pixelSize: 12
                         font.weight: Font.Light
-                        color: textColor
+                        leftPadding: 22
+                        text: Application.version
                     }
                 }
             }
             ColumnLayout {
-                spacing: 0
                 anchors.fill: parent
+                spacing: 0
+
                 Rectangle {
-                    height: 80
-                    color: "#393939"
                     Layout.fillWidth: true
+                    color: "#393939"
+                    height: 80
                 }
                 ListView {
                     id: lst
-                    focus: true
-                    spacing: 12
-                    Layout.fillWidth: true
+
                     Layout.fillHeight: true
-                    highlight: HighLighter {
-                        hasFocus: lst.activeFocus
-                    }
+                    Layout.fillWidth: true
+                    focus: true
                     model: dataModel.settingsModel
+                    spacing: 12
+
                     delegate: Component {
                         id: delegateComponent
+
                         Loader {
                             sourceComponent: switch (txt) {
                             case "System settings":
@@ -492,6 +527,10 @@ Drawer {
                             }
                         }
                     }
+                    highlight: HighLighter {
+                        hasFocus: lst.activeFocus
+                    }
+
                     onCurrentIndexChanged: {
                         if (dataModel.settingsModel.get(lst.currentIndex).submenu === true) {
                             pane2.visible = false;

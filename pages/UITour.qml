@@ -9,11 +9,19 @@ import launcher
 
 Popup {
     id: stepperPopup
-    property alias pages: pageLoader.data
-    property list<Item> data  //: []
-    property int dataListLength: data.length
 
     property int currentIndex: 0
+    property list<Item> data  //: []
+    property int dataListLength: data.length
+    property alias pages: pageLoader.data
+
+    modal: false
+
+    background: Rectangle {
+        id: rec
+
+        opacity: 0
+    }
 
     onCurrentIndexChanged: {
         txt1.text = data[currentIndex].text;
@@ -27,7 +35,6 @@ Popup {
         anim4.to = data[currentIndex].innerRectHeight;
         highlighterAnimation.start();
     }
-    modal: false
     onOpened: {
         currentIndex = 0;
         txt1.text = data[currentIndex].text;
@@ -42,29 +49,27 @@ Popup {
         highlighterAnimation.start();
     }
 
-    background: Rectangle {
-        id: rec
-        opacity: 0
-    }
-
     Shape {
         id: shp
-        width: stepperPopup.width
-        height: stepperPopup.height
-        anchors.centerIn: parent
 
-        property int innerRectWidth: 0 // Variable to control inner rectangle width
+        property int cornerRadius: 5 // Variable to control corner radius
+
         property int innerRectHeight: 0 // Variable to control inner rectangle height
+        property int innerRectWidth: 0 // Variable to control inner rectangle width
         property int innerRectX: stepperPopup.width / 2  // Variable to control inner rectangle x position
         property int innerRectY: stepperPopup.height / 2  // Variable to control inner rectangle y position
-        property int cornerRadius: 5 // Variable to control corner radius
+
+        anchors.centerIn: parent
+        height: stepperPopup.height
+        width: stepperPopup.width
 
         ShapePath {
             id: combinedRectangle
-            strokeColor: "transparent"
+
             fillColor: "#BC000000" //"#CC000000"
-            strokeWidth: 0
             fillRule: ShapePath.OddEvenFill
+            strokeColor: "transparent"
+            strokeWidth: 0
 
             // Outer rectangle
             PathMove {
@@ -98,110 +103,118 @@ Popup {
                 y: shp.innerRectY
             }
             PathArc {
-                x: shp.innerRectX + shp.innerRectWidth
-                y: shp.innerRectY + shp.cornerRadius
+                direction: PathArc.Clockwise
                 radiusX: shp.cornerRadius
                 radiusY: shp.cornerRadius
                 useLargeArc: false
-                direction: PathArc.Clockwise
+                x: shp.innerRectX + shp.innerRectWidth
+                y: shp.innerRectY + shp.cornerRadius
             }
             PathLine {
                 x: shp.innerRectX + shp.innerRectWidth
                 y: shp.innerRectY + shp.innerRectHeight - shp.cornerRadius
             }
             PathArc {
+                direction: PathArc.Clockwise
+                radiusX: shp.cornerRadius
+                radiusY: shp.cornerRadius
+                useLargeArc: false
                 x: shp.innerRectX + shp.innerRectWidth - shp.cornerRadius
                 y: shp.innerRectY + shp.innerRectHeight
-                radiusX: shp.cornerRadius
-                radiusY: shp.cornerRadius
-                useLargeArc: false
-                direction: PathArc.Clockwise
             }
             PathLine {
                 x: shp.innerRectX + shp.cornerRadius
                 y: shp.innerRectY + shp.innerRectHeight
             }
             PathArc {
-                x: shp.innerRectX
-                y: shp.innerRectY + shp.innerRectHeight - shp.cornerRadius
+                direction: PathArc.Clockwise
                 radiusX: shp.cornerRadius
                 radiusY: shp.cornerRadius
                 useLargeArc: false
-                direction: PathArc.Clockwise
+                x: shp.innerRectX
+                y: shp.innerRectY + shp.innerRectHeight - shp.cornerRadius
             }
             PathLine {
                 x: shp.innerRectX
                 y: shp.innerRectY + shp.cornerRadius
             }
             PathArc {
-                x: shp.innerRectX + shp.cornerRadius
-                y: shp.innerRectY
+                direction: PathArc.Clockwise
                 radiusX: shp.cornerRadius
                 radiusY: shp.cornerRadius
                 useLargeArc: false
-                direction: PathArc.Clockwise
+                x: shp.innerRectX + shp.cornerRadius
+                y: shp.innerRectY
             }
         }
         ParallelAnimation {
             id: highlighterAnimation
-            running: false
+
             property int animDuration: 900
+
+            running: false
 
             NumberAnimation {
                 id: anim1
-                target: shp
-                property: "innerRectX"
-                from: shp.innerRectX  //lastInnerRectX
-                to: data[currentIndex].innerRectX //720 //shp.innerRectWidth
+
                 duration: highlighterAnimation.animDuration
                 easing.type: Easing.InOutQuad
+                from: shp.innerRectX  //lastInnerRectX
+                property: "innerRectX"
+                target: shp
+                to: data[currentIndex].innerRectX //720 //shp.innerRectWidth
             }
             NumberAnimation {
                 id: anim2
-                target: shp
-                property: "innerRectY"
-                from: shp.innerRectY//lastInnerRectY
-                to: data[currentIndex].innerRectY///90 //shp.innerRectHeight
+
                 duration: highlighterAnimation.animDuration
                 easing.type: Easing.InOutQuad
+                from: shp.innerRectY//lastInnerRectY
+                property: "innerRectY"
+                target: shp
+                to: data[currentIndex].innerRectY///90 //shp.innerRectHeight
             }
             NumberAnimation {
                 id: anim3
-                target: shp
-                property: "innerRectWidth"
-                from: shp.innerRectWidth //lastInnerRectWidth
-                to: data[currentIndex].innerRectWidth //720 //shp.innerRectWidth
+
                 duration: highlighterAnimation.animDuration
                 easing.type: Easing.InOutQuad
+                from: shp.innerRectWidth //lastInnerRectWidth
+                property: "innerRectWidth"
+                target: shp
+                to: data[currentIndex].innerRectWidth //720 //shp.innerRectWidth
             }
             NumberAnimation {
                 id: anim4
-                target: shp
-                property: "innerRectHeight"
-                from: shp.innerRectHeight //lastInnerRectHeight
-                to: data[currentIndex].innerRectHeight///90 //shp.innerRectHeight
+
                 duration: highlighterAnimation.animDuration
                 easing.type: Easing.InOutQuad
+                from: shp.innerRectHeight //lastInnerRectHeight
+                property: "innerRectHeight"
+                target: shp
+                to: data[currentIndex].innerRectHeight///90 //shp.innerRectHeight
             }
         }
     }
-
     ColumnLayout {
         anchors.fill: parent
+
         Rectangle {
             Layout.alignment: Qt.AlignLeft
             color: "#90000000"
+            height: 160//headContents.width * 1.1 //+  100//stepperPopup.height * 0.37//headContents.height * 1.1 //90
+
             radius: 17
             width: headContents.width //* 1.1//stepperPopup.width * 0.65 // headContents.width * 1.1 // 340
-            height: 160//headContents.width * 1.1 //+  100//stepperPopup.height * 0.37//headContents.height * 1.1 //90
 
             ColumnLayout {
                 id: headContents
-                anchors.top: parent.top
+
                 anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                spacing: 7
                 //                anchors.fill: parent
                 width: stepperPopup.width * 0.65
-                spacing: 7
 
                 RowLayout {
                     Layout.alignment: {
@@ -209,21 +222,25 @@ Popup {
                         Qt.AlignHCenter;
                     }
                     Layout.topMargin: headContents.height * 0.06
-
                     spacing: 15
+
                     Repeater {
                         id: dotsRepeater
+
                         model: dataListLength
+
                         delegate: Item {
-                            width: 17
                             height: 17
+                            width: 17
+
                             Rectangle {
                                 id: dot
+
                                 anchors.centerIn: parent
-                                width: index === currentIndex ? 20 : 14
+                                color: index === currentIndex ? "#D3D3D3" : "gray"
                                 height: width
                                 radius: width / 2
-                                color: index === currentIndex ? "#D3D3D3" : "gray"
+                                width: index === currentIndex ? 20 : 14
                             }
                         }
                     }
@@ -233,19 +250,20 @@ Popup {
                 }
                 Label {
                     id: txt1
-                    //                    Layout.fillHeight: false
-                    //                    Layout.alignment: Qt.AlignVCenter
-                    //                    text: data[currentIndex].text
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
+
                     Layout.alignment: {
                         Qt.AlignVCenter;
                         Qt.AlignHCenter;
                     }
                     color: "white"
+                    font.pixelSize: 23
+                    //                    Layout.fillHeight: false
+                    //                    Layout.alignment: Qt.AlignVCenter
+                    //                    text: data[currentIndex].text
+                    horizontalAlignment: Text.AlignHCenter
                     style: Text.Outline
                     styleColor: "black"
-                    font.pixelSize: 23
+                    verticalAlignment: Text.AlignVCenter
                 }
                 Item {
                     Layout.fillHeight: true
@@ -282,6 +300,7 @@ Popup {
             }
             RowLayout {
                 id: stepperButtons
+
                 anchors.bottom: parent.bottom
                 anchors.horizontalCenter: parent.horizontalCenter
                 //                Layout.alignment: {
@@ -293,9 +312,9 @@ Popup {
 
                 MomosButton {
                     id: prevButton
-                    text: "Previous"
+
                     enabled: currentIndex > 0
-                    onClicked: currentIndex -= 1
+                    text: "Previous"
 
                     Keys.onPressed: function (event) {
                         if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
@@ -310,24 +329,20 @@ Popup {
                             event.accepted = true;
                         }
                     }
+                    onClicked: currentIndex -= 1
                     onEnabledChanged: {
                         if (!enabled) {
                             nextButton.forceActiveFocus();
                         }
                     }
                 }
-
                 MomosButton {
                     id: closeButton
-                    text: "Close"
+
                     property bool okPressed: false
-                    Keys.onReleased: function (event) {
-                        if (event.key === TeleCommande.ok && okPressed) {
-                            okPressed = false;
-                            event.accepted = true;
-                            stepperPopup.close();
-                        }
-                    }
+
+                    text: "Close"
+
                     Keys.onPressed: function (event) {
                         if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
                             //                        print("back from closeButton")
@@ -343,14 +358,21 @@ Popup {
                             event.accepted = true;
                         }
                     }
+                    Keys.onReleased: function (event) {
+                        if (event.key === TeleCommande.ok && okPressed) {
+                            okPressed = false;
+                            event.accepted = true;
+                            stepperPopup.close();
+                        }
+                    }
                 }
-
                 MomosButton {
                     id: nextButton
-                    text: "Next"
+
                     enabled: currentIndex < pages.length - 2
-                    onClicked: currentIndex += 1
                     focus: true
+                    text: "Next"
+
                     Keys.onPressed: function (event) {
                         if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
                             //                        print("back from nextButton")
@@ -365,6 +387,7 @@ Popup {
                             event.accepted = true;
                         }
                     }
+                    onClicked: currentIndex += 1
                     onEnabledChanged: {
                         if (!enabled) {
                             closeButton.forceActiveFocus();
@@ -373,34 +396,37 @@ Popup {
                 }
             }
         }
-
         Item {
-            Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.fillWidth: true
+
             NumberAnimation {
                 id: scaleInAnim
-                target: pageLoader
-                property: "scale"
-                from: 0.7
-                to: 1
+
                 duration: 250
                 easing.type: Easing.InOutQuad
+                from: 0.7
+                property: "scale"
+                target: pageLoader
+                to: 1
             }
             NumberAnimation {
                 id: fadeInAnim
-                target: pageLoader
-                property: "opacity"
-                from: 0
-                to: 1
+
                 duration: 250
                 easing.type: Easing.InOutQuad
+                from: 0
+                property: "opacity"
+                target: pageLoader
+                to: 1
             }
-
             Loader {
                 id: pageLoader
-                anchors.fill: parent
+
                 active: false
+                anchors.fill: parent
                 sourceComponent: pages[currentIndex]
+
                 onLoaded: {
                     scaleInAnim.start();
                     fadeInAnim.start();

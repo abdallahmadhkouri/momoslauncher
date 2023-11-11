@@ -7,6 +7,7 @@ import QtCore
 
 Item {
     id: surface
+
     property int backgroundType
     property color gradColor1
     property color gradColor2
@@ -20,6 +21,7 @@ Item {
 
     Loader {
         id: backgroundLoader
+
         anchors.fill: parent
         sourceComponent: surface.backgroundType === 0 ? colorComponent : surface.backgroundType === 1 ? imageComponent : surface.backgroundType === 2 ? shaderComponent : colorComponent
     }
@@ -27,16 +29,18 @@ Item {
     // Color component
     Component {
         id: colorComponent
+
         Rectangle {
             anchors.fill: parent
+
             gradient: Gradient {
                 GradientStop {
-                    position: 0.0
                     color: surface.gradColor1
+                    position: 0.0
                 }
                 GradientStop {
-                    position: 1.0
                     color: surface.gradColor2
+                    position: 1.0
                 }
             }
         }
@@ -45,37 +49,41 @@ Item {
     // Image component
     Component {
         id: imageComponent
+
         Image {
             id: img
+
             anchors.fill: parent
-            source: surface.imageUrl
             fillMode: Image.PreserveAspectCrop
+            source: surface.imageUrl
         }
     }
 
     // Shader component
     Component {
         id: shaderComponent
+
         Item {
             anchors.fill: parent
 
             ShaderEffect {
-                anchors.fill: parent
                 property color color1: dynamicBackground.color1
                 property color color2: dynamicBackground.color2
+
+                anchors.fill: parent
                 fragmentShader: dynamicBackground.shaderEffectSource
             }
         }
     }
-
     NumberAnimation {
         id: imgfadeInAnim
-        target: backgroundLoader
-        property: "opacity"
-        from: 0
-        to: 1
+
         duration: 600
         easing.type: Easing.InOutQuad
+        from: 0
+        property: "opacity"
+        target: backgroundLoader
+        to: 1
     }
 
     //        //        MultiEffect {

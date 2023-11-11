@@ -7,53 +7,24 @@ import services
 import widgets.launcher
 
 RowLayout {
-    property alias setDefault: _setDefault
-    property alias bgSettings: _bgSettings
-    property alias widgets: _widgets
     property alias appSettings: _appSettings
+    property alias bgSettings: _bgSettings
     property int labelsSize: 16
+    property alias setDefault: _setDefault
+    property alias widgets: _widgets
 
     spacing: 20
 
     FocusZone {
         id: _setDefault
-        Layout.preferredWidth: settingsIcon.width * 1.1 + 3
-        Layout.preferredHeight: settingsIcon.height * 1.1
-        opacity: widgetManager.layoutPopup.opened ? .2 : 1
-        visible: !dataModel.homeBinding
-        Text {
-            font.family: Mdi.mdiFont.name
-            textFormat: Text.RichText
-            text: Mdi.homeAlertOutline
-            anchors.centerIn: parent
-            font.pixelSize: 30
-            color: _setDefault.focus ? "black" : "orange"
-            style: _setDefault.focus ? Text.Normal : Text.Outline
-            styleColor: "black"
-        }
-        Text {
-            id: _setDefaultLabel
-            text: "Set as default"
-            color: "white"
-            style: Text.Outline
-            styleColor: "black"
-            font.pixelSize: labelsSize
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.bottom
-            anchors.topMargin: 5
-            opacity: 0
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 200
-                    easing.type: Easing.InOutQuad
-                }
-            }
-            Component.onCompleted: opacity = _setDefault.focus ? 1 : 0
-        }
-        onFocusChanged: _setDefaultLabel.opacity = focus ? 1 : 0
 
         KeyNavigation.down: launcherLdr
         KeyNavigation.right: bgSettings
+        Layout.preferredHeight: settingsIcon.height * 1.1
+        Layout.preferredWidth: settingsIcon.width * 1.1 + 3
+        opacity: widgetManager.layoutPopup.opened ? .2 : 1
+        visible: !dataModel.homeBinding
+
         Keys.onPressed: function (event) {
             window.resetInactivity();
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
@@ -68,46 +39,51 @@ RowLayout {
                 }
             }
         }
-    }
-    FocusZone {
-        id: _bgSettings
-        Layout.preferredWidth: settingsIcon.width * 1.1 + 3
-        Layout.preferredHeight: settingsIcon.height * 1.1
-        opacity: widgetManager.layoutPopup.opened ? .2 : 1
+        onFocusChanged: _setDefaultLabel.opacity = focus ? 1 : 0
+
         Text {
-            font.family: Mdi.mdiFont.name
-            textFormat: Text.RichText
-            text: Mdi.image
             anchors.centerIn: parent
+            color: _setDefault.focus ? "black" : "orange"
+            font.family: Mdi.mdiFont.name
             font.pixelSize: 30
-            color: _bgSettings.focus ? "black" : "lightgrey"
-            style: _bgSettings.focus ? Text.Normal : Text.Outline
+            style: _setDefault.focus ? Text.Normal : Text.Outline
             styleColor: "black"
+            text: Mdi.homeAlertOutline
+            textFormat: Text.RichText
         }
         Text {
-            id: bgSettingsLabel
-            text: "Background"
-            color: "white"
-            style: Text.Outline
-            styleColor: "black"
-            font.pixelSize: labelsSize
+            id: _setDefaultLabel
+
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.bottom
             anchors.topMargin: 5
+            color: "white"
+            font.pixelSize: labelsSize
             opacity: 0
+            style: Text.Outline
+            styleColor: "black"
+            text: "Set as default"
+
             Behavior on opacity {
                 NumberAnimation {
                     duration: 200
                     easing.type: Easing.InOutQuad
                 }
             }
-            Component.onCompleted: opacity = _bgSettings.focus ? 1 : 0
-        }
-        onFocusChanged: bgSettingsLabel.opacity = focus ? 1 : 0
 
-        KeyNavigation.left: _setDefault ?? setDefaultLabel
+            Component.onCompleted: opacity = _setDefault.focus ? 1 : 0
+        }
+    }
+    FocusZone {
+        id: _bgSettings
+
         KeyNavigation.down: launcherLdr
+        KeyNavigation.left: _setDefault ?? setDefaultLabel
         KeyNavigation.right: widgets
+        Layout.preferredHeight: settingsIcon.height * 1.1
+        Layout.preferredWidth: settingsIcon.width * 1.1 + 3
+        opacity: widgetManager.layoutPopup.opened ? .2 : 1
+
         Keys.onPressed: function (event) {
             window.resetInactivity();
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
@@ -117,33 +93,30 @@ RowLayout {
                 event.accepted = true;
             }
         }
-    }
-    FocusZone {
-        id: _widgets
-        Layout.preferredWidth: settingsIcon.width * 1.1 + 3
-        Layout.preferredHeight: settingsIcon.height * 1.1
-        opacity: widgetManager.layoutPopup.opened ? .2 : 1
+        onFocusChanged: bgSettingsLabel.opacity = focus ? 1 : 0
+
         Text {
-            font.family: Mdi.mdiFont.name
-            textFormat: Text.RichText
-            text: Mdi.widgetsOutline
             anchors.centerIn: parent
+            color: _bgSettings.focus ? "black" : "lightgrey"
+            font.family: Mdi.mdiFont.name
             font.pixelSize: 30
-            color: _widgets.focus ? "black" : "lightgrey"
-            style: _widgets.focus ? Text.Normal : Text.Outline
+            style: _bgSettings.focus ? Text.Normal : Text.Outline
             styleColor: "black"
+            text: Mdi.image
+            textFormat: Text.RichText
         }
         Text {
-            id: widgetsLabel
-            text: "Widgets"
-            color: "white"
-            style: Text.Outline
-            styleColor: "black"
-            font.pixelSize: labelsSize
-            opacity: 0
+            id: bgSettingsLabel
+
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.bottom
             anchors.topMargin: 5
+            color: "white"
+            font.pixelSize: labelsSize
+            opacity: 0
+            style: Text.Outline
+            styleColor: "black"
+            text: "Background"
 
             Behavior on opacity {
                 NumberAnimation {
@@ -151,12 +124,20 @@ RowLayout {
                     easing.type: Easing.InOutQuad
                 }
             }
-            Component.onCompleted: opacity = _widgets.focus ? 1 : 0
+
+            Component.onCompleted: opacity = _bgSettings.focus ? 1 : 0
         }
-        onFocusChanged: widgetsLabel.opacity = focus ? 1 : 0
-        KeyNavigation.left: bgSettings
+    }
+    FocusZone {
+        id: _widgets
+
         KeyNavigation.down: launcherLdr
+        KeyNavigation.left: bgSettings
         KeyNavigation.right: appSettings
+        Layout.preferredHeight: settingsIcon.height * 1.1
+        Layout.preferredWidth: settingsIcon.width * 1.1 + 3
+        opacity: widgetManager.layoutPopup.opened ? .2 : 1
+
         Keys.onPressed: function (event) {
             window.resetInactivity();
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
@@ -165,34 +146,30 @@ RowLayout {
                 event.accepted = true;
             }
         }
-    }
-    FocusZone {
-        id: _appSettings
-        Layout.preferredWidth: settingsIcon.width * 1.1 + 3
-        Layout.preferredHeight: settingsIcon.height * 1.1 //+ 3
-        opacity: widgetManager.layoutPopup.opened ? .2 : 1
+        onFocusChanged: widgetsLabel.opacity = focus ? 1 : 0
+
         Text {
-            id: settingsIcon
-            font.family: Mdi.mdiFont.name
-            textFormat: Text.RichText
-            text: Mdi.tune
             anchors.centerIn: parent
+            color: _widgets.focus ? "black" : "lightgrey"
+            font.family: Mdi.mdiFont.name
             font.pixelSize: 30
-            color: _appSettings.focus ? "black" : "lightgrey"
-            style: _appSettings.focus ? Text.Normal : Text.Outline
+            style: _widgets.focus ? Text.Normal : Text.Outline
             styleColor: "black"
+            text: Mdi.widgetsOutline
+            textFormat: Text.RichText
         }
         Text {
-            id: systemSettingsLabel
-            text: "Settings"
-            color: "white"
-            style: Text.Outline
-            styleColor: "black"
-            font.pixelSize: labelsSize
-            opacity: 0
+            id: widgetsLabel
+
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.bottom
             anchors.topMargin: 5
+            color: "white"
+            font.pixelSize: labelsSize
+            opacity: 0
+            style: Text.Outline
+            styleColor: "black"
+            text: "Widgets"
 
             Behavior on opacity {
                 NumberAnimation {
@@ -200,14 +177,19 @@ RowLayout {
                     easing.type: Easing.InOutQuad
                 }
             }
-            Component.onCompleted: opacity = _appSettings.focus ? 1 : 0
-        }
-        onFocusChanged: {
-            systemSettingsLabel.opacity = focus ? 1 : 0;
-        }
 
-        KeyNavigation.left: widgets
+            Component.onCompleted: opacity = _widgets.focus ? 1 : 0
+        }
+    }
+    FocusZone {
+        id: _appSettings
+
         KeyNavigation.down: launcherLdr
+        KeyNavigation.left: widgets
+        Layout.preferredHeight: settingsIcon.height * 1.1 //+ 3
+        Layout.preferredWidth: settingsIcon.width * 1.1 + 3
+        opacity: widgetManager.layoutPopup.opened ? .2 : 1
+
         Keys.onPressed: function (event) {
             window.resetInactivity();
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
@@ -215,6 +197,44 @@ RowLayout {
             } else if (event.key === TeleCommande.back) {
                 event.accepted = true;
             }
+        }
+        onFocusChanged: {
+            systemSettingsLabel.opacity = focus ? 1 : 0;
+        }
+
+        Text {
+            id: settingsIcon
+
+            anchors.centerIn: parent
+            color: _appSettings.focus ? "black" : "lightgrey"
+            font.family: Mdi.mdiFont.name
+            font.pixelSize: 30
+            style: _appSettings.focus ? Text.Normal : Text.Outline
+            styleColor: "black"
+            text: Mdi.tune
+            textFormat: Text.RichText
+        }
+        Text {
+            id: systemSettingsLabel
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.bottom
+            anchors.topMargin: 5
+            color: "white"
+            font.pixelSize: labelsSize
+            opacity: 0
+            style: Text.Outline
+            styleColor: "black"
+            text: "Settings"
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 200
+                    easing.type: Easing.InOutQuad
+                }
+            }
+
+            Component.onCompleted: opacity = _appSettings.focus ? 1 : 0
         }
     }
 }

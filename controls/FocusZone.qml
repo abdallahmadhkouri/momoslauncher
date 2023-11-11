@@ -2,8 +2,8 @@ import QtQuick
 
 Rectangle {
     color: focus ? "white" : "transparent"
-    radius: 4
     opacity: focus ? 1 : 0
+    radius: 4
 
     Behavior on opacity {
         NumberAnimation {

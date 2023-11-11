@@ -9,44 +9,22 @@ import widgets.launcher
 
 Item {
     id: widgetManager
-    property alias appEditorChoosePopup: _appEditorChoosePopup
-    property alias layoutPopup: layoutPopup
-    property var layoutEditor: layoutEditor
-    property string layoutPos1: "weather"
-    property string layoutPos2: "digitalClock"
-    property string layoutPos3: "nothing"
-    property string layoutPos4: "nothing"
-    property string layoutPos5: "nothing"
-    property string layoutPos6: "nothing"
 
+    property alias appEditorChoosePopup: _appEditorChoosePopup
     property var homePlugin: {
         "weather": weather,
         "digitalClock": digitalClock,
         "prayerTimes": prayerTimes,
         "nothing": null
     }
-
-    Component.onCompleted: {
-        loadLayout();
-        pluginModel.append({
-                "main": "weather",
-                "name": "Weather"
-            });
-        pluginModel.append({
-                "main": "digitalClock",
-                "name": "Digital clock"
-            });
-        pluginModel.append({
-                "main": "prayerTimes",
-                "name": "Prayer"
-            });
-        pluginModel.append({
-                "main": "nothing",
-                "name": "Empty"
-            });
-
-        //            widgetManager.layoutPos1 = pluginModel.get(0).main
-    }
+    property var layoutEditor: layoutEditor
+    property alias layoutPopup: layoutPopup
+    property string layoutPos1: "weather"
+    property string layoutPos2: "digitalClock"
+    property string layoutPos3: "nothing"
+    property string layoutPos4: "nothing"
+    property string layoutPos5: "nothing"
+    property string layoutPos6: "nothing"
 
     function loadLayout() {
         layoutAppModel.clear();
@@ -76,166 +54,234 @@ Item {
             });
     }
 
+    Component.onCompleted: {
+        loadLayout();
+        pluginModel.append({
+                "main": "weather",
+                "name": "Weather"
+            });
+        pluginModel.append({
+                "main": "digitalClock",
+                "name": "Digital clock"
+            });
+        pluginModel.append({
+                "main": "prayerTimes",
+                "name": "Prayer"
+            });
+        pluginModel.append({
+                "main": "nothing",
+                "name": "Empty"
+            });
+
+        //            widgetManager.layoutPos1 = pluginModel.get(0).main
+    }
+
     ListModel {
         id: layoutAppModel
+
     }
     ListModel {
         id: pluginModel
-    }
 
+    }
     Component {
         id: digitalClock
+
         DigitalClock {
         }
     }
     Component {
         id: weather
+
         SimpleWeather {
             city: dataModel.city
         }
     }
     Component {
         id: prayerTimes
+
         PrayerTimes {
             id: prayTimeWidget
+
             city: dataModel.city
             latitude: dataModel.cityLat
             longitude: dataModel.cityLng
         }
     }
-
     GridView {
         id: appLayout
+
+        KeyNavigation.down: launcherLdr
         anchors.fill: parent
-        model: layoutAppModel
+        anchors.horizontalCenter: parent.horizontalCenter
         cellHeight: height / 2
         cellWidth: width / 3
-        anchors.horizontalCenter: parent.horizontalCenter
-        KeyNavigation.down: launcherLdr
-        highlight: Item {
-            width: appLayout.cellWidth
-            height: appLayout.cellHeight
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 2
-                radius: 10
-                color: "#4d383636"
-                visible: appLayout.focus
-            }
-        }
+        model: layoutAppModel
+
         delegate: Item {
-            width: appLayout.cellWidth
             height: appLayout.cellHeight
+            width: appLayout.cellWidth
+
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 3
-                radius: 10
                 color: 'transparent'
+                radius: 10
+
                 Loader {
                     anchors.fill: parent
                     sourceComponent: !isNull ? homePlugin[model.main] : null
                 }
             }
         }
+        highlight: Item {
+            height: appLayout.cellHeight
+            width: appLayout.cellWidth
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 2
+                color: "#4d383636"
+                radius: 10
+                visible: appLayout.focus
+            }
+        }
     }
     Popup {
         id: layoutPopup
-        width: parent.width
+
         height: parent.height
+        padding: 0
+        width: parent.width
+
         background: Item {
         }
-        padding: 0
+
         Control {
             id: layoutEditor
+
+            function show() {
+                layoutPopup.open();
+                appLayoutEdit.forceActiveFocus();
+            }
+
             anchors.fill: parent
+
             background: Rectangle {
                 color: 'black'
                 opacity: 0
             }
+
             GridView {
                 id: appLayoutEdit
-                y: 50
-                width: parent.width
-                height: parent.height
-                model: layoutAppModel
+
+                anchors.horizontalCenter: parent.horizontalCenter
                 cellHeight: height / 2
                 cellWidth: width / 3
-                anchors.horizontalCenter: parent.horizontalCenter
+                height: parent.height
+                model: layoutAppModel
+                width: parent.width
+                y: 50
+
+                delegate: Item {
+                    height: appLayout.cellHeight
+                    width: appLayout.cellWidth
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        color: "#33a6a6a6"
+                        radius: 10
+
+                        Text {
+                            anchors.centerIn: parent
+                            color: 'white'
+                            text: 'Empty'
+                            visible: isNull ?? false
+                        }
+                    }
+                }
+                highlight: Item {
+                    height: appLayout.cellHeight
+                    width: appLayout.cellWidth
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        border.color: 'white'
+                        border.width: 1
+                        color: "#4d383636"
+                        radius: 10
+                    }
+                }
+
                 Keys.onPressed: function (event) {
                     if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                         _appEditorChoosePopup.open();
                         _appEditorChoosePopup.forceActiveFocus();
                     }
                 }
-
-                highlight: Item {
-                    width: appLayout.cellWidth
-                    height: appLayout.cellHeight
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 2
-                        radius: 10
-                        color: "#4d383636"
-                        border.width: 1
-                        border.color: 'white'
-                    }
-                }
-                delegate: Item {
-                    width: appLayout.cellWidth
-                    height: appLayout.cellHeight
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 3
-                        radius: 10
-                        color: "#33a6a6a6"
-                        Text {
-                            visible: isNull ?? false
-                            text: 'Empty'
-                            color: 'white'
-                            anchors.centerIn: parent
-                        }
-                    }
-                }
-            }
-            function show() {
-                layoutPopup.open();
-                appLayoutEdit.forceActiveFocus();
             }
         }
     }
     Popup {
         id: _appEditorChoosePopup
-        anchors.centerIn: parent
 
+        anchors.centerIn: parent
         height: parent.height - 40
-        width: parent.width - 80
         //        radius: 15
         modal: true
+        width: parent.width - 80
+
         Overlay.modal: Rectangle {
             color: "#aa000000"
         }
 
         onClosed: appLayoutEdit.forceActiveFocus()
         onOpened: choosePlugin.forceActiveFocus()
+
         GridView {
             id: choosePlugin
+
             anchors.fill: parent
-            model: pluginModel
             cellHeight: height / 3
             cellWidth: width / 4
             highlightMoveDuration: 200
-            highlight: Item {
-                width: choosePlugin.cellWidth
+            model: pluginModel
+
+            delegate: Item {
                 height: choosePlugin.cellHeight
+                width: choosePlugin.cellWidth
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    border.color: '#ccc'
+                    color: "#33a6a6a6"
+                    radius: 10
+
+                    Text {
+                        anchors.centerIn: parent
+                        color: Material.primaryTextColor
+                        font.pixelSize: 14
+                        text: name
+                    }
+                }
+            }
+            highlight: Item {
+                height: choosePlugin.cellHeight
+                width: choosePlugin.cellWidth
+
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 2
-                    radius: 10
-                    color: Material.primaryColor //"#4d383636"
-                    border.width: 1
                     border.color: 'white'
+                    border.width: 1
+                    color: Material.primaryColor //"#4d383636"
+                    radius: 10
                 }
             }
+
             Keys.onPressed: function (event) {
                 if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                     let pos = appLayoutEdit.currentIndex;
@@ -263,24 +309,6 @@ Item {
                     }
                     loadLayout();
                     _appEditorChoosePopup.close();
-                }
-            }
-
-            delegate: Item {
-                width: choosePlugin.cellWidth
-                height: choosePlugin.cellHeight
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    color: "#33a6a6a6"
-                    border.color: '#ccc'
-                    radius: 10
-                    Text {
-                        text: name
-                        font.pixelSize: 14
-                        color: Material.primaryTextColor
-                        anchors.centerIn: parent
-                    }
                 }
             }
         }
