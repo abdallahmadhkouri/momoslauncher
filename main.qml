@@ -41,7 +41,8 @@ Window {
 
     Connections {
         function onStateChanged() {
-            settingsMenu.close();
+            settingsMenu.close(); //when Home button is pressed drawers should be closed
+            launcherLdr.item.addingListDrawer.close();//when Home button is pressed drawers should be closed
             if (Qt.application.state === Qt.ApplicationActive) {
                 resetInactivity();
                 //                console.log("-----Qt.ApplicationActive-----", Qt.application.state)
@@ -126,7 +127,7 @@ Window {
                         accessibilityPopup.close();
                         __platform.launchAccessibilitySettings();
                     }
-                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                      {
+                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                    {
                         event.accepted = true;
                         accessibilityPopup.close();
                         head.setDefault.forceActiveFocus();
@@ -481,12 +482,12 @@ Window {
     Timer {
         id: inactivityTimer
 
-        interval: 5000//3 * 60 * 1000 //  minutes
+        interval: 60000//3 * 60 * 1000 //  minutes
 
         onTriggered: {
             if ((launcherLdr.activeFocus || head.setDefault.activeFocus || head.bgSettings.activeFocus || head.widgets.activeFocus || head.appSettings.activeFocus) && !launcherLdr.item.addingListOpened) {
-                launcherLdr.opacity = 0.1;
-                head.opacity = 0.1;
+                launcherLdr.opacity = 0.2;
+                head.opacity = 0.2;
             }
         }
     }
