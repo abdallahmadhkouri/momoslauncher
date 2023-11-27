@@ -5,13 +5,10 @@ import Qt.labs.qmlmodels
 import QtCore
 import QtMultimedia
 import services
-import launcher
+import momoslaunchermain
 import widgets.digitalClock
 import widgets.simpleWeather
 import qmlPrayerTimes
-import widgets.launcher
-
-//import Qt.labs.settings
 
 Window {
     id: window
@@ -127,7 +124,7 @@ Window {
                         accessibilityPopup.close();
                         __platform.launchAccessibilitySettings();
                     }
-                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                    {
+                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                       {
                         event.accepted = true;
                         accessibilityPopup.close();
                         head.setDefault.forceActiveFocus();

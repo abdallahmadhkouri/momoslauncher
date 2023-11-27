@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import QtQuick.Effects
 import QtMultimedia
-import launcher
+import momoslaunchermain
 
 Popup {
     id: stepperPopup

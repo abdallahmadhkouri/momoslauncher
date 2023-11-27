@@ -13,7 +13,7 @@ Rectangle {
     states: [
         State {
             name: "focused"
-            when: hasFocus
+            when: appHighlight.hasFocus
 
             PropertyChanges {
                 opacity: 1.0
@@ -23,7 +23,7 @@ Rectangle {
         },
         State {
             name: "unfocused"
-            when: !hasFocus
+            when: !appHighlight.hasFocus
 
             PropertyChanges {
                 opacity: 0.5

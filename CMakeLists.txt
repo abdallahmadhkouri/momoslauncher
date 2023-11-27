@@ -114,7 +114,7 @@ set_source_files_properties(mdi/Mdi.qml PROPERTIES
 )
 
 qt_add_qml_module(${targetName}
-    URI launcher
+    URI momoslaunchermain
     VERSION 1.0
     # ENABLE_TYPE_COMPILER
     QML_FILES
@@ -126,6 +126,10 @@ qt_add_qml_module(${targetName}
     pages/SettingsMenu.qml
     pages/HeaderController.qml
     pages/UITour.qml
+    launcher/Launcher.qml
+    launcher/LauncherAppMenu.qml
+    launcher/LauncherDataModel.qml
+    launcher/AddingListDrawer.qml
     controls/FocusZone.qml
     controls/TeleCommande.qml
     controls/MomosButton.qml
@@ -134,11 +138,14 @@ qt_add_qml_module(${targetName}
     mdi/materialdesignicons-webfont.ttf
 )
 
+#set_target_properties(${targetName} PROPERTIES
+#    QT_QMLCACHEGEN_ARGUMENTS "--verbose"
+#)
+
 add_subdirectory(services)
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/digitalClock)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/simpleWeather)
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/launcher)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/qmlPrayerTimes)
 
 set_target_properties(${targetName} PROPERTIES
@@ -150,7 +157,6 @@ set_target_properties(${targetName} PROPERTIES
 )
 
 target_link_libraries(${targetName} PRIVATE
-    launcherModuleplugin
     digitalClockModuleplugin
     simpleWeatherModuleplugin
     momosServiceModuleplugin

@@ -2,9 +2,8 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtCore
-import launcher
+import momoslaunchermain
 import services
-import widgets.launcher
 
 RowLayout {
     property alias appSettings: _appSettings

@@ -1,11 +1,10 @@
 import QtQuick
 import QtQuick.Controls.Material
-import launcher
+import momoslaunchermain
 import services
 import widgets.digitalClock
 import widgets.simpleWeather
 import qmlPrayerTimes
-import widgets.launcher
 
 Item {
     id: widgetManager

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
-import launcher
+import momoslaunchermain
 
 //TODO: optimization (variables, simplification)
 //TODO: when country changes defaultCity(last saved one or capital, bydefault takes capital unless a validated city is saved) goes the city
