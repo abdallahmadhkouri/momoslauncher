@@ -86,10 +86,11 @@ Menu {
         height: 35
 
         onTriggered: {
-            launcherRoot.list.focus = true;
+            list.focus = true;
             delayFocus.start();
             dropDownMenu.selected = false;
-            launcherDataModel.appsModel.splice(list.currentIndex, 1);
+            //            launcherDataModel.appsModel.splice(list.currentIndex, 1);
+            launcherDataModel.appsModel.remove(list.currentIndex, 1);
             launcherDataModel.save();
             list.model = launcherDataModel.appsModel;
         }

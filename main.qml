@@ -38,8 +38,13 @@ Window {
 
     Connections {
         function onStateChanged() {
-            settingsMenu.close(); //when Home button is pressed drawers should be closed
+            //when Home button is pressed drawers should be closed
+            settingsMenu.close();
+            //            if (launcherLdr.active)
             launcherLdr.item.addingListDrawer.close();//when Home button is pressed drawers should be closed
+            backgroundmanager.close();
+            widgetManager.appEditorChoosePopup.close();
+            widgetManager.layoutPopup.close();
             if (Qt.application.state === Qt.ApplicationActive) {
                 resetInactivity();
                 //                console.log("-----Qt.ApplicationActive-----", Qt.application.state)
@@ -124,7 +129,7 @@ Window {
                         accessibilityPopup.close();
                         __platform.launchAccessibilitySettings();
                     }
-                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                       {
+                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                                               {
                         event.accepted = true;
                         accessibilityPopup.close();
                         head.setDefault.forceActiveFocus();
@@ -465,10 +470,12 @@ Window {
             width: 600
 
             sourceComponent: Launcher {
+                drawerHeight: window.height
             }
 
             Keys.onUpPressed: {
-                launcherLdr.item.addingListOpened ? print("addingList opened") : head.appSettings.forceActiveFocus(); //head.forceActiveFocus() //head.appSettings.forceActiveFocus()
+                //                launcherLdr.item.addingListOpened ? print("addingList opened") : head.appSettings.forceActiveFocus(); //head.forceActiveFocus() //head.appSettings.forceActiveFocus()
+                head.appSettings.forceActiveFocus();
                 window.resetInactivity();
             }
         }
@@ -482,7 +489,7 @@ Window {
         interval: 60000//3 * 60 * 1000 //  minutes
 
         onTriggered: {
-            if ((launcherLdr.activeFocus || head.setDefault.activeFocus || head.bgSettings.activeFocus || head.widgets.activeFocus || head.appSettings.activeFocus) && !launcherLdr.item.addingListOpened) {
+            if ((launcherLdr.activeFocus || head.setDefault.activeFocus || head.bgSettings.activeFocus || head.widgets.activeFocus || head.appSettings.activeFocus)) {
                 launcherLdr.opacity = 0.2;
                 head.opacity = 0.2;
             }

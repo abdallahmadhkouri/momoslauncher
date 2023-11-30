@@ -2,15 +2,16 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Effects
 
-//import Qt.labs.settings
-//TODO: uninstalled packages
-//import launcher
-
 Item {
     id: launcherRoot
 
     property alias addingListDrawer: addingListDrawer
-    property alias addingListOpened: addingList.visible
+    property int drawerHeight
+
+    Component.onCompleted: {
+        list.model = launcherDataModel.appsModel;
+        list.currentIndex = 0;
+    }
 
     LauncherDataModel {
         id: launcherDataModel
@@ -19,7 +20,7 @@ Item {
     AddingListDrawer {
         id: addingListDrawer
 
-        height: window.height
+        height: launcherRoot.drawerHeight
     }
     ListView {
         id: list
@@ -32,8 +33,8 @@ Item {
         focus: true
         height: parent.height * 0.2
         highlightMoveDuration: 50
-        model: launcherDataModel.appsModel
-        opacity: addingList.activeFocus ? 0.3 : 1
+        //        model: launcherDataModel.appsModel
+        //        opacity: addingList.activeFocus ? 0.3 : 1
         orientation: ListView.Horizontal
         spacing: 15
         width: parent.width
@@ -91,7 +92,6 @@ Item {
                 color: "dimgray"
                 height: list.height * 0.65
                 radius: 7
-                visible: addingList.activeFocus && modelData.packageName === "plus" ? false : true
                 width: height * 1.7
 
                 ParallelAnimation {
@@ -172,16 +172,16 @@ Item {
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: -3
                     color: "ghostwhite"
-                    font.pixelSize: modelData.packageName === "plus" ? 60 : 10
+                    font.pixelSize: packageName === "plus" ? 60 : 10
                     font.weight: Font.Bold
-                    text: modelData.packageName === "plus" ? "+" : ""
+                    text: packageName === "plus" ? "+" : ""
                     wrapMode: Text.Wrap
                 }
                 Image {
                     id: appImg
 
                     anchors.fill: parent
-                    source: modelData.packageName === "plus" ? "" : "image://icon/" + modelData.packageName
+                    source: packageName === "plus" ? "" : "image://icon/" + packageName
 
                     Component.onCompleted: {
                         if ((status === Image.Ready || status === Image.Null) && index === 0 && !list.firstImageLoadedEmitted) {
@@ -225,7 +225,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 style: Text.Outline
                 styleColor: "black"
-                text: modelData.applicationName
+                text: applicationName
                 visible: isCurrent && list.activeFocus ? true : false
                 width: appBanner.width
             }
@@ -237,7 +237,7 @@ Item {
             case Qt.Key_Enter:
             case Qt.Key_Return:
                 if (!deleteButton.focus) {
-                    if (launcherDataModel.appsModel[currentIndex].packageName !== "plus") {
+                    if (launcherDataModel.appsModel.get(currentIndex).packageName !== "plus") {
                         timer.start();
                         returnPressed = true;
                         event.accepted = true;
@@ -261,14 +261,12 @@ Item {
                     switch (event.key) {
                     case 16777221:
                         timer.stop();
-                        if (launcherDataModel.appsModel[currentIndex].packageName === "plus") {
+                        if (launcherDataModel.appsModel.get(currentIndex).packageName === "plus") {
                             let globalX = (list.currentItem.x - list.currentItem.mapFromGlobal(list.currentItem.x, 0).x) - 60;
-                            launcherDataModel.allAppsModel = launcherDataModel.fetchApplicationList();
+                            launcherDataModel.fetchApplicationList();
                             addingListDrawer.open();
-                            //                            addingList.visible = true;
-                            addingList.x = globalX;
                         } else {
-                            __platform.launchApplication(launcherDataModel.appsModel[currentIndex].packageName);
+                            __platform.launchApplication(launcherDataModel.appsModel.get(currentIndex).packageName);
                         }
                         event.accepted = true;
                         break;
@@ -278,14 +276,12 @@ Item {
                     case 16777220:
                         //16777221 || 16777220 || 32:
                         timer.stop();
-                        if (launcherDataModel.appsModel[currentIndex].packageName === "plus") {
+                        if (launcherDataModel.appsModel.get(currentIndex).packageName === "plus") {
                             let globalX = (list.currentItem.x - list.currentItem.mapFromGlobal(list.currentItem.x, 0).x) - 60;
                             launcherDataModel.allAppsModel = launcherDataModel.fakeAllApps;
                             addingListDrawer.open();
-                            //                            addingList.visible = true;
-                            //                            addingList.x = globalX;
                         } else {
-                            __platform.launchApplication(launcherDataModel.appsModel[currentIndex].packageName);
+                            __platform.launchApplication(launcherDataModel.appsModel.get(currentIndex).packageName);
                         }
                         event.accepted = true;
                         break;
@@ -318,112 +314,6 @@ Item {
             onTriggered: list.forceActiveFocus()
         }
     }
-    ListView {
-        id: addingList
-
-        anchors.verticalCenter: list.verticalCenter
-        currentIndex: 4
-        focus: false
-        height: launcherRoot.height
-        highlightMoveDuration: 50
-        highlightRangeMode: ListView.StrictlyEnforceRange
-        model: launcherDataModel.allAppsModel
-        orientation: ListView.Vertical
-        preferredHighlightBegin: launcherRoot.height / 2 - 40
-        preferredHighlightEnd: launcherRoot.height / 2 + 40
-        spacing: 15
-        visible: false
-        width: list.height * 1.1
-        x: list.currentItem != null ? list.currentItem.x : 0
-        y: list.currentItem != null ? list.currentItem.y : 0
-
-        delegate: Column {
-            id: addingAppDelegate
-
-            property bool isCurrent: ListView.isCurrentItem
-
-            spacing: appBanner2.height * 0.15
-
-            states: State {
-                name: "active"
-                when: addingAppDelegate.activeFocus
-
-                PropertyChanges {
-                    appBanner2.scale: 1.25
-                    appTxt2.font.pixelSize: width / 5.5
-                }
-            }
-            transitions: Transition {
-                NumberAnimation {
-                    duration: 100
-                    properties: "scale"
-                }
-                NumberAnimation {
-                    duration: 100
-                    properties: "font.pixelSize"
-                }
-            }
-
-            Rectangle {
-                id: appBanner2
-
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: "grey"
-                height: width * 0.6
-                width: addingList.width
-
-                Image {
-                    anchors.fill: parent
-                    source: "image://icon/" + modelData.packageName
-                }
-            }
-            Text {
-                id: appTxt2
-
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: "white"
-                font.bold: true
-                font.pixelSize: width / 8
-                horizontalAlignment: Text.AlignHCenter
-                style: Text.Outline
-                styleColor: "black"
-                text: modelData.applicationName
-                visible: isCurrent ? true : false
-                width: appBanner2.width
-            }
-        }
-
-        Keys.onBackPressed: visible = false
-        Keys.onEscapePressed: visible = false
-        Keys.onReleased: function (event) {
-            switch (event.key) {
-            case Qt.Key_Enter:
-            case Qt.Key_Return:
-                launcherDataModel.appsModel.splice(launcherDataModel.appsModel.length - 1, 0, {
-                        "applicationName": launcherDataModel.allAppsModel[currentIndex].applicationName,
-                        "packageName": launcherDataModel.allAppsModel[currentIndex].packageName
-                    });
-                list.model = launcherDataModel.appsModel;
-                launcherDataModel.save();
-                addingList.focus = false;
-                addingList.visible = false;
-                list.focus = true;
-                event.accepted = true;
-                break;
-            case Qt.Key_Menu:
-            case Qt.Key_Back:
-                event.accepted = true;
-                break;
-            }
-        }
-        onVisibleChanged: {
-            addingList.currentIndex = 2;
-            if (visible)
-                forceActiveFocus();
-            else
-                list.forceActiveFocus();
-        }
-    }
     MouseArea {
         id: deleteButton
 
@@ -443,7 +333,7 @@ Item {
         Keys.onLeftPressed: {
             if (list.currentIndex > 0) {
                 let new_pos = list.currentIndex - 1;
-                launcherDataModel.appsModel = launcherDataModel.array_move(launcherDataModel.appsModel, list.currentIndex, new_pos);
+                launcherDataModel.array_move(launcherDataModel.appsModel, list.currentIndex, new_pos);
                 list.model = launcherDataModel.appsModel;
                 list.currentIndex = new_pos;
                 launcherDataModel.save();
@@ -458,9 +348,9 @@ Item {
             firstRelease = false;
         }
         Keys.onRightPressed: {
-            if (list.currentIndex < launcherDataModel.appsModel.length - 2) {
+            if (list.currentIndex < launcherDataModel.appsModel.count - 2) {
                 let new_pos = list.currentIndex + 1;
-                launcherDataModel.appsModel = launcherDataModel.array_move(launcherDataModel.appsModel, list.currentIndex, new_pos);
+                launcherDataModel.array_move(launcherDataModel.appsModel, list.currentIndex, new_pos);
                 list.model = launcherDataModel.appsModel;
                 list.currentIndex = new_pos;
                 launcherDataModel.save();

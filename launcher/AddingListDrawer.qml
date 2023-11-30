@@ -23,7 +23,9 @@ Drawer {
             list.forceActiveFocus();
         }
     }
-    onClosed: addingList.currentIndex = 0
+    onClosed: {
+        list.forceActiveFocus();
+    }
     onOpened: {
         addingList.forceActiveFocus();
     }
@@ -84,25 +86,6 @@ Drawer {
                     height: appBanner2.height * 1.2
                     width: addingListDrawer.width
 
-                    //                    states: State {
-                    //                        name: "active"
-                    //                        when: addingAppDelegate.activeFocus
-
-                    //                        PropertyChanges {
-                    //                            appBanner2.scale: 1.18
-                    //                        }
-                    //                    }
-                    //                    transitions: Transition {
-                    //                        NumberAnimation {
-                    //                            duration: 100
-                    //                            properties: "scale"
-                    //                        }
-                    //                        NumberAnimation {
-                    //                            duration: 100
-                    //                            properties: "font.pixelSize"
-                    //                        }
-                    //                    }
-
                     Rectangle {
                         id: appBanner2
 
@@ -115,7 +98,7 @@ Drawer {
 
                         Image {
                             anchors.fill: parent
-                            source: "image://icon/" + modelData.packageName
+                            source: "image://icon/" + packageName
                         }
                     }
                     Text {
@@ -130,29 +113,29 @@ Drawer {
                         horizontalAlignment: Text.AlignLeft
                         style: Text.Outline
                         styleColor: "black"
-                        text: modelData.applicationName
+                        text: applicationName
                         width: addingList.width * 0.7
                         wrapMode: Text.Wrap
                     }
                 }
                 highlight: HighLighter {
                     hasFocus: addingList.activeFocus
-                    height: addingAppDelegate * 1.1
+                    //                    height: addingAppDelegate * 1.1
                 }
 
                 Keys.onReleased: function (event) {
                     switch (event.key) {
                     case Qt.Key_Enter:
                     case Qt.Key_Return:
-                        launcherDataModel.appsModel.splice(launcherDataModel.appsModel.length - 1, 0, {
-                                "applicationName": launcherDataModel.allAppsModel[currentIndex].applicationName,
-                                "packageName": launcherDataModel.allAppsModel[currentIndex].packageName
+                        launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {
+                                "applicationName": launcherDataModel.allAppsModel.get(currentIndex).applicationName,
+                                "packageName": launcherDataModel.allAppsModel.get(currentIndex).packageName
                             });
                         list.model = launcherDataModel.appsModel;
                         launcherDataModel.save();
-                        list.currentIndex = list.model.length - 2;
                         addingListDrawer.close();
-                        list.focus = true;
+                        list.currentIndex = list.model.count - 2;
+                        list.forceActiveFocus();
                         event.accepted = true;
                         break;
                     case Qt.Key_Menu:
@@ -167,12 +150,6 @@ Drawer {
                         event.accepted = true;
                         break;
                     }
-                }
-                onVisibleChanged: {
-                    if (visible)
-                        forceActiveFocus();
-                    else
-                        list.forceActiveFocus();
                 }
             }
         }
