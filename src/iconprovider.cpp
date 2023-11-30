@@ -1,7 +1,5 @@
 #include "iconprovider.h"
 
-#include <QDebug>
-
 #if defined(Q_OS_ANDROID)
 //#include <QtAndroidExtras>
 //#include <QtAndroid>

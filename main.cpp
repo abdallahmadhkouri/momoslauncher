@@ -2,6 +2,10 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 
+#ifndef QT_NO_DEBUG
+#include <QElapsedTimer>
+#endif
+
 #if defined(Q_OS_ANDROID)
 #include "src/platform.h"
 #include "src/iconprovider.h"
@@ -9,6 +13,11 @@
 
 int main(int argc, char *argv[])
 {
+    #ifndef QT_NO_DEBUG
+    QElapsedTimer timer;
+    timer.start();
+    #endif
+
     QGuiApplication app(argc, argv);
 
     app.setOrganizationName("Momos Company");
@@ -25,6 +34,10 @@ int main(int argc, char *argv[])
         &app, []() { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
     engine.loadFromModule("momoslaunchermain", "Main");
+
+    #ifndef QT_NO_DEBUG
+    qDebug() << "--------- Startup time:" << timer.elapsed() << "milliseconds";
+    #endif
 
     return app.exec();
 }

@@ -1,7 +1,7 @@
 package com.momosLab.keyScan;
 
 import android.accessibilityservice.AccessibilityService;
-import android.util.Log;
+//import android.util.Log;
 import android.content.Intent;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;

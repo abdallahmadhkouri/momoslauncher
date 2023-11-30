@@ -9,7 +9,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.text.format.DateFormat;
-import android.util.Log;
+//import android.util.Log;
 
 import android.content.pm.PackageInfo;
 import android.provider.Settings;
@@ -131,7 +131,7 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         catch(Exception e)
         {
             // load generic application icon if we were unable to load requested
-            Log.w("Launcher", "exception getApplicationIcon for " + packageName, e);
+//            Log.w("Launcher", "exception getApplicationIcon for " + packageName, e);
             icon = getDefaultApplicationIcon();
             // crashlytics.recordException(e);
         }
