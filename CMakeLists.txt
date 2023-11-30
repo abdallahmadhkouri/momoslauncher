@@ -135,12 +135,13 @@ qt_add_qml_module(${targetName}
     controls/MomosButton.qml
     controls/HighLighter.qml
     mdi/Mdi.qml
+    RESOURCES
     mdi/materialdesignicons-webfont.ttf
 )
 
-#set_target_properties(${targetName} PROPERTIES
-#    QT_QMLCACHEGEN_ARGUMENTS "--verbose"
-#)
+set_target_properties(${targetName} PROPERTIES
+    QT_QMLCACHEGEN_ARGUMENTS "--verbose"
+)
 
 add_subdirectory(services)
 
