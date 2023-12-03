@@ -129,7 +129,7 @@ Window {
                         accessibilityPopup.close();
                         __platform.launchAccessibilitySettings();
                     }
-                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                                               {
+                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                                                    {
                         event.accepted = true;
                         accessibilityPopup.close();
                         head.setDefault.forceActiveFocus();
@@ -471,6 +471,11 @@ Window {
 
             sourceComponent: Launcher {
                 drawerHeight: window.height
+
+                onButtonPressed: {
+                    //                    print("________");
+                    window.resetInactivity();
+                }
             }
 
             Keys.onUpPressed: {

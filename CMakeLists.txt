@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 
 project(momosLauncher VERSION 0.1 LANGUAGES CXX)
 
@@ -55,6 +55,8 @@ qt_add_executable(${targetName}
     ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.cpp
+    # appsmodel.h
+    # appsmodel.cpp
     android/proguard-rules.pro
 )
 set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
@@ -130,6 +132,7 @@ qt_add_qml_module(${targetName}
     launcher/LauncherAppMenu.qml
     launcher/LauncherDataModel.qml
     launcher/AddingListDrawer.qml
+    launcher/FavlistDelegate.qml
     controls/FocusZone.qml
     controls/TeleCommande.qml
     controls/MomosButton.qml
@@ -139,9 +142,9 @@ qt_add_qml_module(${targetName}
     mdi/materialdesignicons-webfont.ttf
 )
 
-set_target_properties(${targetName} PROPERTIES
-    QT_QMLCACHEGEN_ARGUMENTS "--verbose"
-)
+# set_target_properties(${targetName} PROPERTIES
+#     QT_QMLCACHEGEN_ARGUMENTS "--verbose"
+# )
 
 add_subdirectory(services)
 
