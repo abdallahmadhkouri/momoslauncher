@@ -8,9 +8,6 @@ Item {
     property alias appsModel: appsModel
     property string datastore: ""
 
-    function array_move(model, old_index, new_index) {
-        model.move(old_index, new_index, 1);
-    }
     function fetchApplicationList() {
         allAppsModel.clear();
         var appList = __platform.applicationList();
