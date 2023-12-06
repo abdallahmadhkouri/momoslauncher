@@ -4,7 +4,7 @@ import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Shapes
 import QtQuick.Effects
-import QtMultimedia
+// import QtMultimedia
 import momoslaunchermain
 
 Popup {
