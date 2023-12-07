@@ -6,7 +6,7 @@ mkdir build
 cd build
 
 # Set up CMake configuration for Android ARMv7
-/opt/Qt/6.6.0/android_armv7/bin/qt-cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_TOOLCHAIN_FILE=/opt/Qt/6.6.0/android_armv7/lib/cmake/Qt6/Qt6Android.cmake ../ -G Ninja -B .
+sudo /opt/Qt/6.6.0/android_armv7/bin/qt-cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_TOOLCHAIN_FILE=/opt/Qt/6.6.0/android_armv7/lib/cmake/Qt6/Qt6Android.cmake ../ -G Ninja -B .
 
 # Build the project in parallel
 cmake --build . -j $(nproc)
