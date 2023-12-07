@@ -5,6 +5,7 @@ rm -rf build
 mkdir build
 cd build
 
+sudo chmod +x  /opt/Qt/6.6.0/android_armv7/bin/qt-cmake
 # Set up CMake configuration for Android ARMv7
 sudo /opt/Qt/6.6.0/android_armv7/bin/qt-cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_TOOLCHAIN_FILE=/opt/Qt/6.6.0/android_armv7/lib/cmake/Qt6/Qt6Android.cmake ../ -G Ninja -B .
 
