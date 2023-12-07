@@ -5,51 +5,51 @@ stages:
   - build
   - upload
 
-"MacOS build":
-  stage : build
-  image:
-    name: "stateoftheartio/qt6:6.4-macos-aqt"
-    entrypoint: [""]
-  script :
-    - sudo chmod +x ./build_macos_in_docker.sh
-    - ./build_macos_in_docker.sh
-
-  artifacts:
-    paths:
-      - /builds/company31/momoslauncher/MomosLauncher-MacOS.tar.gz
-
-#"Android build":
+#"MacOS build":
 #  stage : build
 #  image:
-#    name: "stateoftheartio/qt6:6.4-android-aqt"
+#    name: "stateoftheartio/qt6:6.4-macos-aqt"
 #    entrypoint: [""]
 #  script :
-#    - sudo chmod +x ./build_android_in_docker.sh
-#    - ./build_android_in_docker.sh
+#    - sudo chmod +x ./build_macos_in_docker.sh
+#    - ./build_macos_in_docker.sh
 
 #  artifacts:
 #    paths:
-#      - /builds/company31/momoslauncher/momoslauncher-armv7.apk
+#      - /builds/company31/momoslauncher/MomosLauncher-MacOS.tar.gz
+
+"Android build":
+  stage : build
+  image:
+    name: "stateoftheartio/qt6:6.6-android-aqt"
+    entrypoint: [""]
+  script :
+    - sudo chmod +x ./build_android_in_docker.sh
+    - ./build_android_in_docker.sh
+
+  artifacts:
+    paths:
+      - /builds/company31/momoslauncher/momoslauncher-armv7.apk
 #      - /builds/company31/momoslauncher/momoslauncher-x86.apk
 
-"MacOS upload":
-  image: 
-    name: curlimages/curl
-  stage: upload
-  script:
-  - export BUILD_NUMBER=$(expr $CI_PIPELINE_ID % 100)
-  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file MomosLauncher-MacOS.tar.gz "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/MomosLauncher-MacOS.tar.gz"'
-
-  dependencies:
-  - MacOS build
-  
-#"Android upload":
+#"MacOS upload":
 #  image: 
 #    name: curlimages/curl
 #  stage: upload
 #  script:
 #  - export BUILD_NUMBER=$(expr $CI_PIPELINE_ID % 100)
-#  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher-armv7.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.#0.$BUILD_NUMBER/momoslaucher-armv7.apk"'
-#  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher-x86.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.#$BUILD_NUMBER/momoslaucher-arm64.apk"'
+#  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file MomosLauncher-MacOS.tar.gz "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/MomosLauncher-MacOS.tar.gz"'
+
 #  dependencies:
-#  - build
+#  - MacOS build
+  
+"Android upload":
+  image: 
+    name: curlimages/curl
+  stage: upload
+  script:
+  - export BUILD_NUMBER=$(expr $CI_PIPELINE_ID % 100)
+  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher-armv7.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.#0.$BUILD_NUMBER/momoslaucher-armv7.apk"'
+#  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher-x86.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.#$BUILD_NUMBER/momoslaucher-arm64.apk"'
+  dependencies:
+  - build
