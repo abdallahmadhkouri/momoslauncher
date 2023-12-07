@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.25)
+cmake_minimum_required(VERSION 3.24)
 
 project(momosLauncher VERSION 0.1 LANGUAGES CXX)
 
@@ -137,9 +137,13 @@ qt_add_qml_module(${targetName}
     controls/TeleCommande.qml
     controls/MomosButton.qml
     controls/HighLighter.qml
-    mdi/Mdi.qml
+    # mdi/Mdi.qml
     RESOURCES
-    mdi/materialdesignicons-webfont.ttf
+    # mdi/materialdesignicons-webfont.ttf
+    images/add_home_FILL0_wght500_GRAD0_opsz24.png
+    images/image_FILL0_wght500_GRAD0_opsz24.png
+    images/tune_FILL0_wght500_GRAD0_opsz24.png
+    images/widgets_FILL0_wght500_GRAD0_opsz24.png
 )
 
 # set_target_properties(${targetName} PROPERTIES
