@@ -12,7 +12,7 @@ cd build
 #/opt/Qt/Tools/CMake/bin/cmake -DCMAKE_BUILD_TYPE=Debug ../ -G Ninja -B .
 #/opt/Qt/Tools/CMake/bin/cmake --build ../ --target all
 
-qt-cmake ../ -G Ninja -B .
+qt-cmake -BUILD_ARCH="armv7" ../ -G Ninja -B .
 cmake --build .
 
 # Build the project in parallel
