@@ -13,7 +13,7 @@ cd build
 #/opt/Qt/Tools/CMake/bin/cmake --build ../ --target all
 
 qt-cmake ../ -G Ninja -B .
-qt-cmake --build . -j $(nproc)
+cmake --build .
 
 # Build the project in parallel
 #cmake --build . -j $(nproc)
