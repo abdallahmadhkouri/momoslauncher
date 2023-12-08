@@ -40,15 +40,20 @@ RowLayout {
         }
         onFocusChanged: _setDefaultLabel.opacity = focus ? 1 : 0
 
-        Text {
+        // Text {
+        //     anchors.centerIn: parent
+        //     color: _setDefault.focus ? "black" : "orange"
+        //     font.family: Mdi.mdiFont.name
+        //     font.pixelSize: 30
+        //     style: _setDefault.focus ? Text.Normal : Text.Outline
+        //     styleColor: "black"
+        //     text: Mdi.homeAlertOutline
+        //     textFormat: Text.RichText
+        // }
+        Image {
             anchors.centerIn: parent
-            color: _setDefault.focus ? "black" : "orange"
-            font.family: Mdi.mdiFont.name
-            font.pixelSize: 30
-            style: _setDefault.focus ? Text.Normal : Text.Outline
-            styleColor: "black"
-            text: Mdi.homeAlertOutline
-            textFormat: Text.RichText
+            asynchronous: true
+            source: "../images/add_home_FILL0_wght500_GRAD0_opsz24.png"
         }
         Text {
             id: _setDefaultLabel
@@ -94,15 +99,20 @@ RowLayout {
         }
         onFocusChanged: bgSettingsLabel.opacity = focus ? 1 : 0
 
-        Text {
+        // Text {
+        //     anchors.centerIn: parent
+        //     color: _bgSettings.focus ? "black" : "lightgrey"
+        //     font.family: Mdi.mdiFont.name
+        //     font.pixelSize: 30
+        //     style: _bgSettings.focus ? Text.Normal : Text.Outline
+        //     styleColor: "black"
+        //     text: Mdi.image
+        //     textFormat: Text.RichText
+        // }
+        Image {
             anchors.centerIn: parent
-            color: _bgSettings.focus ? "black" : "lightgrey"
-            font.family: Mdi.mdiFont.name
-            font.pixelSize: 30
-            style: _bgSettings.focus ? Text.Normal : Text.Outline
-            styleColor: "black"
-            text: Mdi.image
-            textFormat: Text.RichText
+            asynchronous: true
+            source: "../images/image_FILL0_wght500_GRAD0_opsz24.png"
         }
         Text {
             id: bgSettingsLabel
@@ -111,7 +121,7 @@ RowLayout {
             anchors.top: parent.bottom
             anchors.topMargin: 5
             color: "white"
-            font.pixelSize: labelsSize
+            font.pixelSize: 0
             opacity: 0
             style: Text.Outline
             styleColor: "black"
@@ -147,15 +157,20 @@ RowLayout {
         }
         onFocusChanged: widgetsLabel.opacity = focus ? 1 : 0
 
-        Text {
+        // Text {
+        //     anchors.centerIn: parent
+        //     color: _widgets.focus ? "black" : "lightgrey"
+        //     font.family: Mdi.mdiFont.name
+        //     font.pixelSize: 30
+        //     style: _widgets.focus ? Text.Normal : Text.Outline
+        //     styleColor: "black"
+        //     text: Mdi.widgetsOutline
+        //     textFormat: Text.RichText
+        // }
+        Image {
             anchors.centerIn: parent
-            color: _widgets.focus ? "black" : "lightgrey"
-            font.family: Mdi.mdiFont.name
-            font.pixelSize: 30
-            style: _widgets.focus ? Text.Normal : Text.Outline
-            styleColor: "black"
-            text: Mdi.widgetsOutline
-            textFormat: Text.RichText
+            asynchronous: true
+            source: "../images/widgets_FILL0_wght500_GRAD0_opsz24.png"
         }
         Text {
             id: widgetsLabel
@@ -201,17 +216,24 @@ RowLayout {
             systemSettingsLabel.opacity = focus ? 1 : 0;
         }
 
-        Text {
+        // Text {
+        //     id: settingsIcon
+
+        //     anchors.centerIn: parent
+        //     color: _appSettings.focus ? "black" : "lightgrey"
+        //     font.family: Mdi.mdiFont.name
+        //     font.pixelSize: 30
+        //     style: _appSettings.focus ? Text.Normal : Text.Outline
+        //     styleColor: "black"
+        //     text: Mdi.tune
+        //     textFormat: Text.RichText
+        // }
+        Image {
             id: settingsIcon
 
             anchors.centerIn: parent
-            color: _appSettings.focus ? "black" : "lightgrey"
-            font.family: Mdi.mdiFont.name
-            font.pixelSize: 30
-            style: _appSettings.focus ? Text.Normal : Text.Outline
-            styleColor: "black"
-            text: Mdi.tune
-            textFormat: Text.RichText
+            asynchronous: true
+            source: "../images/tune_FILL0_wght500_GRAD0_opsz24.png"
         }
         Text {
             id: systemSettingsLabel

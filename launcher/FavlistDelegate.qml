@@ -149,6 +149,7 @@ Column {
             id: appImg
 
             anchors.fill: parent
+            asynchronous: true
             source: appDeleg.packageName === "plus" ? "" : "image://icon/" + appDeleg.packageName
 
             Component.onCompleted: {

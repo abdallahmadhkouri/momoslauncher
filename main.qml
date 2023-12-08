@@ -58,8 +58,8 @@ Window {
                     dataModel.homeBinding = true;
                 }
                 if (dataModel.firstLaunch === true) {
-                    stepper.open();
-                    stepper.forceActiveFocus();
+                    // stepper.open();
+                    // stepper.forceActiveFocus();
                     //Set default background
                     dataModel.backgroundType = 1;
                     dataModel.imageUrl = "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg";
@@ -128,7 +128,7 @@ Window {
                         accessibilityPopup.close();
                         __platform.launchAccessibilitySettings();
                     }
-                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                                                      {
+                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                                                          {
                         event.accepted = true;
                         accessibilityPopup.close();
                         head.setDefault.forceActiveFocus();

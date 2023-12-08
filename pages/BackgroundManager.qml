@@ -130,6 +130,7 @@ Popup {
                         Image {
                             anchors.fill: parent
                             anchors.margins: 1
+                            asynchronous: true
                             source: modelData.thumbnail
                         }
                     }

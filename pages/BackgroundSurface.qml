@@ -54,6 +54,7 @@ Item {
             id: img
 
             anchors.fill: parent
+            asynchronous: true
             fillMode: Image.PreserveAspectCrop
             source: surface.imageUrl
         }

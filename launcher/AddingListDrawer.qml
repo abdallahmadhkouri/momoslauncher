@@ -98,6 +98,7 @@ Drawer {
 
                         Image {
                             anchors.fill: parent
+                            asynchronous: true
                             source: "image://icon/" + packageName
                         }
                     }
