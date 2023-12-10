@@ -28,10 +28,15 @@ stages:
     - ./build_android_in_docker.sh
     - ls -thal /builds/company31/momoslauncher/
     - cat /builds/company31/momoslauncher/version_name.txt
+    - export VERSION_NM=$(cat /builds/company31/momoslauncher/version_name.txt)
+    - cp /builds/company31/momoslauncher/momoslauncher_armv7.apk /builds/company31/momoslauncher/momoslauncher_$VERSION_NM.apk
+
 
   artifacts:
+    name: "momoslauncher_$VERSION_NM"
     paths:
-      - /builds/company31/momoslauncher/momoslauncher_armv7.apk
+      # - /builds/company31/momoslauncher/momoslauncher_armv7.apk
+      - /builds/company31/momoslauncher/momoslauncher_$VERSION_NM.apk
       - /builds/company31/momoslauncher/version_name.txt
 
 
