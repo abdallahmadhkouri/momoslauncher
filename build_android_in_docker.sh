@@ -5,12 +5,15 @@ rm -rf build
 mkdir build
 cd build
 
-output=$(BUILD_ARCH=armv7 qt-cmake  ../ -G Ninja -B . 2>&1 | grep -m 1 "^-- arm")
-version_code=$(echo "$output" | awk -F'-- ' '{print $2}')
+# Capture the output of the qt-cmake command
+output=$(BUILD_ARCH=armv7 qt-cmake ../ -G Ninja -B .)
 
-echo "Version code: $version_code"
+# Extract the line starting with "-- arm"
+version_name=$(echo "$output" | grep -m 1 -- "-- arm" | awk '{print $0}')
 
 cmake --build ./
 
 # Move the generated APK to the correct location
-mv android-build/build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher_"$version_code".apk
+mv android-build/build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
+# Save the extracted line to a text file
+echo "$version_name" > /builds/company31/momoslauncher/version_name.txt
