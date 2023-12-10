@@ -30,18 +30,16 @@ stages:
     - cat /builds/company31/momoslauncher/version_name.txt
     - export VERSION_NM=$(cat /builds/company31/momoslauncher/version_name.txt)
     - echo $VERSION_NM
-    - cp /builds/company31/momoslauncher/momoslauncher_armv7.apk /builds/company31/momoslauncher/momoslauncher_$VERSION_NM.apk
-    - ls /builds/company31/momoslauncher/
+    - cp /builds/company31/momoslauncher/artifacts/momoslauncher_armv7.apk /builds/company31/momoslauncher/artifacts/momoslauncher_$VERSION_NM.apk
+    - ls /builds/company31/momoslauncher/artifacts
 
 
   artifacts:
-    name: $VERSION_NM
+    name: "artifacts-$CI_COMMIT_REF_NAME"
     paths:
-      - /builds/company31/momoslauncher/momoslauncher_armv7.apk
-      - /builds/company31/momoslauncher/momoslauncher_$VERSION_NM.apk
-      - '/builds/company31/momoslauncher/momoslauncher_$VERSION_NM.apk'
-      # - /builds/company31/momoslauncher/momoslauncher_$VERSION_NM.apk
-      - /builds/company31/momoslauncher/version_name.txt
+      - /builds/company31/momoslauncher/artifacts
+      # - /builds/company31/momoslauncher/momoslauncher_armv7.apk
+      # - /builds/company31/momoslauncher/version_name.txt
 
 
 #"MacOS upload":
