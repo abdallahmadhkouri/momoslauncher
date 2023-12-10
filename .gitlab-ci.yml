@@ -60,3 +60,8 @@ stages:
 
   dependencies:
   - "Android build"
+  artifacts:
+      name: "momoslauncher_$VERSIONN"
+      paths:
+        - momoslauncher_$VERSIONN.apk
+        - version_name.txt
