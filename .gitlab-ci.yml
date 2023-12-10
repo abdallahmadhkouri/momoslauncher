@@ -26,9 +26,9 @@ stages:
   script :
     - sudo chmod +x ./build_android_in_docker.sh
     - ./build_android_in_docker.sh
-    - ls -thal /builds/company31/momoslauncher/
-    - cat /builds/company31/momoslauncher/version_name.txt
-    - export VERSION_NM=$(cat /builds/company31/momoslauncher/version_name.txt)
+    - ls -thal /builds/company31/momoslauncher/artifacts
+    - cat /builds/company31/momoslauncher/artifacts/version_name.txt
+    - export VERSION_NM=$(cat /builds/company31/momoslauncher/artifacts/version_name.txt)
     - echo $VERSION_NM
     - cp /builds/company31/momoslauncher/artifacts/momoslauncher_armv7.apk /builds/company31/momoslauncher/artifacts/momoslauncher_$VERSION_NM.apk
     - ls /builds/company31/momoslauncher/artifacts

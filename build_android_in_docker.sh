@@ -1,4 +1,5 @@
 #!/bin/bash
+git config --global --add safe.directory /builds/company31/momoslauncher
 
 # Clean up the build directory
 rm -rf build
