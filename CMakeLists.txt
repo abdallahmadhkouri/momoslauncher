@@ -27,7 +27,6 @@ if(ANDROID)
 endfunction()
 
 generate_version_code(VERSION_CODE)
-message(STATUS "Version code: ${VERSION_CODE}")
 
 function(generate_version_name outVar)
     # Get the current git commit hash
@@ -44,10 +43,7 @@ set(version_name "0.0.${VERSION_CODE}-dev-${commit_hash}-${current_timestamp}")
 set(${outVar} ${version_name} PARENT_SCOPE)
 endfunction()
 
-
 generate_version_name(VERSION_NAME)
-message(STATUS "Version name: ${VERSION_NAME}")
-
 
 qt_add_executable(${targetName}
     ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
@@ -79,7 +75,8 @@ add_custom_target(android
 )
 
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^armv7")
-    message("------armv7------")
+    message(STATUS "armv7_${VERSION_NAME}")
+
     set(QT_ANDROID_EXTRA_LIBS
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so
@@ -89,7 +86,8 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^armv7")
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so)
 
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^aarch64")
-    message("------arm64------")
+    message(STATUS "arm64_${VERSION_NAME}")
+
     set(QT_ANDROID_EXTRA_LIBS
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
         ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so
@@ -105,6 +103,7 @@ else()
     qt_add_executable(${targetName}
         ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
     )
+
 endif()
 
 set_source_files_properties(controls/TeleCommande.qml PROPERTIES
