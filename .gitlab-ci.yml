@@ -29,14 +29,16 @@ stages:
     - ls -thal /builds/company31/momoslauncher/
     - cat /builds/company31/momoslauncher/version_name.txt
     - export VERSION_NM=$(cat /builds/company31/momoslauncher/version_name.txt)
+    - echo $VERSION_NM
     - cp /builds/company31/momoslauncher/momoslauncher_armv7.apk /builds/company31/momoslauncher/momoslauncher_$VERSION_NM.apk
+    - ls /builds/company31/momoslauncher/
 
 
   artifacts:
-    name: "momoslauncher_$VERSION_NM"
+    name: "$VERSION_NM"
     paths:
-      # - /builds/company31/momoslauncher/momoslauncher_armv7.apk
-      - /builds/company31/momoslauncher/momoslauncher_$VERSION_NM.apk
+      - /builds/company31/momoslauncher/momoslauncher_armv7.apk
+      # - /builds/company31/momoslauncher/momoslauncher_$VERSION_NM.apk
       - /builds/company31/momoslauncher/version_name.txt
 
 
@@ -51,22 +53,22 @@ stages:
 #  dependencies:
 #  - MacOS build
 
-"Android upload":
-  image:
-    name: curlimages/curl
-  stage: upload
-  script:
-  - cat version_name.txt
-  - export VERSIONN=$(cat version_name.txt)
-  - echo $VERSIONN
-  - export BUILD_NUMBER=$(expr $CI_PIPELINE_ID % 100)
-  - mv momoslauncher_armv7.apk momoslauncher_$VERSIONN.apk
-  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher_$VERSIONN.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/momoslauncher_$VERSIONN.apk"'
+# "Android upload":
+#   image:
+#     name: curlimages/curl
+#   stage: upload
+#   script:
+#   - cat version_name.txt
+#   - export VERSIONN=$(cat version_name.txt)
+#   - echo $VERSIONN
+#   - export BUILD_NUMBER=$(expr $CI_PIPELINE_ID % 100)
+#   - mv momoslauncher_armv7.apk momoslauncher_$VERSIONN.apk
+#   - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher_$VERSIONN.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/momoslauncher_$VERSIONN.apk"'
 
-  dependencies:
-  - "Android build"
-  artifacts:
-      name: "momoslauncher_$VERSIONN"
-      paths:
-        - momoslauncher_$VERSIONN.apk
-        - version_name.txt
+#   dependencies:
+#   - "Android build"
+#   artifacts:
+#       name: "momoslauncher_$VERSIONN"
+#       paths:
+#         - momoslauncher_$VERSIONN.apk
+#         - version_name.txt
