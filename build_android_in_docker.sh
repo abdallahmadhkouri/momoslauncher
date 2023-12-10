@@ -9,7 +9,8 @@ cd build
 output=$(BUILD_ARCH=armv7 qt-cmake ../ -G Ninja -B .)
 
 # Extract the line starting with "-- arm"
-version_name=$(echo "$output" | grep -m 1 -- "-- arm" | awk '{print $0}')
+#version_name=$(echo "$output" | grep -m 1 -- "-- arm" | awk '{print $0}')
+version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //')
 
 cmake --build ./
 
