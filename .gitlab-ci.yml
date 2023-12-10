@@ -26,6 +26,8 @@ stages:
   script :
     - sudo chmod +x ./build_android_in_docker.sh
     - ./build_android_in_docker.sh
+    - ls -thal /builds/company31/momoslauncher/
+    - cat /builds/company31/momoslauncher/version_name.txt
 
   artifacts:
     paths:
@@ -49,7 +51,9 @@ stages:
     name: curlimages/curl
   stage: upload
   script:
+  - cat version_name.txt
   - export VERSIONN=$(cat version_name.txt)
+  - echo $VERSIONN
   - export BUILD_NUMBER=$(expr $CI_PIPELINE_ID % 100)
   - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher_armv7.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/momoslauncher_$VERSIONN.apk"'
 
