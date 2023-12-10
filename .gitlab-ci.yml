@@ -49,9 +49,9 @@ stages:
     name: curlimages/curl
   stage: upload
   script:
-  - export VERSION=$(cat version_name.txt)
+  - export VERSIONN=$(cat version_name.txt)
   - export BUILD_NUMBER=$(expr $CI_PIPELINE_ID % 100)
-  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher_armv7.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/momoslaucher_$VERSION.apk"'
+  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher_armv7.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/momoslauncher_$VERSIONN.apk"'
 
   dependencies:
   - "Android build"
