@@ -39,6 +39,8 @@ stages:
 
 "Launch time test":
   stage: test
+  image:
+    name: "reactnativecommunity/react-native-android"
   script:
     - chmod +x ./launchTimeCalculator.sh
     - ./launchTimeCalculator.sh > launchTimeStats.txt
