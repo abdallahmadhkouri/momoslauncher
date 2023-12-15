@@ -20,4 +20,4 @@ cmake --build ./
 mkdir /builds/company31/momoslauncher/artifacts
 mv android-build/build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
 # Save the extracted line to a text file
-echo "$version_name" > /builds/company31/momoslauncher/artifacts/version_name.txt
+echo "$version_name" > /builds/company31/momoslauncher/version_name.txt

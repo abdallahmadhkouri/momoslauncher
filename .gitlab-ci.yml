@@ -35,7 +35,7 @@ stages:
     paths:
       # - /builds/company31/momoslauncher/artifacts
       - /builds/company31/momoslauncher/momoslauncher_armv7.apk
-      - /builds/company31/momoslauncher/artifacts/version_name.txt
+      - /builds/company31/momoslauncher/version_name.txt
 
 "Launch time test":
   stage: test
