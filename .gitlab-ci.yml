@@ -45,10 +45,11 @@ stages:
     # name: "reactnativecommunity/react-native-android"
   
   script:
-    - pwd
+    - VERSION_NM=$(cat version_name.txt)
+    - echo "$VERSION_NM" > launchTimeStats.txt
     - chmod +x ./launchTimeCalculator.sh
     # - ./launchTimeCalculator.sh 85.170.109.194 5555 > launchTimeStats.txt
-    - ./launchTimeCalculator.sh 192.168.0.18 > launchTimeStats.txt
+    - ./launchTimeCalculator.sh 192.168.0.18 >> launchTimeStats.txt
 
   artifacts:
     paths:
