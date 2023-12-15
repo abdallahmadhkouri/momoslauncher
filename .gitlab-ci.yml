@@ -46,7 +46,7 @@ stages:
     paths:
       - launchTimeStats.txt
   dependencies:
-    - build
+    - Android build
 
 #"MacOS upload":
 #  image:
