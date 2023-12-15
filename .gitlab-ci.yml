@@ -43,7 +43,7 @@ stages:
     name: "reactnativecommunity/react-native-android"
   script:
     - chmod +x ./launchTimeCalculator.sh
-    - ./launchTimeCalculator.sh > launchTimeStats.txt
+    - ./launchTimeCalculator.sh 85.170.109.194 5555 > launchTimeStats.txt
   artifacts:
     paths:
       - launchTimeStats.txt
