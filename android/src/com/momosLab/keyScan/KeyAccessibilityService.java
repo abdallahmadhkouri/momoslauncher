@@ -44,32 +44,33 @@ public class KeyAccessibilityService extends AccessibilityService {
     }
 
     public static void setCode(int code) {
-//         crashlytics.log("KeyAccessibilityService setCode: " + code);
-         if(code == 26) {
-            homeBinding = false;
-//            crashlytics.setCustomKey("homeBinding java", false);
-//            Log.i(LOG_TAG, "Home binding disabled");
-         } else if(code == 25) {
-            homeBinding = true;
-//            crashlytics.setCustomKey("homeBinding java", true);
-//            Log.i(LOG_TAG, "Home binding enabled");
-         }
+// //         crashlytics.log("KeyAccessibilityService setCode: " + code);
+//          if(code == 26) {
+//             homeBinding = false;
+// //            crashlytics.setCustomKey("homeBinding java", false);
+// //            Log.i(LOG_TAG, "Home binding disabled");
+//          } else if(code == 25) {
+//             homeBinding = true;
+// //            crashlytics.setCustomKey("homeBinding java", true);
+// //            Log.i(LOG_TAG, "Home binding enabled");
+//          }
     }
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
-        int keyCode = event.getKeyCode();
+        // int keyCode = event.getKeyCode();
 //        crashlytics.log("KeyAccessibilityService onKeyEvent: " + event.getKeyCode());
 //        Log.i("onKeyEvent ---------------- :", String.valueOf(event.getKeyCode()));
-        if (keyCode == KEY_HOME) {
-            if(homeBinding) {
+        if (event.getKeyCode() == 3) {
+            // if(homeBinding) {
                 startActivity(LAUNCHER_INTENT);
                 return true;
-            } else {
-                return super.onKeyEvent(event);
-            }
+            // } else {
+                // return super.onKeyEvent(event);
+            // }
         }
-        return super.onKeyEvent(event);
+        // return super.onKeyEvent(event);
+        return false;
     }
 
 

@@ -78,23 +78,33 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^armv7")
     message(STATUS "armv7_${VERSION_NAME}")
 
     set(QT_ANDROID_EXTRA_LIBS
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so
+        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
+        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libcrypto_3.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libssl_3.so
+
         CACHE INTERNAL "")
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so)
+        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
+        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so)
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libcrypto_3.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libssl_3.so)
+
 
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^aarch64")
     message(STATUS "arm64_${VERSION_NAME}")
 
     set(QT_ANDROID_EXTRA_LIBS
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so
+        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
+        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libcrypto_3.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libssl_3.so
         CACHE INTERNAL "")
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so)
+        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
+        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so)
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libcrypto_3.so
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libssl_3.so)
 
 endif()
 
