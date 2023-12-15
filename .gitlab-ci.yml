@@ -52,8 +52,8 @@ stages:
     - ./launchTimeCalculator.sh 192.168.0.18 >> launchTimeStats.txt
     - MEDIAN=$(cat median_time.txt)
     - MINIMUM=$(cat min_time.txt)
-    - echo "Median : $MEDIAN ms"
-    - echo "Minmum : $MINIMUM ms"
+    - echo "Median is $MEDIAN ms"
+    - echo "Minmum is $MINIMUM ms"
     - 'curl --request POST --header "PRIVATE-TOKEN: glpat-REMOVED" "https://gitlab.com/api/v4/projects/32472035/issues/9/notes" --form "body=$VERSION_NM | $CI_PROJECT_URL/commit/$CI_COMMIT_SHA\nMedian : $MEDIAN ms\nMinimum: $MINIMUM ms"'
 
   artifacts:
