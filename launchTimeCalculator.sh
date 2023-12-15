@@ -103,3 +103,7 @@ echo "Median (50th percentile) startup time: $median_time ms"
 echo "75th percentile startup time: $p75_time ms"
 echo "95th percentile startup time: $p95_time ms"
 echo "Minimum startup time: $min_time ms"
+
+# Write the median and minimum startup times to a file
+echo $median_time > median_time.txt
+echo $min_time > min_time.txt
