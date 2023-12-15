@@ -39,11 +39,16 @@ stages:
 
 "Launch time test":
   stage: test
-  image:
-    name: "reactnativecommunity/react-native-android"
+  tags:
+    - dietpi
+  # image:
+    # name: "reactnativecommunity/react-native-android"
+  
   script:
     - chmod +x ./launchTimeCalculator.sh
-    - ./launchTimeCalculator.sh 85.170.109.194 5555 > launchTimeStats.txt
+    # - ./launchTimeCalculator.sh 85.170.109.194 5555 > launchTimeStats.txt
+    - ./launchTimeCalculator.sh 192.168.0.18 5555 > launchTimeStats.txt
+
   artifacts:
     paths:
       - launchTimeStats.txt
