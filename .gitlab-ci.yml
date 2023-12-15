@@ -3,6 +3,7 @@ variables:
 
 stages:
   - build
+  - test
   # - upload
 
 #"MacOS build":
@@ -32,9 +33,20 @@ stages:
   artifacts:
     name: "$CI_COMMIT_REF_NAME"
     paths:
-      - /builds/company31/momoslauncher/artifacts
-      # - /builds/company31/momoslauncher/momoslauncher_armv7.apk
+      # - /builds/company31/momoslauncher/artifacts
+      - /builds/company31/momoslauncher/momoslauncher_armv7.apk
+      - /builds/company31/momoslauncher/artifacts/version_name.txt
 
+"Launch time test":
+  stage: test
+  script:
+    - chmod +x ./launchTimeCalculator.sh
+    - ./launchTimeCalculator.sh > launchTimeStats.txt
+  artifacts:
+    paths:
+      - launchTimeStats.txt
+  dependencies:
+    - build
 
 #"MacOS upload":
 #  image:

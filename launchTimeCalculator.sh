@@ -1,15 +1,25 @@
 #!/bin/bash
 
 # Path to the APK file
-APK_PATH="../build-momoslauncher-Android_Qt_6_6_0_Clang_arm64_v8a-Debug/android-build/build/outputs/apk/debug/android-build-debug.apk"
+#APK_PATH="../build-momoslauncher-Android_Qt_6_6_0_Clang_arm64_v8a-Debug/android-build/build/outputs/apk/debug/android-build-debug.apk"
+#APK_PATH="../build-momoslauncher-Android_Qt_6_6_0_Clang_armeabi_v7a-Debug/android-build/build/outputs/apk/debug/android-build-debug.apk"
+APK_PATH="momoslauncher_armv7.apk"
 
 # Number of warm-up launches and actual launches
 NUM_WARMUPS=5
-NUM_LAUNCHES=30
+NUM_LAUNCHES=20
 
 # Package and activity names
 PACKAGE_NAME="com.momoslab.momosLauncher"
 ACTIVITY_NAME="com.momosLab.momosLauncher.Launcher"
+
+# Default ADB port
+#DEFAULT_ADB_PORT=5037
+DEFAULT_ADB_PORT=5555
+
+# Get IP address and port from command-line arguments
+IP_ADDRESS=$1
+PORT=${2:-$DEFAULT_ADB_PORT}
 
 # Function to calculate a specific percentile
 function percentile() {
@@ -31,27 +41,32 @@ function percentile() {
   echo $percentile_value
 }
 
+# If an IP address is provided, connect to the device at that IP address
+if [ -n "$IP_ADDRESS" ]; then
+  adb connect "$IP_ADDRESS:$PORT"
+  DEVICE="-s $IP_ADDRESS:$PORT"
+else
+  DEVICE=""
+fi
+
 # Uninstall and install the app
-adb uninstall "$PACKAGE_NAME"
-adb install "$APK_PATH"
+adb $DEVICE uninstall "$PACKAGE_NAME"
+adb $DEVICE install "$APK_PATH"
 
 # Warm-up phase
 for i in $(seq 1 $NUM_WARMUPS); do
-  adb shell am start -W -n "${PACKAGE_NAME}/${ACTIVITY_NAME}" > /dev/null
-  adb shell am force-stop "$PACKAGE_NAME"
+  adb $DEVICE shell am start -W -n "${PACKAGE_NAME}/${ACTIVITY_NAME}" > /dev/null
+  adb $DEVICE shell am force-stop "$PACKAGE_NAME"
   sleep 2
 done
-
-# Array to hold all the startup times
-startup_times=()
 
 # Main loop to launch the app and record startup times
 for i in $(seq 1 $NUM_LAUNCHES); do
   # Clear logcat buffer
-  adb logcat -c
+  adb $DEVICE logcat -c
 
   # Start the app and wait for it to launch, then get the TotalTime
-  startup_time=$(adb shell am start -W -n "${PACKAGE_NAME}/${ACTIVITY_NAME}" | grep 'TotalTime' | awk '{print $2}')
+  startup_time=$(adb $DEVICE shell am start -W -n "${PACKAGE_NAME}/${ACTIVITY_NAME}" | grep 'TotalTime' | awk '{print $2}')
   startup_times+=($startup_time)
 
   # Display the startup time for this launch
@@ -61,7 +76,7 @@ for i in $(seq 1 $NUM_LAUNCHES); do
   sleep 2
 
   # Optionally, force-stop the app to simulate a cold start for the next launch
-  adb shell am force-stop "$PACKAGE_NAME"
+  adb $DEVICE shell am force-stop "$PACKAGE_NAME"
 
   # Wait for a moment before the next launch
   sleep 4
