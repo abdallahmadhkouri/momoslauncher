@@ -48,7 +48,7 @@ stages:
     - VERSION_NM=$(cat version_name.txt)
     - echo "$VERSION_NM" > launchTimeStats.txt
     - echo "$VERSION_NM"
-    - APK_SIZE=$(du -h momoslauncher_armv7.apk | cut -f1)
+    - APK_SIZE=$(ls -lh momoslauncher_armv7.apk | awk '{print $5}')
     - echo "$APK_SIZE" > launchTimeStats.txt
     - echo "$APK_SIZE"
     - chmod +x ./launchTimeCalculator.sh
