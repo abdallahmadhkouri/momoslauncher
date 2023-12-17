@@ -47,6 +47,10 @@ stages:
   script:
     - VERSION_NM=$(cat version_name.txt)
     - echo "$VERSION_NM" > launchTimeStats.txt
+    - echo "$VERSION_NM"
+    - APK_SIZE=$(du -h momoslauncher_armv7.apk | cut -f1)
+    - echo "$APK_SIZE" > launchTimeStats.txt
+    - echo "$APK_SIZE"
     - chmod +x ./launchTimeCalculator.sh
     # - ./launchTimeCalculator.sh 85.170.109.194 5555 > launchTimeStats.txt
     - ./launchTimeCalculator.sh 192.168.0.18 >> launchTimeStats.txt
@@ -54,7 +58,7 @@ stages:
     - MINIMUM=$(cat min_time.txt)
     - echo "Median is $MEDIAN ms"
     - echo "Minmum is $MINIMUM ms"
-    - 'curl --request POST --header "PRIVATE-TOKEN: glpat-REMOVED" "https://gitlab.com/api/v4/projects/32472035/issues/9/notes" --form "body=$VERSION_NM | Median : $MEDIAN ms | Minimum: $MINIMUM ms"'
+    - 'curl --request POST --header "PRIVATE-TOKEN: glpat-REMOVED" "https://gitlab.com/api/v4/projects/32472035/issues/9/notes" --form "body=$VERSION_NM | $APK_SIZE | Median : $MEDIAN ms | Minimum: $MINIMUM ms"'
 
   artifacts:
     paths:
