@@ -24,12 +24,34 @@ stages:
   image:
     name: "stateoftheartio/qt6:6.6-android-aqt"
     entrypoint: [""]
+  variables:
+    GIT_DEPTH: 0
   script :
-    - sudo chmod +x ./build_android_in_docker.sh
-    - ./build_android_in_docker.sh
-    - export VERSION_NM=$(cat /builds/company31/momoslauncher/artifacts/version_name.txt)
-    - cp /builds/company31/momoslauncher/momoslauncher_armv7.apk /builds/company31/momoslauncher/artifacts/momoslauncher_$VERSION_NM.apk
+    # - sudo chmod +x ./build_android_in_docker.sh
+    # - ./build_android_in_docker.sh
+    # Capture the output of the qt-cmake command
+    - git config --global --add safe.directory /builds/company31/momoslauncher
+    - mkdir build
+    - echo "___________________"
+    - pwd
+    - ls
+    - git checkout main
+    - git status
+    # - git log
+    - git log --oneline
+    - git rev-list HEAD --count
+    - echo "___________________"
+    - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build/)
+    - echo "--------$output"
+    # Extract the line starting with "-- arm"
+    - version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //')
+    - echo "----------$version_name"
+    - cmake --build build
+    - mv build/android-build/build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
 
+    # Save the extracted line to a text file
+    - echo "$version_name" > /builds/company31/momoslauncher/version_name.txt
+    
   artifacts:
     name: "$CI_COMMIT_REF_NAME"
     paths:
@@ -47,6 +69,10 @@ stages:
   script:
     - VERSION_NM=$(cat version_name.txt)
     - echo "$VERSION_NM" > launchTimeStats.txt
+    - echo "$VERSION_NM"
+    - APK_SIZE=$(ls -l momoslauncher_armv7.apk | awk '{print $5}')
+    - echo "$APK_SIZE bytes" > launchTimeStats.txt
+    - echo "$APK_SIZE bytes"
     - chmod +x ./launchTimeCalculator.sh
     # - ./launchTimeCalculator.sh 85.170.109.194 5555 > launchTimeStats.txt
     - ./launchTimeCalculator.sh 192.168.0.18 >> launchTimeStats.txt
@@ -54,7 +80,7 @@ stages:
     - MINIMUM=$(cat min_time.txt)
     - echo "Median is $MEDIAN ms"
     - echo "Minmum is $MINIMUM ms"
-    - 'curl --request POST --header "PRIVATE-TOKEN: glpat-REMOVED" "https://gitlab.com/api/v4/projects/32472035/issues/9/notes" --form "body=$VERSION_NM | Median : $MEDIAN ms | Minimum: $MINIMUM ms"'
+    - 'curl --request POST --header "PRIVATE-TOKEN: glpat-REMOVED" "https://gitlab.com/api/v4/projects/32472035/issues/9/notes" --form "body=$VERSION_NM | $APK_SIZE b | Median : $MEDIAN ms | Minimum: $MINIMUM ms"'
 
   artifacts:
     paths:
