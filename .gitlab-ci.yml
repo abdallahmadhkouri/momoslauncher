@@ -24,6 +24,8 @@ stages:
   image:
     name: "stateoftheartio/qt6:6.6-android-aqt"
     entrypoint: [""]
+  variables:
+    GIT_DEPTH: 0
   script :
     # - sudo chmod +x ./build_android_in_docker.sh
     # - ./build_android_in_docker.sh
