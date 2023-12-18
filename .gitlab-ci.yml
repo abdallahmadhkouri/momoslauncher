@@ -4,20 +4,6 @@ variables:
 stages:
   - build
   - test
-  # - upload
-
-#"MacOS build":
-#  stage : build
-#  image:
-#    name: "stateoftheartio/qt6:6.4-macos-aqt"
-#    entrypoint: [""]
-#  script :
-#    - sudo chmod +x ./build_macos_in_docker.sh
-#    - ./build_macos_in_docker.sh
-
-#  artifacts:
-#    paths:
-#      - /builds/company31/momoslauncher/MomosLauncher-MacOS.tar.gz
 
 "Android build":
   stage : build
@@ -32,23 +18,11 @@ stages:
     # Capture the output of the qt-cmake command
     - git config --global --add safe.directory /builds/company31/momoslauncher
     - mkdir build
-    - echo "___________________"
-    - pwd
-    - ls
     - git checkout main
-    - git status
-    # - git log
-    - git log --oneline
-    - git rev-list HEAD --count
-    - echo "___________________"
     - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build/)
-    - echo "--------$output"
-    # Extract the line starting with "-- arm"
     - version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //')
-    - echo "----------$version_name"
     - cmake --build build
     - mv build/android-build/build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
-
     # Save the extracted line to a text file
     - echo "$version_name" > /builds/company31/momoslauncher/version_name.txt
     
@@ -87,34 +61,3 @@ stages:
       - launchTimeStats.txt
   dependencies:
     - Android build
-
-#"MacOS upload":
-#  image:
-#    name: curlimages/curl
-#  stage: upload
-#  script:
-#  - export BUILD_NUMBER=$(expr $CI_PIPELINE_ID % 100)
-#  - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file MomosLauncher-MacOS.tar.gz "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/MomosLauncher-MacOS.tar.gz"'
-
-#  dependencies:
-#  - MacOS build
-
-# "Android upload":
-#   image:
-#     name: curlimages/curl
-#   stage: upload
-#   script:
-#   - cat version_name.txt
-#   - export VERSIONN=$(cat version_name.txt)
-#   - echo $VERSIONN
-#   - export BUILD_NUMBER=$(expr $CI_PIPELINE_ID % 100)
-#   - mv momoslauncher_armv7.apk momoslauncher_$VERSIONN.apk
-#   - 'curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file momoslauncher_$VERSIONN.apk "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/my_package/0.0.$BUILD_NUMBER/momoslauncher_$VERSIONN.apk"'
-
-#   dependencies:
-#   - "Android build"
-#   artifacts:
-#       name: "momoslauncher_$VERSIONN"
-#       paths:
-#         - momoslauncher_$VERSIONN.apk
-#         - version_name.txt

@@ -27,7 +27,6 @@ if(ANDROID)
 endfunction()
 
 generate_version_code(VERSION_CODE)
-message("Version Code: ${VERSION_CODE}")
 
 function(generate_version_name outVar)
     # Get the current git commit hash
@@ -45,7 +44,6 @@ set(${outVar} ${version_name} PARENT_SCOPE)
 endfunction()
 
 generate_version_name(VERSION_NAME)
-message("Version Name: ${VERSION_NAME}")
 
 qt_add_executable(${targetName}
     ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
