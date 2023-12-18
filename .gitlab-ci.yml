@@ -36,6 +36,8 @@ stages:
     - version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //')
     - echo "----------$version_name"
     - cmake --build build
+    - mv build/android-build/build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
+
     # Save the extracted line to a text file
     - echo "$version_name" > /builds/company31/momoslauncher/version_name.txt
     
