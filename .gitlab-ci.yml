@@ -35,6 +35,8 @@ stages:
     - ls
     - git checkout main
     - git status
+    # - git log
+    - git log --oneline
     - git rev-list HEAD --count
     - echo "___________________"
     - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build/)
