@@ -25,11 +25,19 @@ stages:
     name: "stateoftheartio/qt6:6.6-android-aqt"
     entrypoint: [""]
   script :
-    - sudo chmod +x ./build_android_in_docker.sh
-    - ./build_android_in_docker.sh
-    - export VERSION_NM=$(cat /builds/company31/momoslauncher/version_name.txt)
-    - cp /builds/company31/momoslauncher/momoslauncher_armv7.apk /builds/company31/momoslauncher/artifacts/momoslauncher_$VERSION_NM.apk
-
+    # - sudo chmod +x ./build_android_in_docker.sh
+    # - ./build_android_in_docker.sh
+    # Capture the output of the qt-cmake command
+    - mkdir build
+    - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build/)
+    - echo "--------$output"
+    # Extract the line starting with "-- arm"
+    - version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //')
+    - echo "----------$version_name"
+    - cmake --build ./
+    # Save the extracted line to a text file
+    - echo "$version_name" > /builds/company31/momoslauncher/version_name.txt
+    
   artifacts:
     name: "$CI_COMMIT_REF_NAME"
     paths:
