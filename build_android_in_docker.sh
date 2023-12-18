@@ -8,11 +8,11 @@ cd build
 
 # Capture the output of the qt-cmake command
 output=$(BUILD_ARCH=armv7 qt-cmake ../ -G Ninja -B .)
-#echo "--------$output"
+echo "--------$output"
 
 # Extract the line starting with "-- arm"
 version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //')
-#echo "----------$version_name"
+echo "----------$version_name"
 
 cmake --build ./
 
