@@ -30,6 +30,9 @@ stages:
     # Capture the output of the qt-cmake command
     - git config --global --add safe.directory /builds/company31/momoslauncher
     - mkdir build
+    - echo "___________________"
+    - git rev-list HEAD --count
+    - echo "___________________"
     - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build/)
     - echo "--------$output"
     # Extract the line starting with "-- arm"
