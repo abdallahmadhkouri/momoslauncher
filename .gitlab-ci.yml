@@ -28,6 +28,7 @@ stages:
     # - sudo chmod +x ./build_android_in_docker.sh
     # - ./build_android_in_docker.sh
     # Capture the output of the qt-cmake command
+    - git config --global --add safe.directory /builds/company31/momoslauncher
     - mkdir build
     - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build/)
     - echo "--------$output"
