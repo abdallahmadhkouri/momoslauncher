@@ -33,6 +33,7 @@ stages:
     - echo "___________________"
     - pwd
     - ls
+    - git checkout main
     - git status
     - git rev-list HEAD --count
     - echo "___________________"
