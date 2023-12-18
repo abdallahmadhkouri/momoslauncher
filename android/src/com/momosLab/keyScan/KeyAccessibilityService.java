@@ -60,7 +60,7 @@ public class KeyAccessibilityService extends AccessibilityService {
         // if (event.getRepeatCount() > 0) {
         //     return false;
         // }
-        else if (event.getKeyCode() == 3) {
+        if (event.getKeyCode() == 3) {
             if(homeBinding) {
                 startActivity(LAUNCHER_INTENT);
                 return true;
