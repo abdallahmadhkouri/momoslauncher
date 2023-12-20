@@ -1,3 +1,4 @@
+# [ci skip]
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
 
