@@ -154,7 +154,6 @@ Column {
 
             Component.onCompleted: {
                 if ((appImg.status === Image.Ready || appImg.status === Image.Null) && appDeleg.index === 0 && !list.firstImageLoadedEmitted) {
-                    __platform.stopFullStartuptrace();
                     list.firstImageLoadedEmitted = true;
                 }
             }
