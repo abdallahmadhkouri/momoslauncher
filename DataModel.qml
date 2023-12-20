@@ -8,7 +8,6 @@ Item {
 
     property alias allCountriesDatastore: mainSettings.allCountriesDatastore
     property alias allCountriesModel: allCountriesModel
-    property bool askedForAccessibility: false
     property bool autocompleteLoading
     property alias backgroundType: mainSettings.backgroundType
     property string city: ""
@@ -19,7 +18,7 @@ Item {
     property string googleApiKey: "REMOVED"
     property alias gradColor1: mainSettings.gradColor1
     property alias gradColor2: mainSettings.gradColor2
-    property bool homeBinding: true
+    property bool homeBinding: false
     property alias imageUrl: mainSettings.imageUrl
     property alias imgAuthor: mainSettings.imgAuthor
     property alias imgSource: mainSettings.imgSource
@@ -167,15 +166,6 @@ Item {
         allCountriesXhr.send();
     }
 
-    onHomeBindingChanged: if (Qt.platform.os === "android") {
-        if (homeBinding === true) {
-            __platform.sendCode(25);
-        } else {
-            __platform.sendCode(26);
-        }
-        __platform.crashlyticsSetCustomKey("modelData.homeBinding", homeBinding);
-    }
-
     Settings {
         id: mainSettings
 
@@ -187,7 +177,6 @@ Item {
         property alias firstLaunch: modelData.firstLaunch
         property color gradColor1
         property color gradColor2
-        property alias homeBinding: modelData.homeBinding
         property url imageUrl
         property string imgAuthor
         property string imgSource

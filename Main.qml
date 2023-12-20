@@ -30,6 +30,20 @@ Window {
     Component.onCompleted: {
         dataModel.fetchData();
         resetInactivity();
+        if (!__platform.isAccessEnabled()) {
+            dataModel.homeBinding = false;
+        } else {
+            dataModel.homeBinding = true;
+        }
+        // if (dataModel.firstLaunch === true) {
+        //     // stepper.open();
+        //     // stepper.forceActiveFocus();
+        //     //Set default background
+        //     dataModel.backgroundType = 1;
+        //     dataModel.imageUrl = "https://momoslauncher.web.app/pexels-asad-photo-maldives-3601453.jpg";
+        //     dataModel.imgAuthor = "Asad Photo Maldives";
+        //     dataModel.imgSource = "Pexels";
+        // }
     }
     Keys.onPressed: {
         resetInactivity();
@@ -38,23 +52,20 @@ Window {
     Connections {
         function onStateChanged() {
             //when Home button is pressed drawers should be closed
+            // print("---  qml :", Qt.application.state);
             settingsMenu.close();
-            //            if (launcherLdr.active)
-            launcherLdr.item.addingListDrawer.close();//when Home button is pressed drawers should be closed
+            launcherLdr.item.addingListDrawer.close();
             backgroundmanager.close();
             widgetManager.appEditorChoosePopup.close();
             widgetManager.layoutPopup.close();
+            accessibilityPopup.close();
+            stepper.close();
             if (Qt.application.state === Qt.ApplicationActive) {
+                launcherLdr.forceActiveFocus();
                 resetInactivity();
-                //                console.log("-----Qt.ApplicationActive-----", Qt.application.state)
                 if (!__platform.isAccessEnabled()) {
                     dataModel.homeBinding = false;
-                } else if (__platform.isAccessEnabled() && dataModel.askedForAccessibility === true) {
-                    dataModel.homeBinding = true;
-                    dataModel.manuallyDisabledAccessibility = false;
-                    dataModel.askedForAccessibility = false;
-                    dataModel.manuallyDisabledAccessibility = false;
-                } else if (__platform.isAccessEnabled() && dataModel.manuallyDisabledAccessibility === false) {
+                } else {
                     dataModel.homeBinding = true;
                 }
                 if (dataModel.firstLaunch === true) {
@@ -124,15 +135,13 @@ Window {
                 Keys.onPressed: function (event) {
                     if (event.key === TeleCommande.ok || event.key === Qt.Key_Return) {
                         event.accepted = true;
-                        dataModel.askedForAccessibility = true;
                         accessibilityPopup.close();
                         __platform.launchAccessibilitySettings();
                     }
-                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                                                          {
+                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                                                                                                         {
                         event.accepted = true;
                         accessibilityPopup.close();
                         head.setDefault.forceActiveFocus();
-                        //                        launcherLdr.forceActiveFocus()
                     }
                 }
             }

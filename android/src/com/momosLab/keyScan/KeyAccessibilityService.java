@@ -1,7 +1,7 @@
 package com.momosLab.keyScan;
 
 import android.accessibilityservice.AccessibilityService;
-//import android.util.Log;
+import android.util.Log;
 import android.content.Intent;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
@@ -25,8 +25,25 @@ public class KeyAccessibilityService extends AccessibilityService {
         LAUNCHER_INTENT = new Intent(this, com.momosLab.momosLauncher.Launcher.class)
         .setAction(Intent.ACTION_VIEW)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-         .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         // crashlytics.log("KeyAccessibilityService onCreate");
+    }
+
+    @Override
+    public void onAccessibilityEvent(AccessibilityEvent event) {
+        // Log.i("____________Event :", String.valueOf(event.getClassName()));
+        if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            // Log.i("____________Event TYPE_WINDOW_STATE_CHANGED:", String.valueOf(event.getClassName()));
+            if (
+            event.getClassName().equals("com.google.android.tvlauncher.BootHelperEmptyActivity") || // (appears after sleep)
+            event.getClassName().equals("com.google.android.tvlauncher.MainActivity") ||  // (default launcher)
+            event.getClassName().equals("com.google.android.apps.tv.launcherx.coreservices.bootmode.DispatchActivity") || //GoogleTV-API33/34 (appears after sleep)
+            event.getClassName().equals("com.google.android.apps.tv.launcherx.home.HomeActivity")) //GoogleTV-API33/34 (default launcher)
+            {
+                // The home screen is showing
+                 startActivity(LAUNCHER_INTENT);
+            }
+        }
     }
 
     @Override
@@ -38,16 +55,16 @@ public class KeyAccessibilityService extends AccessibilityService {
     }
 
     public static void setCode(int code) {
-        // crashlytics.log("KeyAccessibilityService setCode: " + code);
-         if(code == 26) {
-            homeBinding = false;
-        // crashlytics.setCustomKey("homeBinding java", false);
-        // Log.i(LOG_TAG, "Home binding disabled");
-         } else if(code == 25) {
-            homeBinding = true;
-        // crashlytics.setCustomKey("homeBinding java", true);
-        // Log.i(LOG_TAG, "Home binding enabled");
-         }
+        // // crashlytics.log("KeyAccessibilityService setCode: " + code);
+        //  if(code == 26) {
+        //     homeBinding = false;
+        // // crashlytics.setCustomKey("homeBinding java", false);
+        // // Log.i(LOG_TAG, "Home binding disabled");
+        //  } else if(code == 25) {
+        //     homeBinding = true;
+        // // crashlytics.setCustomKey("homeBinding java", true);
+        // // Log.i(LOG_TAG, "Home binding enabled");
+        //  }
     }
 
     @Override
@@ -55,26 +72,24 @@ public class KeyAccessibilityService extends AccessibilityService {
         // int keyCode = event.getKeyCode();
         // crashlytics.log("KeyAccessibilityService onKeyEvent: " + event.getKeyCode());
         // Log.i("onKeyEvent ---------------- :", String.valueOf(event.getKeyCode()));
-        
+
         // Ignore key repeat events
         // if (event.getRepeatCount() > 0) {
         //     return false;
         // }
-        if (event.getKeyCode() == 3) {
-            if(homeBinding) {
-                startActivity(LAUNCHER_INTENT);
-                return true;
-            } else {
-                return false;
-                // return super.onKeyEvent(event);
-            }
-        }
+
+        // if (event.getKeyCode() == 3) {
+        //     if(homeBinding) {
+        //         startActivity(LAUNCHER_INTENT);
+        //         return true;
+        //     } else {
+        //         return false;
+        //         // return super.onKeyEvent(event);
+        //     }
+        // }
         // return super.onKeyEvent(event);
         return false;
     }
-
-    @Override
-    public void onAccessibilityEvent(AccessibilityEvent event) { }
 
     @Override
     public void onInterrupt() {  }

@@ -394,38 +394,11 @@ Drawer {
                         enabled: true
                         focus: true
 
-                        Component.onCompleted: {
-                            if (!__platform.isAccessEnabled()) {
-                                dataModel.homeBinding = false;
-                                homeBingSwitch.checked = dataModel.homeBinding;
-                            }
-                        }
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok) {
-                                if (homeBingSwitch.checked) {
-                                    dataModel.homeBinding = false;
-                                    dataModel.manuallyDisabledAccessibility = true;
-                                } else
-                                //Now we are going to activate the switch
-                                if (__platform.isAccessEnabled()) {
-                                    dataModel.homeBinding = true;
-                                    dataModel.manuallyDisabledAccessibility = false;
-                                    homeBingSwitch.forceActiveFocus();
-                                } else if (!__platform.isAccessEnabled()) {
-                                    dataModel.homeBinding = false;
-                                    accessibilityPopup.open();
-                                    openSettingsButton.forceActiveFocus();
-                                    event.accepted = true;
-                                }
+                                accessibilityPopup.open();
+                                openSettingsButton.forceActiveFocus();
                             }
-                        }
-
-                        Connections {
-                            function onHomeBindingChanged() {
-                                homeBingSwitch.checked = dataModel.homeBinding;
-                            }
-
-                            target: dataModel
                         }
                     }
                 }
