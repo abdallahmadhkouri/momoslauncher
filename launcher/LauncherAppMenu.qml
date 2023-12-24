@@ -42,6 +42,9 @@ Menu {
 
         height: 35
 
+        // icon.source: "../images/add_home_FILL0_wght500_GRAD0_opsz24.png"
+        // text: "Move"
+
         onTriggered: {
             dropDownMenu.selected = true;
             deleteButton.forceActiveFocus();
@@ -60,22 +63,16 @@ Menu {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 11
 
-            Text {
+            IconImage {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Material.primaryTextColor
-                font.family: "Material Design Icons"
-                font.pixelSize: 23
-                style: Text.Normal
-                styleColor: "black"
-                text: "&#xF04E1"
-                textFormat: Text.RichText
+                source: "../images/swap-horizontal-custom.png"
             }
             Text {
-                id: name
-
                 anchors.verticalCenter: parent.verticalCenter
                 color: Material.primaryTextColor
-                font.pixelSize: 12
+                font.bold: true
+                font.pixelSize: 13
                 text: qsTr("Move")
             }
         }
@@ -84,6 +81,9 @@ Menu {
         id: rmv
 
         height: 35
+
+        // icon.source: "../images/star-remove-outline-custom.png"
+        // text: "Remove"
 
         onTriggered: {
             list.focus = true;
@@ -108,20 +108,16 @@ Menu {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 11
 
-            Text {
+            IconImage {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Material.primaryTextColor
-                font.family: "Material Design Icons"
-                font.pixelSize: 23
-                style: Text.Normal
-                styleColor: "black"
-                text: "&#xF1569"
-                textFormat: Text.RichText
+                source: "../images/star-remove-outline-custom.png"
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Material.primaryTextColor
-                font.pixelSize: 12
+                font.bold: true
+                font.pixelSize: 13
                 text: qsTr("Remove")
             }
         }

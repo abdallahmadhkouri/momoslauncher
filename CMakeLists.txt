@@ -149,10 +149,14 @@ qt_add_qml_module(${targetName}
     # mdi/Mdi.qml
     RESOURCES
     # mdi/materialdesignicons-webfont.ttf
-    images/add_home_FILL0_wght500_GRAD0_opsz24.png
-    images/image_FILL0_wght500_GRAD0_opsz24.png
-    images/tune_FILL0_wght500_GRAD0_opsz24.png
-    images/widgets_FILL0_wght500_GRAD0_opsz24.png
+
+    images/star-remove-outline-custom.png
+    images/swap-horizontal-custom.png
+
+    images/cog-custom.png
+    images/home-alert-custom.png
+    images/widgets-custom.png
+    images/image-custom.png
 )
 
 # set_target_properties(${targetName} PROPERTIES
