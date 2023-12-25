@@ -138,7 +138,7 @@ Window {
                         accessibilityPopup.close();
                         __platform.launchAccessibilitySettings();
                     }
-                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                                                                                                                      {
+                    if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                                                                                                                                                          {
                         event.accepted = true;
                         accessibilityPopup.close();
                         head.setDefault.forceActiveFocus();
@@ -463,6 +463,15 @@ Window {
             anchors.rightMargin: window.height * 0.03
             anchors.top: parent.top
             anchors.topMargin: window.height * 0.02
+
+            Rectangle {
+                anchors.fill: parent
+                // anchors.rightMargin: 12
+                color: "black"
+                opacity: 0.15
+                radius: 8
+                z: -3
+            }
         }
         Loader {
             id: launcherLdr

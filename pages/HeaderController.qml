@@ -18,7 +18,7 @@ RowLayout {
     property alias widgets: _widgets
 
     // opacity: widgetManager.layoutPopup.opened ? .2 : 1
-    spacing: 20
+    spacing: 11
 
     FocusZone {
         id: _setDefault
@@ -57,7 +57,7 @@ RowLayout {
         KeyNavigation.right: widgets
         Layout.preferredHeight: row.pHeight
         Layout.preferredWidth: row.pWidth
-        iconColor: focus ? "black" : "lightgrey"
+        iconColor: focus ? "black" : "white"
         iconTxt: "Background"
         // iconUrl: "../images/image_FILL0_wght500_GRAD0_opsz24.png"
         iconUrl: "../images/image-custom.png"
@@ -81,7 +81,7 @@ RowLayout {
         KeyNavigation.right: appSettings
         Layout.preferredHeight: row.pHeight
         Layout.preferredWidth: row.pWidth
-        iconColor: focus ? "black" : "lightgrey"
+        iconColor: focus ? "black" : "white"
         iconTxt: "Widgets"
         // iconUrl: "../images/widgets_FILL0_wght500_GRAD0_opsz24.png"
         iconUrl: "../images/widgets-custom.png"
@@ -103,7 +103,7 @@ RowLayout {
         KeyNavigation.left: widgets
         Layout.preferredHeight: row.pHeight
         Layout.preferredWidth: row.pWidth
-        iconColor: focus ? "black" : "lightgrey"
+        iconColor: focus ? "black" : "white"
         iconTxt: "Settings"
         // iconUrl: "../images/tune_FILL0_wght500_GRAD0_opsz24.png"
         iconUrl: "../images/cog-custom.png"

@@ -27,17 +27,20 @@ Rectangle {
     // }
     onFocusChanged: txt.opacity = focus ? 1 : 0
 
-    MultiEffect {
-        anchors.fill: icn
-        shadowBlur: 0.5 // Change this to the amount of blur you want for the shadow
-        shadowColor: "black" // Change this to the color you want for the shadow
-        shadowEnabled: true
-        shadowHorizontalOffset: 2 // Change this to the horizontal offset you want for the shadow
-        shadowOpacity: 0.5 // Change this to the opacity you want for the shadow
+    // MultiEffect {
+    //     id: effct
 
-        shadowVerticalOffset: 2 // Change this to the vertical offset you want for the shadow
-        source: icn
-    }
+    //     anchors.fill: icn
+    //     shadowBlur: 0.5 // Change this to the amount of blur you want for the shadow
+    //     shadowColor: "black" // Change this to the color you want for the shadow
+    //     shadowEnabled: true
+    //     shadowHorizontalOffset: 2 // Change this to the horizontal offset you want for the shadow
+    //     shadowOpacity: 0.9 // Change this to the opacity you want for the shadow
+
+    //     shadowVerticalOffset: 2 // Change this to the vertical offset you want for the shadow
+    //     source: icn
+    //     // visible: icn.color !== "#000000"
+    // }
     IconImage {
         id: icn
 
