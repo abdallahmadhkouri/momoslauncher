@@ -53,7 +53,7 @@ qt_add_executable(${targetName}
     ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.cpp
     # appsmodel.h
     # appsmodel.cpp
-    android/proguard-rules.pro
+    android/proguard-rules.pro    
 )
 set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
 set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
@@ -137,6 +137,7 @@ qt_add_qml_module(${targetName}
     pages/SettingsMenu.qml
     pages/HeaderController.qml
     pages/UITour.qml
+    pages/AccessibilityPopup.qml
     launcher/Launcher.qml
     launcher/LauncherAppMenu.qml
     launcher/LauncherDataModel.qml

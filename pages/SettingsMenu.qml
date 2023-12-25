@@ -397,7 +397,6 @@ Drawer {
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok) {
                                 accessibilityPopup.open();
-                                openSettingsButton.forceActiveFocus();
                             }
                         }
                     }

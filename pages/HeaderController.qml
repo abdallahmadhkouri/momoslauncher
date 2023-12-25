@@ -39,7 +39,6 @@ RowLayout {
             if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
                 if (!__platform.isAccessEnabled()) {
                     accessibilityPopup.open();
-                    openSettingsButton.forceActiveFocus();
                     event.accepted = true;
                 } else if (event.key === TeleCommande.back) {
                     event.accepted = true;
