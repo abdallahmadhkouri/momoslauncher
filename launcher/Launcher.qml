@@ -46,37 +46,37 @@ Item {
             height: list.height * 0.65
             width: height * 1.7
 
-            MouseArea {
-                anchors.fill: parent
+            // MouseArea {
+            //     anchors.fill: parent
 
-                onPressed: {
-                    launcherRoot.buttonPressed();
-                    if (!deleteButton.focus) {
-                        if (launcherDataModel.appsModel.get(index).packageName !== "plus") {
-                            list.currentIndex = index;
-                            timer.start();
-                            list.returnPressed = true;
-                        }
-                    } else if (!timer.released)
-                    // print("event.accepted = false");
-                    {
-                    }
-                }
-                onReleased: {
-                    if (timer.released) {
-                        timer.released = false;
-                    } else {
-                        // if (Qt.platform.os === "android") {
-                        timer.stop();
-                        if (launcherDataModel.appsModel.get(index).packageName === "plus") {
-                            launcherDataModel.fetchApplicationList();
-                            addingListDrawer.open();
-                        } else {
-                            __platform.launchApplication(launcherDataModel.appsModel.get(index).packageName);
-                        }
-                    }
-                }
-            }
+            //     onPressed: {
+            //         launcherRoot.buttonPressed();
+            //         if (!deleteButton.focus) {
+            //             if (launcherDataModel.appsModel.get(index).packageName !== "plus") {
+            //                 list.currentIndex = index;
+            //                 timer.start();
+            //                 list.returnPressed = true;
+            //             }
+            //         } else if (!timer.released)
+            //         // print("event.accepted = false");
+            //         {
+            //         }
+            //     }
+            //     onReleased: {
+            //         if (timer.released) {
+            //             timer.released = false;
+            //         } else {
+            //             // if (Qt.platform.os === "android") {
+            //             timer.stop();
+            //             if (launcherDataModel.appsModel.get(index).packageName === "plus") {
+            //                 launcherDataModel.fetchApplicationList();
+            //                 addingListDrawer.open();
+            //             } else {
+            //                 __platform.launchApplication(launcherDataModel.appsModel.get(index).packageName);
+            //             }
+            //         }
+            //     }
+            // }
         }
 
         Keys.onPressed: function (event) {
