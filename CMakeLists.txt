@@ -10,10 +10,18 @@ set(targetName MomosLauncher)
 find_package(Qt6 6.6 COMPONENTS Quick REQUIRED)
 
 if(APPLE)
-find_package(Qt6 6.6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 6.6 COMPONENTS Widgets REQUIRED)
 endif()
 
 qt_standard_project_setup(REQUIRES 6.6)
+
+qt_add_executable(${targetName}
+    ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.cpp
+)
 
 if(ANDROID)
     function(generate_version_code outVar)
@@ -28,109 +36,83 @@ if(ANDROID)
     math(EXPR version_code "${commit_count}+1")
     # Set the output variable
     set(${outVar} ${version_code} PARENT_SCOPE)
-endfunction()
+    endfunction()
 
-generate_version_code(VERSION_CODE)
+    generate_version_code(VERSION_CODE)
 
-function(generate_version_name outVar)
-    # Get the current git commit hash
-    execute_process(
-        COMMAND git rev-parse --short HEAD
-        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-        OUTPUT_VARIABLE commit_hash
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-    )
-# Get the current timestamp
-string(TIMESTAMP current_timestamp "%Y%m%d-%H%M%S" UTC)
-# Combine the version name
-set(version_name "0.0.${VERSION_CODE}-dev-${commit_hash}-${current_timestamp}")
-set(${outVar} ${version_name} PARENT_SCOPE)
-endfunction()
+    function(generate_version_name outVar)
+        # Get the current git commit hash
+        execute_process(
+            COMMAND git rev-parse --short HEAD
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+            OUTPUT_VARIABLE commit_hash
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+        # Get the current timestamp
+        string(TIMESTAMP current_timestamp "%Y%m%d-%H%M%S" UTC)
+        # Combine the version name
+        set(version_name "0.0.${VERSION_CODE}-dev-${commit_hash}-${current_timestamp}")
+        set(${outVar} ${version_name} PARENT_SCOPE)
+    endfunction()
 
-generate_version_name(VERSION_NAME)
+    generate_version_name(VERSION_NAME)
 
-qt_add_executable(${targetName}
-    ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.cpp
-    # appsmodel.h
-    # appsmodel.cpp
-    android/proguard-rules.pro    
-)
-set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
-set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
-set_property(TARGET ${targetName} PROPERTY QT_ANDROID_TARGET_SDK_VERSION 29)
-set_property(TARGET ${targetName} PROPERTY QT_ANDROID_MIN_SDK_VERSION 28)
-set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_CODE ${VERSION_CODE})
-set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_NAME ${VERSION_NAME})
+    set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
+    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
+    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_TARGET_SDK_VERSION 29)
+    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_MIN_SDK_VERSION 28)
+    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_CODE ${VERSION_CODE})
+    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_NAME ${VERSION_NAME})
 
-
-add_custom_target(android
-    SOURCES
-    ${android_package_dir}/AndroidManifest.xml
-    ${android_package_dir}/src/com/momosLab/momosLauncher/Launcher.java
-    ${android_package_dir}/src/com/momosLab/momosLauncher/Autostart.java
-    ${android_package_dir}/src/com/momosLab/momosLauncher/PackagesChangedReceiver.java
-    ${android_package_dir}/src/com/momosLab/keyScan/KeyAccessibilityService.java
-    ${android_package_dir}/build.gradle
-    ${android_package_dir}/gradle.properties
-)
-
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^armv7")
-    message(STATUS "armv7_${VERSION_NAME}")
-
-    set(QT_ANDROID_EXTRA_LIBS
-        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
-        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libcrypto_3.so
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libssl_3.so
-
-        CACHE INTERNAL "")
-    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
-        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so)
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libcrypto_3.so
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libssl_3.so)
-
-
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^aarch64")
-    message(STATUS "arm64_${VERSION_NAME}")
-
-    set(QT_ANDROID_EXTRA_LIBS
-        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
-        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libcrypto_3.so
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libssl_3.so
-        CACHE INTERNAL "")
-    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
-        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
-        # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so)
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libcrypto_3.so
-        ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libssl_3.so)
-
-endif()
-
-else()
-
-    qt_add_executable(${targetName}
-        ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.cpp
+    add_custom_target(android
+        SOURCES
+        ${android_package_dir}/AndroidManifest.xml
+        ${android_package_dir}/src/com/momosLab/momosLauncher/Launcher.java
+        ${android_package_dir}/src/com/momosLab/momosLauncher/Autostart.java
+        ${android_package_dir}/src/com/momosLab/momosLauncher/PackagesChangedReceiver.java
+        ${android_package_dir}/src/com/momosLab/keyScan/KeyAccessibilityService.java
+        ${android_package_dir}/build.gradle
+        ${android_package_dir}/gradle.properties
+        ${android_package_dir}/proguard-rules.pro
     )
 
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^armv7")
+        message(STATUS "armv7_${VERSION_NAME}")
+
+        set(QT_ANDROID_EXTRA_LIBS
+            # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
+            # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libcrypto_3.so
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libssl_3.so
+
+            CACHE INTERNAL "")
+        set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
+            # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libcrypto_3.so
+            # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm/libssl_3.so)
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libcrypto_3.so
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libssl_3.so)
+
+
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^aarch64")
+        message(STATUS "arm64_${VERSION_NAME}")
+
+        set(QT_ANDROID_EXTRA_LIBS
+            # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
+            # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libcrypto_3.so
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libssl_3.so
+            CACHE INTERNAL "")
+        set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
+            # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libcrypto_3.so
+            # ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3.1/arm64/libssl_3.so)
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libcrypto_3.so
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm64/libssl_3.so)
+    endif()
 endif()
 
 set_source_files_properties(controls/TeleCommande.qml PROPERTIES
     QT_QML_SINGLETON_TYPE TRUE
 )
-
-# set_source_files_properties(mdi/Mdi.qml PROPERTIES
-#     QT_QML_SINGLETON_TYPE TRUE
-# )
 
 qt_add_qml_module(${targetName}
     URI momoslaunchermain
@@ -150,9 +132,7 @@ qt_add_qml_module(${targetName}
     controls/TeleCommande.qml
     controls/MomosButton.qml
     controls/HighLighter.qml
-    # mdi/Mdi.qml
     RESOURCES
-    # mdi/materialdesignicons-webfont.ttf
     images/cog-custom.png
     images/home-alert-custom.png
     images/widgets-custom.png
@@ -179,6 +159,7 @@ set_target_properties(${targetName} PROPERTIES
 )
 
 target_link_libraries(${targetName} PRIVATE
+    Qt6::Quick
     digitalClockModuleplugin
     simpleWeatherModuleplugin
     momosServiceModuleplugin
@@ -186,20 +167,11 @@ target_link_libraries(${targetName} PRIVATE
     launcherModuleplugin
 )
 
-target_link_libraries(${targetName}
-    PRIVATE Qt6::Quick
-)
-
 if(APPLE)
     target_link_libraries(${targetName}
         PRIVATE Qt6::Widgets
     )
 endif()
-
-install(TARGETS ${targetName}
-    BUNDLE DESTINATION .
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
-
 
 if(QT_VERSION_MAJOR GREATER_EQUAL 6)
     qt_import_qml_plugins(${PROJECT_NAME})
