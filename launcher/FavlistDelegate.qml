@@ -4,7 +4,7 @@ import QtQuick.Controls.Material
 
 // import QtQuick.Effects
 
-Rectangle {
+Item {
     id: appDeleg
 
     required property string applicationName
@@ -18,8 +18,6 @@ Rectangle {
     function showMenu() {
         dropDownMenu.popup(0, appBanner.height * -1.7);
     }
-
-    color: "transparent"
 
     Column {
         anchors.fill: parent
