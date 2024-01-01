@@ -17,34 +17,6 @@ Item {
             allAppsModel.append(appList[i]);
         }
     }
-    function generateFakeApps() {
-        appsModel.clear();
-        appsModel.append({
-                applicationName: "Fake App 1",
-                packageName: "com.example.fakeapp1"
-            });
-        appsModel.append({
-                applicationName: "Fake App 2",
-                packageName: "com.example.fakeapp2"
-            });
-        appsModel.append({
-                applicationName: "Fake App 3",
-                packageName: "com.example.fakeapp3"
-            });
-        appsModel.append({
-                applicationName: "Fake App 4",
-                packageName: "com.example.fakeapp4"
-            });
-        appsModel.append({
-                applicationName: "Fake App 5",
-                packageName: "com.example.fakeapp4"
-            });
-        appsModel.append({
-                applicationName: "Add application",
-                packageName: "plus"
-            });
-        save();
-    }
     function loadModels() {
         let plus = {
             "applicationName": "Add application",
@@ -99,13 +71,8 @@ Item {
     }
 
     Component.onCompleted: {
-        if (Qt.platform.os === "android") {
-            loadModels();
-            validateAppsModel();
-        } else {
-            // Generate fake applications for testing
-            generateFakeApps();
-        }
+        loadModels();
+        validateAppsModel();
     }
 
     ListModel {
@@ -115,34 +82,6 @@ Item {
     ListModel {
         id: appsModel
 
-    }
-    ListModel {
-        id: fakeAllApps
-
-        ListElement {
-            applicationName: "Fake App 1"
-            packageName: "com.example.fakeapp1"
-        }
-        ListElement {
-            applicationName: "Fake App 2"
-            packageName: "com.example.fakeapp2"
-        }
-        ListElement {
-            applicationName: "Fake App 3"
-            packageName: "com.example.fakeapp3"
-        }
-        ListElement {
-            applicationName: "Fake App 4"
-            packageName: "com.example.fakeapp4"
-        }
-        ListElement {
-            applicationName: "Fake App 5"
-            packageName: "com.example.fakeapp5"
-        }
-        ListElement {
-            applicationName: "Fake App 6"
-            packageName: "com.example.fakeapp6"
-        }
     }
     Connections {
         function onPackagesChanged(packageName) {

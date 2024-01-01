@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls.Material
-import momoslaunchermain
 
 Menu {
     id: dropDownMenu
@@ -50,7 +49,7 @@ Menu {
             deleteButton.forceActiveFocus();
         }
 
-        HighLighter {
+        LauncherHighLighter {
             id: highlight
 
             hasFocus: moveMenuItem.activeFocus
@@ -66,7 +65,7 @@ Menu {
             IconImage {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Material.primaryTextColor
-                source: "../images/swap-horizontal-custom.png"
+                source: "images/swap-horizontal-custom.png"
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -95,7 +94,7 @@ Menu {
             list.model = launcherDataModel.appsModel;
         }
 
-        HighLighter {
+        LauncherHighLighter {
             id: highlight2
 
             hasFocus: rmv.activeFocus
@@ -111,7 +110,7 @@ Menu {
             IconImage {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Material.primaryTextColor
-                source: "../images/star-remove-outline-custom.png"
+                source: "images/star-remove-outline-custom.png"
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter

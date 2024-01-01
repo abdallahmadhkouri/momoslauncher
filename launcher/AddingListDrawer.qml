@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
-import momoslaunchermain
 
 Drawer {
     id: addingListDrawer
@@ -86,6 +85,21 @@ Drawer {
                     height: appBanner2.height * 1.2
                     width: addingListDrawer.width
 
+                    MouseArea {
+                        anchors.fill: parent
+
+                        onClicked: {
+                            launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {
+                                    "applicationName": launcherDataModel.allAppsModel.get(index).applicationName,
+                                    "packageName": launcherDataModel.allAppsModel.get(index).packageName
+                                });
+                            list.model = launcherDataModel.appsModel;
+                            launcherDataModel.save();
+                            addingListDrawer.close();
+                            list.currentIndex = list.model.count - 2;
+                            list.forceActiveFocus();
+                        }
+                    }
                     Rectangle {
                         id: appBanner2
 
@@ -119,7 +133,7 @@ Drawer {
                         wrapMode: Text.Wrap
                     }
                 }
-                highlight: HighLighter {
+                highlight: LauncherHighLighter {
                     hasFocus: addingList.activeFocus
                     //                    height: addingAppDelegate * 1.1
                 }

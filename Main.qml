@@ -8,6 +8,7 @@ import momoslaunchermain
 import widgets.digitalClock
 import widgets.simpleWeather
 import qmlPrayerTimes
+import launcher
 
 Window {
     id: window

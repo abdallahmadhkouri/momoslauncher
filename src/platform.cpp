@@ -1,10 +1,15 @@
 #include <QImage>
 #include "platform.h"
 #include <QCoreApplication>
+#ifdef Q_OS_ANDROID
 #include <qnativeinterface.h>
 #include <QtCore/private/qandroidextras_p.h>
 #include <QJniObject>
 #include <QJniEnvironment>
+#elif defined(Q_OS_MAC)
+#include <QDir>
+#include <QProcess>
+#endif
 
 // return if accessibility is enabled
 bool platform::isAccessEnabled()
@@ -15,6 +20,7 @@ bool platform::isAccessEnabled()
 #endif
 }
 
+#ifdef Q_OS_ANDROID
 // Add JNIEnv* and jobject parameters to match the JNI function signature
 void onPackagesChanged(JNIEnv *env, jobject /* this */, jstring packageName)
 {
@@ -42,6 +48,7 @@ jint JNICALL JNI_OnLoad(JavaVM* vm, void*)
 
     return JNI_VERSION_1_6;
 }
+#endif
 
 // get application list from java and convert to QVariantList format that can be used directly in QML
 QVariantList platform::applicationList()
@@ -65,6 +72,19 @@ QVariantList platform::applicationList()
         data["applicationName"] = applicationName;
         appList.append(data);
     }
+#elif defined(Q_OS_MAC)
+    QDir directory("/Applications");
+    QStringList macAppList = directory.entryList(QStringList() << "*.app", QDir::Dirs);
+
+    for(const QString &appName : macAppList) {
+        QString appNameCopy = appName;
+        appNameCopy.remove(".app");
+
+        QVariantMap data;
+        data["packageName"] = appName;
+        data["applicationName"] = appNameCopy;
+        appList.append(data);
+    }
 #endif
 
     return appList;
@@ -80,10 +100,8 @@ void platform::launchApplication(const QString &packageName)
         "launchApplication",
         "(Ljava/lang/String;)V",
         QJniObject::fromString(packageName).object<jstring>());
-#else
-
-    Q_UNUSED(packageName);
-
+#elif defined(Q_OS_MAC)
+    QProcess::startDetached("open", QStringList() << "-a" << packageName);
 #endif
 }
 
@@ -112,7 +130,9 @@ void platform::launchSettings()
 
 void platform::sendCode(int code)
 {
+    #ifdef Q_OS_ANDROID
     QJniObject::callStaticMethod<void>("com/momosLab/keyScan/KeyAccessibilityService", "setCode", "(I)V", code);
+    #endif
 }
 
 void platform::crashlyticsSetCustomKey(const QString &property, const QString &value)
@@ -125,11 +145,6 @@ void platform::crashlyticsSetCustomKey(const QString &property, const QString &v
         "(Ljava/lang/String;Ljava/lang/String;)V",
         QJniObject::fromString(property).object<jstring>(),
         QJniObject::fromString(value).object<jstring>());
-
-#else
-
-    Q_UNUSED(packageName);
-
 #endif
 }
 
@@ -141,10 +156,6 @@ void platform::crashlyticsLog(const QString &message)
         "crashlyticsLog",
         "(Ljava/lang/String;)V",
         QJniObject::fromString(message).object<jstring>());
-#else
-
-    Q_UNUSED(packageName);
-
 #endif
 
 }

@@ -9,6 +9,10 @@ set(targetName MomosLauncher)
 
 find_package(Qt6 6.6 COMPONENTS Quick REQUIRED)
 
+if(APPLE)
+find_package(Qt6 6.6 REQUIRED COMPONENTS Widgets)
+endif()
+
 qt_standard_project_setup(REQUIRES 6.6)
 
 if(ANDROID)
@@ -112,6 +116,10 @@ else()
 
     qt_add_executable(${targetName}
         ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/iconprovider.cpp
     )
 
 endif()
@@ -138,11 +146,6 @@ qt_add_qml_module(${targetName}
     pages/HeaderController.qml
     pages/UITour.qml
     pages/AccessibilityPopup.qml
-    launcher/Launcher.qml
-    launcher/LauncherAppMenu.qml
-    launcher/LauncherDataModel.qml
-    launcher/AddingListDrawer.qml
-    launcher/FavlistDelegate.qml
     controls/FocusZone.qml
     controls/TeleCommande.qml
     controls/MomosButton.qml
@@ -150,10 +153,6 @@ qt_add_qml_module(${targetName}
     # mdi/Mdi.qml
     RESOURCES
     # mdi/materialdesignicons-webfont.ttf
-
-    images/star-remove-outline-custom.png
-    images/swap-horizontal-custom.png
-
     images/cog-custom.png
     images/home-alert-custom.png
     images/widgets-custom.png
@@ -165,6 +164,7 @@ qt_add_qml_module(${targetName}
 # )
 
 add_subdirectory(services)
+add_subdirectory(launcher)
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/digitalClock)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/simpleWeather)
@@ -183,11 +183,18 @@ target_link_libraries(${targetName} PRIVATE
     simpleWeatherModuleplugin
     momosServiceModuleplugin
     prayerTimesModuleplugin
+    launcherModuleplugin
 )
 
 target_link_libraries(${targetName}
     PRIVATE Qt6::Quick
 )
+
+if(APPLE)
+    target_link_libraries(${targetName}
+        PRIVATE Qt6::Widgets
+    )
+endif()
 
 install(TARGETS ${targetName}
     BUNDLE DESTINATION .

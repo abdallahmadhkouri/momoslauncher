@@ -6,10 +6,11 @@
 #include <QElapsedTimer>
 #endif
 
-#if defined(Q_OS_ANDROID)
+// #if defined(Q_OS_ANDROID)
+// #endif
+
 #include "src/platform.h"
 #include "src/iconprovider.h"
-#endif
 
 int main(int argc, char *argv[])
 {
@@ -25,10 +26,13 @@ int main(int argc, char *argv[])
     app.setApplicationName("Amazing Application");
 
     QQmlApplicationEngine engine;
-    #if defined(Q_OS_ANDROID)
+
+    // #if defined(Q_OS_ANDROID)
+    // #endif
+
     engine.addImageProvider(QLatin1String("icon"), new ImageProvider());
     engine.rootContext()->setContextProperty("__platform", &platform::instance());
-    #endif
+
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
         &app, []() { QCoreApplication::exit(-1); },

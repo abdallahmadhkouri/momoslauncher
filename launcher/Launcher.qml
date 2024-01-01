@@ -1,8 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls.Material
+import QtQuick.Controls
 import QtQuick.Effects
-import momoslaunchermain
 
 Item {
     id: launcherRoot
@@ -44,6 +43,40 @@ Item {
         width: parent.width
 
         delegate: FavlistDelegate {
+            height: list.height * 0.65
+            width: height * 1.7
+
+            MouseArea {
+                anchors.fill: parent
+
+                onPressed: {
+                    launcherRoot.buttonPressed();
+                    if (!deleteButton.focus) {
+                        if (launcherDataModel.appsModel.get(index).packageName !== "plus") {
+                            list.currentIndex = index;
+                            timer.start();
+                            list.returnPressed = true;
+                        }
+                    } else if (!timer.released)
+                    // print("event.accepted = false");
+                    {
+                    }
+                }
+                onReleased: {
+                    if (timer.released) {
+                        timer.released = false;
+                    } else {
+                        // if (Qt.platform.os === "android") {
+                        timer.stop();
+                        if (launcherDataModel.appsModel.get(index).packageName === "plus") {
+                            launcherDataModel.fetchApplicationList();
+                            addingListDrawer.open();
+                        } else {
+                            __platform.launchApplication(launcherDataModel.appsModel.get(index).packageName);
+                        }
+                    }
+                }
+            }
         }
 
         Keys.onPressed: function (event) {
@@ -73,35 +106,20 @@ Item {
                 timer.released = false;
                 event.accepted = false;
             } else {
-                if (Qt.platform.os === "android") {
-                    switch (event.key) {
-                    case 16777221:
-                        timer.stop();
-                        if (launcherDataModel.appsModel.get(currentIndex).packageName === "plus") {
-                            let globalX = (list.currentItem.x - list.currentItem.mapFromGlobal(list.currentItem.x, 0).x) - 60;
-                            launcherDataModel.fetchApplicationList();
-                            addingListDrawer.open();
-                        } else {
-                            __platform.launchApplication(launcherDataModel.appsModel.get(currentIndex).packageName);
-                        }
-                        event.accepted = true;
-                        break;
+                switch (event.key) {
+                case 16777220: //Enter key
+                case 32: // Space
+                case 16777221 //Ok button
+                :
+                    timer.stop();
+                    if (launcherDataModel.appsModel.get(currentIndex).packageName === "plus") {
+                        launcherDataModel.fetchApplicationList();
+                        addingListDrawer.open();
+                    } else {
+                        __platform.launchApplication(launcherDataModel.appsModel.get(currentIndex).packageName);
                     }
-                } else {
-                    switch (event.key) {
-                    case 16777220:
-                        //16777221 || 16777220 || 32:
-                        timer.stop();
-                        if (launcherDataModel.appsModel.get(currentIndex).packageName === "plus") {
-                            let globalX = (list.currentItem.x - list.currentItem.mapFromGlobal(list.currentItem.x, 0).x) - 60;
-                            launcherDataModel.allAppsModel = launcherDataModel.fakeAllApps;
-                            addingListDrawer.open();
-                        } else {
-                            __platform.launchApplication(launcherDataModel.appsModel.get(currentIndex).packageName);
-                        }
-                        event.accepted = true;
-                        break;
-                    }
+                    event.accepted = true;
+                    break;
                 }
             }
         }
@@ -144,8 +162,15 @@ Item {
 
         Keys.onBackPressed: {
             focus = false;
+            list.currentItem.isAnimating = false;
             list.forceActiveFocus();
         }
+        Keys.onEscapePressed: {
+            focus = false;
+            list.currentItem.isAnimating = false;
+            list.forceActiveFocus();
+        }
+        // Keys.on
         Keys.onLeftPressed: {
             if (list.currentIndex > 0) {
                 let new_pos = list.currentIndex - 1;
@@ -157,7 +182,7 @@ Item {
             }
         }
         Keys.onReleased: function (event) {
-            if (event.key === 16777221 & firstRelease === false) {
+            if (event.key === 16777221 | event.key === 16777220 | event.key === 32 & firstRelease === false) {
                 focus = false;
                 list.forceActiveFocus();
             }
