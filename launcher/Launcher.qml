@@ -17,6 +17,29 @@ Item {
         list.currentIndex = 0;
     }
 
+    Timer {
+        id: timer
+
+        property bool released: false
+
+        interval: 600
+        repeat: false
+        running: false
+
+        onTriggered: {
+            list.currentItem.showMenu();
+            released = true;
+        }
+    }
+    Timer {
+        id: delayFocus
+
+        interval: 500
+        repeat: false
+        running: false
+
+        onTriggered: list.forceActiveFocus()
+    }
     LauncherDataModel {
         id: launcherDataModel
 
@@ -44,6 +67,22 @@ Item {
         spacing: 15
         width: parent.width
 
+        add: Transition {
+            NumberAnimation {
+                duration: 200
+                easing.type: Easing.InBounce
+                from: 0
+                properties: "scale"
+                to: 1.0
+            }
+            NumberAnimation {
+                duration: 200
+                easing.type: Easing.InBounce
+                from: 0
+                properties: "opacity"
+                to: 1.0
+            }
+        }
         delegate: FavlistDelegate {
             height: list.height * 0.65
             width: height * 1.7
@@ -79,6 +118,40 @@ Item {
                         }
                     }
                 }
+            }
+        }
+        move: Transition {
+            NumberAnimation {
+                duration: 200
+                properties: "x,y"
+            }
+        }
+        moveDisplaced: Transition {
+            NumberAnimation {
+                duration: 200
+                properties: "x,y"
+            }
+        }
+        remove: Transition {
+            NumberAnimation {
+                duration: 200
+                easing.type: Easing.OutBounce
+                from: 1.0
+                properties: "scale"
+                to: 0
+            }
+            NumberAnimation {
+                duration: 200
+                easing.type: Easing.OutBounce
+                from: 1
+                properties: "opacity"
+                to: 0
+            }
+        }
+        removeDisplaced: Transition {
+            NumberAnimation {
+                duration: 200
+                properties: "x,y"
             }
         }
 
@@ -125,30 +198,6 @@ Item {
                     break;
                 }
             }
-        }
-
-        Timer {
-            id: timer
-
-            property bool released: false
-
-            interval: 600
-            repeat: false
-            running: false
-
-            onTriggered: {
-                list.currentItem.showMenu();
-                released = true;
-            }
-        }
-        Timer {
-            id: delayFocus
-
-            interval: 500
-            repeat: false
-            running: false
-
-            onTriggered: list.forceActiveFocus()
         }
     }
     MouseArea {

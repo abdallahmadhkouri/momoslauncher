@@ -17,8 +17,19 @@ Item {
 
     function showMenu() {
         dropDownMenu.popup(0, appBanner.height * -1.7);
+        timy.start();
     }
 
+    Timer {
+        id: timy
+
+        interval: 450 // 1 millisecond delay
+        running: false
+
+        onTriggered: {
+            dropDownMenu.moveMenuItem.forceActiveFocus();
+        }
+    }
     Column {
         anchors.fill: parent
         spacing: appBanner.height * 0.15
@@ -59,7 +70,8 @@ Item {
             property int shakeIntensity: 4
 
             anchors.horizontalCenter: parent.horizontalCenter
-            color: "dimgray"
+            // color: "dimgray"
+            color: "transparent"
             height: appDeleg.height
             radius: 7
             width: appDeleg.width
@@ -160,30 +172,6 @@ Item {
                     }
                 }
             }
-            // MultiEffect {
-            //     anchors.fill: appImg
-            //     brightness: 0.7
-            //     colorization: 0.7
-            //     //                    saturation: 0.4
-            //     //                    blurEnabled: true
-            //     //                    blurMax: 64
-            //     //                    blur: 1.0
-            //     colorizationColor: "#ffffff"
-            //     //                    //appBanner
-            //     maskEnabled: true
-            //     maskSpreadAtMin: 0.2
-            //     maskThresholdMin: 255
-            //     //                    visible: true
-            //     source: appImg
-
-            //     maskSource: Rectangle {
-            //         color: "black"
-            //         height: appImg.height * 0.9
-            //         radius: 15
-            //         //                        anchors.fill: appImg
-            //         width: appImg.width * 0.9
-            //     }
-            // }
         }
         Text {
             id: appTxt

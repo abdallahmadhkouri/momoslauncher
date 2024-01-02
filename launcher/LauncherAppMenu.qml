@@ -4,6 +4,7 @@ import QtQuick.Controls.Material
 Menu {
     id: dropDownMenu
 
+    property alias moveMenuItem: moveMenuItem
     property bool selected: false
 
     bottomPadding: 2
@@ -37,46 +38,6 @@ Menu {
     }
 
     MenuItem {
-        id: moveMenuItem
-
-        height: 35
-
-        // icon.source: "../images/add_home_FILL0_wght500_GRAD0_opsz24.png"
-        // text: "Move"
-
-        onTriggered: {
-            dropDownMenu.selected = true;
-            deleteButton.forceActiveFocus();
-        }
-
-        LauncherHighLighter {
-            id: highlight
-
-            hasFocus: moveMenuItem.activeFocus
-            height: moveMenuItem.height
-            visible: dropDownMenu.currentIndex === 0
-            width: parent.width
-        }
-        Row {
-            anchors.fill: parent
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 11
-
-            IconImage {
-                anchors.verticalCenter: parent.verticalCenter
-                color: Material.primaryTextColor
-                source: "images/swap-horizontal-custom.png"
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                color: Material.primaryTextColor
-                font.bold: true
-                font.pixelSize: 13
-                text: qsTr("Move")
-            }
-        }
-    }
-    MenuItem {
         id: rmv
 
         height: 35
@@ -99,7 +60,7 @@ Menu {
 
             hasFocus: rmv.activeFocus
             height: rmv.height
-            visible: dropDownMenu.currentIndex === 1
+            visible: dropDownMenu.currentIndex === 0
             width: parent.width
         }
         Row {
@@ -118,6 +79,46 @@ Menu {
                 font.bold: true
                 font.pixelSize: 13
                 text: qsTr("Remove")
+            }
+        }
+    }
+    MenuItem {
+        id: moveMenuItem
+
+        height: 35
+
+        // icon.source: "../images/add_home_FILL0_wght500_GRAD0_opsz24.png"
+        // text: "Move"
+
+        onTriggered: {
+            dropDownMenu.selected = true;
+            deleteButton.forceActiveFocus();
+        }
+
+        LauncherHighLighter {
+            id: highlight
+
+            hasFocus: moveMenuItem.activeFocus
+            height: moveMenuItem.height
+            visible: dropDownMenu.currentIndex === 1
+            width: parent.width
+        }
+        Row {
+            anchors.fill: parent
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 11
+
+            IconImage {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Material.primaryTextColor
+                source: "images/swap-horizontal-custom.png"
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Material.primaryTextColor
+                font.bold: true
+                font.pixelSize: 13
+                text: qsTr("Move")
             }
         }
     }
