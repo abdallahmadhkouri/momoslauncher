@@ -46,16 +46,16 @@ Window {
         //     dataModel.imgSource = "Pexels";
         // }
     }
-    Keys.onPressed: {
-        resetInactivity();
-    }
 
     Connections {
         function onStateChanged() {
             //when Home button is pressed drawers should be closed
             // print("---  qml :", Qt.application.state);
             settingsMenu.close();
-            launcherLdr.item.addingListDrawer.close();
+            if (launcherLdr.item !== null && launcherLdr.item.addingListDrawer !== undefined) {
+                launcherLdr.item.addingListDrawer.close();
+            }
+            // launcherLdr.item.addingListDrawer.close();
             backgroundmanager.close();
             widgetManager.appEditorChoosePopup.close();
             widgetManager.layoutPopup.close();
@@ -414,19 +414,9 @@ Window {
             id: head
 
             anchors.right: parent.right
-            anchors.rightMargin: window.height * 0.03
+            anchors.rightMargin: window.height * 0.024
             anchors.top: parent.top
             anchors.topMargin: window.height * 0.02
-
-            Rectangle {
-                anchors.fill: parent
-
-                // anchors.rightMargin: 12
-                color: "black"
-                opacity: 0.15
-                radius: 8
-                z: -3
-            }
         }
         Loader {
             id: launcherLdr

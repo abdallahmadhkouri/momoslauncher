@@ -4,6 +4,7 @@
 
 #ifndef QT_NO_DEBUG
 #include <QElapsedTimer>
+#include <QQuickWindow>>
 #endif
 
 // #if defined(Q_OS_ANDROID)
@@ -15,6 +16,7 @@
 int main(int argc, char *argv[])
 {
     #ifndef QT_NO_DEBUG
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL); //only for gammaray (doesn't support Metal)
     QElapsedTimer timer;
     timer.start();
     #endif

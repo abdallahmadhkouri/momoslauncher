@@ -70,8 +70,7 @@ Item {
             property int shakeIntensity: 4
 
             anchors.horizontalCenter: parent.horizontalCenter
-            // color: "dimgray"
-            color: "transparent"
+            color: "dimgray"
             height: appDeleg.height
             radius: 7
             width: appDeleg.width

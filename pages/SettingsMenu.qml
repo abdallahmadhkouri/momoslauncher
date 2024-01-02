@@ -21,13 +21,13 @@ Drawer {
     }
 
     //Key Back
-    Keys.onPressed: function (event) {
-        if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
-            event.accepted = true;
-            settingsMenu.close();
-            head.appSettings.forceActiveFocus();
-        }
-    }
+    // Keys.onPressed: function (event) {
+    //     if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+    //         event.accepted = true;
+    //         settingsMenu.close();
+    //         head.appSettings.forceActiveFocus();
+    //     }
+    // }
     onClosed: {
         pane2.finished = true;
         pane2.busy = false;

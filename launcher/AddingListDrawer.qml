@@ -16,13 +16,13 @@ Drawer {
         color: "#aa000000"
     }
 
-    Keys.onPressed: function (event) {
-        if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
-            event.accepted = true;
-            addingListDrawer.close();
-            list.forceActiveFocus();
-        }
-    }
+    // Keys.onPressed: function (event) {
+    //     if (event.key === Qt.Key_Back || event.key === TeleCommande.back) {
+    //         event.accepted = true;
+    //         addingListDrawer.close();
+    //         list.forceActiveFocus();
+    //     }
+    // }
     onClosed: {
         list.forceActiveFocus();
     }
