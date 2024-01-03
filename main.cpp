@@ -4,7 +4,10 @@
 
 #ifndef QT_NO_DEBUG
 #include <QElapsedTimer>
-#include <QQuickWindow>>
+#endif
+
+#ifdef Q_OS_MACOS
+#include <QQuickWindow>> //only for gammaray (doesn't support Metal)
 #endif
 
 // #if defined(Q_OS_ANDROID)
@@ -15,10 +18,13 @@
 
 int main(int argc, char *argv[])
 {
-    #ifndef QT_NO_DEBUG
-    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL); //only for gammaray (doesn't support Metal)
+    #ifndef QT_NO_DEBUG    
     QElapsedTimer timer;
     timer.start();
+    #endif
+
+    #ifdef Q_OS_MACOS
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL); //only for gammaray (doesn't support Metal)
     #endif
 
     QGuiApplication app(argc, argv);
