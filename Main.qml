@@ -54,6 +54,9 @@ Window {
             settingsMenu.close();
             if (launcherLdr.item !== null && launcherLdr.item.addingListDrawer !== undefined) {
                 launcherLdr.item.addingListDrawer.close();
+                if (launcherLdr.item.viewLoader.item !== null)
+                    launcherLdr.item.viewLoader.item.currentItem.dropDownMenu.close();
+                // viewLoader.item.currentItem.showMenu();
             }
             // launcherLdr.item.addingListDrawer.close();
             backgroundmanager.close();
@@ -425,11 +428,14 @@ Window {
             anchors.bottomMargin: window.height * 0.03
             anchors.left: parent.left
             anchors.leftMargin: window.width * 0.04
+            anchors.right: parent.right
+            anchors.rightMargin: window.width * 0.04
             asynchronous: true
             focus: true
-            height: 400
+            height: 80
             opacity: widgetManager.layoutPopup.opened ? .2 : 1
-            width: 600
+
+            // width: parent.width
 
             sourceComponent: Launcher {
                 drawerHeight: window.height

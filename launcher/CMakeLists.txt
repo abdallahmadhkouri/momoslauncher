@@ -11,6 +11,7 @@ qt6_add_qml_module(launcherModule
         LauncherDataModel.qml
         AddingListDrawer.qml
         FavlistDelegate.qml
+        FavgridDelegate.qml
         LauncherHighLighter.qml
     RESOURCES
         images/star-remove-outline-custom.png

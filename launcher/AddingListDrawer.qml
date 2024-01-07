@@ -24,7 +24,7 @@ Drawer {
     //     }
     // }
     onClosed: {
-        list.forceActiveFocus();
+        viewLoader.forceActiveFocus();
     }
     onOpened: {
         addingList.forceActiveFocus();
@@ -95,11 +95,10 @@ Drawer {
                                     "applicationName": launcherDataModel.allAppsModel.get(index).applicationName,
                                     "packageName": launcherDataModel.allAppsModel.get(index).packageName
                                 });
-                            list.model = launcherDataModel.appsModel;
                             launcherDataModel.save();
                             addingListDrawer.close();
-                            list.currentIndex = list.model.count - 2;
-                            list.forceActiveFocus();
+                            viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
+                            viewLoader.forceActiveFocus();
                         }
                     }
                     Rectangle {
@@ -148,22 +147,17 @@ Drawer {
                                 "applicationName": launcherDataModel.allAppsModel.get(currentIndex).applicationName,
                                 "packageName": launcherDataModel.allAppsModel.get(currentIndex).packageName
                             });
-                        list.model = launcherDataModel.appsModel;
                         launcherDataModel.save();
                         addingListDrawer.close();
-                        list.currentIndex = list.model.count - 2;
-                        list.forceActiveFocus();
+                        viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
+                        viewLoader.forceActiveFocus();
                         event.accepted = true;
                         break;
                     case Qt.Key_Menu:
                     case Qt.Key_Back:
-                        addingListDrawer.close();
-                        list.focus = true;
-                        event.accepted = true;
-                        break;
                     case Qt.Key_Escape:
                         addingListDrawer.close();
-                        list.focus = true;
+                        viewLoader.forceActiveFocus();
                         event.accepted = true;
                         break;
                     }

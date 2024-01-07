@@ -30,11 +30,11 @@ Menu {
 
     onClosed: {
         if (!selected) {
-            list.forceActiveFocus();
+            viewLoader.forceActiveFocus();
         }
         selected = false;
         currentIndex = 2;
-        timer.released = false;
+        appMenutimer.released = false;
     }
 
     MenuItem {
@@ -46,13 +46,15 @@ Menu {
         // text: "Remove"
 
         onTriggered: {
-            list.focus = true;
-            delayFocus.start();
+            // delayFocus.start();
+            viewLoader.forceActiveFocus(); //TEST
             dropDownMenu.selected = false;
             //            launcherDataModel.appsModel.splice(list.currentIndex, 1);
-            launcherDataModel.appsModel.remove(list.currentIndex, 1);
+            if (launcherRoot.grid)
+                launcherDataModel.appsModel.remove(grid.currentIndex, 1);
+            else
+                launcherDataModel.appsModel.remove(list.currentIndex, 1);
             launcherDataModel.save();
-            list.model = launcherDataModel.appsModel;
         }
 
         LauncherHighLighter {
@@ -92,7 +94,7 @@ Menu {
 
         onTriggered: {
             dropDownMenu.selected = true;
-            deleteButton.forceActiveFocus();
+            moveHandler.forceActiveFocus();
         }
 
         LauncherHighLighter {

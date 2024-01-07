@@ -8,6 +8,7 @@ Item {
     id: appDeleg
 
     required property string applicationName
+    property alias dropDownMenu: dropDownMenu
     required property int index
 
     //            property bool isSlectedForMoving: false
@@ -18,6 +19,50 @@ Item {
     function showMenu() {
         dropDownMenu.popup(0, appBanner.height * -1.7);
         timy.start();
+    }
+
+    Keys.onPressed: function (event) {
+        launcherRoot.buttonPressed();
+        switch (event.key) {
+        case Qt.Key_Enter:
+        case Qt.Key_Return:
+            if (!moveHandler.focus) {
+                if (launcherDataModel.appsModel.get(currentIndex).packageName !== "plus") {
+                    appMenutimer.start();
+                    returnPressed = true;
+                    event.accepted = true;
+                }
+            } else if (!appMenutimer.released) {
+                event.accepted = false;
+            }
+            break;
+        case Qt.Key_Menu:
+        case Qt.Key_Back:
+            event.accepted = true;
+            break;
+        }
+    }
+    Keys.onReleased: function (event) {
+        if (appMenutimer.released) {
+            appMenutimer.released = false;
+            event.accepted = false;
+        } else {
+            switch (event.key) {
+            case 16777220: //Enter key
+            case 32: // Space
+            case 16777221 //Ok button
+            :
+                appMenutimer.stop();
+                if (launcherDataModel.appsModel.get(currentIndex).packageName === "plus") {
+                    launcherDataModel.fetchApplicationList();
+                    addingListDrawer.open();
+                } else {
+                    __platform.launchApplication(launcherDataModel.appsModel.get(currentIndex).packageName);
+                }
+                event.accepted = true;
+                break;
+            }
+        }
     }
 
     Timer {
