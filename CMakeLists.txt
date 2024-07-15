@@ -59,7 +59,7 @@ if(ANDROID)
 
     set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
-    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_TARGET_SDK_VERSION 29)
+    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_TARGET_SDK_VERSION 33)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_MIN_SDK_VERSION 28)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_CODE ${VERSION_CODE})
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_NAME ${VERSION_NAME})
