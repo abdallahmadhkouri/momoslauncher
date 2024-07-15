@@ -47,8 +47,10 @@ Item {
                 // if (Qt.platform.os === "android") {
                 appMenutimer.stop();
                 if (launcherDataModel.appsModel.get(index).packageName === "plus") {
-                    launcherDataModel.fetchApplicationList();
-                    addingListDrawer.open();
+                    if (launcherRoot.lockAddition === false) {
+                        launcherDataModel.fetchApplicationList();
+                        addingListDrawer.open();
+                    }
                 } else {
                     __platform.launchApplication(launcherDataModel.appsModel.get(index).packageName);
                 }
@@ -155,6 +157,7 @@ Item {
             color: appDeleg.packageName === "plus" ? "dimgray" : "transparent"
             height: appDeleg.height * 0.6
             radius: 7
+            visible: !(launcherRoot.lockAddition && appDeleg.packageName === "plus")
             width: appDeleg.width * 0.6
 
             ParallelAnimation {
@@ -238,6 +241,7 @@ Item {
                 font.pixelSize: appDeleg.packageName === "plus" ? 50 : 10
                 font.weight: Font.Bold
                 text: appDeleg.packageName === "plus" ? "+" : ""
+                visible: !(launcherRoot.lockAddition && appDeleg.packageName === "plus")
                 wrapMode: Text.Wrap
             }
             Image {
@@ -246,6 +250,7 @@ Item {
                 anchors.fill: parent
                 asynchronous: true
                 source: appDeleg.packageName === "plus" ? "" : "image://icon/" + appDeleg.packageName
+                visible: !(launcherRoot.lockAddition && appDeleg.packageName === "plus")
 
                 Component.onCompleted: {
                     if ((appImg.status === Image.Ready || appImg.status === Image.Null) && appDeleg.index === 0 && !grid.firstImageLoadedEmitted) {
@@ -265,7 +270,8 @@ Item {
             style: Text.Outline
             styleColor: "black"
             text: appDeleg.applicationName
-            visible: true //appDeleg.isCurrent && grid.activeFocus ? true : false
+            // visible: true //appDeleg.isCurrent && grid.activeFocus ? true : false
+            visible: !(launcherRoot.lockAddition && appDeleg.packageName === "plus")
             width: appBanner.width
         }
     }

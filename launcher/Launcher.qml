@@ -10,6 +10,7 @@ Item {
     property int drawerHeight
     property bool enableTouchSupport: false
     property bool grid: false
+    property bool lockAddition: false
     property alias viewLoader: viewLoader
 
     signal buttonPressed
