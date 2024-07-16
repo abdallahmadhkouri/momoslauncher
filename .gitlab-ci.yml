@@ -9,7 +9,7 @@ stages:
 "Android build":
   stage : build
   image:
-    name: "stateoftheartio/qt6:6.7-android-aqt"
+    name: "stateoftheartio/qt6:6.6-android-aqt"
     entrypoint: [""]
   variables:
     GIT_DEPTH: 0
