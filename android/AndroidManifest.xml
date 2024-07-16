@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.momoslab.momosLauncher" android:installLocation="auto" android:versionCode="-- %%INSERT_VERSION_CODE%% --" android:versionName="-- %%INSERT_VERSION_NAME%% --">
 <!-- %%INSERT_PERMISSIONS -->
 <uses-permission android:name="android.permission.BIND_ACCESSIBILITY_SERVICE"/>
+<!--<uses-permission android:name="android.permission.BIND_ACCESSIBILITY_SERVICE"/>-->
 <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
 <!--    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -49,8 +50,8 @@ android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
 <action android:name="android.intent.action.USER_PRESENT" />
 </intent-filter>
 </receiver>-->
-
-<service android:name="com.momosLab.keyScan.KeyAccessibilityService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+<!--<service android:name="com.momosLab.keyScan.KeyAccessibilityService" android:exported="true">-->
+<service android:name="com.momosLab.keyScan.KeyAccessibilityService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
 <intent-filter>
 <action android:name="android.accessibilityservice.AccessibilityService" />
 </intent-filter>
@@ -62,5 +63,4 @@ android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
 <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
 
 <uses-permission android:name="android.permission.BROADCAST_PACKAGE_REMOVED" />
-<uses-permission android:name="android.permission.READ_PHONE_STATE" />
 </manifest>
