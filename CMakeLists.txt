@@ -7,13 +7,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(targetName MomosLauncher)
 
-find_package(Qt6 6.6 COMPONENTS Quick REQUIRED)
+find_package(Qt6 6.7 COMPONENTS Quick REQUIRED)
 
 if(APPLE)
-find_package(Qt6 6.6 COMPONENTS Widgets REQUIRED)
+find_package(Qt6 6.7 COMPONENTS Widgets REQUIRED)
 endif()
 
-qt_standard_project_setup(REQUIRES 6.6)
+qt_standard_project_setup(REQUIRES 6.7)
 
 qt_add_executable(${targetName}
     ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
@@ -59,10 +59,12 @@ if(ANDROID)
 
     set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
-    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_TARGET_SDK_VERSION 33)
+    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_TARGET_SDK_VERSION 29)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_MIN_SDK_VERSION 28)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_CODE ${VERSION_CODE})
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_NAME ${VERSION_NAME})
+    # set_property(TARGET ${targetName} PROPERTY QT_ANDROID_ABIS "armeabi-v7a;arm64-v8a")
+
 
     add_custom_target(android
         SOURCES
