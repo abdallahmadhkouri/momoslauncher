@@ -33,6 +33,8 @@ stages:
       # - /builds/company31/momoslauncher/artifacts
       - /builds/company31/momoslauncher/momoslauncher_armv7.apk
       - /builds/company31/momoslauncher/version_name.txt
+  except:
+    - tags
 
 "Android launch time tests":
   stage: test
@@ -62,6 +64,8 @@ stages:
       - launchTimeStats.txt
   dependencies:
     - Android debug build
+  except:
+    - tags
 
 "Android release build":
   stage: build
