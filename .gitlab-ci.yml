@@ -5,6 +5,8 @@ variables:
 stages:
   - build
   - test
+  - deploy
+
 
 "Android debug build":
   stage : build
@@ -106,5 +108,29 @@ stages:
       - /builds/company31/momoslauncher/momoslauncher_armv7.apk
       - /builds/company31/momoslauncher/version_name_release_aab.txt
 
+  only:
+    - tags
+
+"Deploy to Google Play":
+  stage: deploy
+  image: "fastlanetools/fastlane:latest"
+  script:
+    - |
+      echo '
+      json_key_file_data = ENV["SUPPLY_JSON_KEY_DATA"]
+      json_key_file = "key.json"
+      File.open(json_key_file, "w") do |f|
+        f.write(json_key_file_data)
+      end
+      upload_to_play_store(
+        track: "internal",
+        aab: "/builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab",
+        json_key: json_key_file,
+        package_name: ENV["SUPPLY_PACKAGE_NAME"]
+      )
+      ' > fastlane/Fastfile
+    - fastlane run upload_to_play_store
+  dependencies:
+    - Android release build
   only:
     - tags
