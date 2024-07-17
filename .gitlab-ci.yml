@@ -61,7 +61,7 @@ stages:
     paths:
       - launchTimeStats.txt
   dependencies:
-    - Android build
+    - Android debug build
 
 "Android release build":
   stage: build
@@ -93,8 +93,6 @@ stages:
     - jarsigner -verbose -keystore ./secure_files/android_release.keystore -storepass $KEYSTORE_PASSWORD /builds/company31/momoslauncher/momoslauncher_armv7.aab $KEYSTORE_ALIAS
     - jarsigner -verbose -keystore ./secure_files/android_release.keystore -storepass $KEYSTORE_PASSWORD /builds/company31/momoslauncher/momoslauncher_armv7.apk $KEYSTORE_ALIAS
 
-
-
   artifacts:
     name: "release-$CI_COMMIT_REF_NAME"
     paths:
@@ -103,7 +101,6 @@ stages:
       - /builds/company31/momoslauncher/momoslauncher_armv7.aab
       - /builds/company31/momoslauncher/momoslauncher_armv7.apk
       - /builds/company31/momoslauncher/version_name_release_aab.txt
-  dependencies:
-    - Android build
+
   only:
     - tags
