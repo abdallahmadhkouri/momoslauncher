@@ -92,10 +92,10 @@ stages:
     - mv build/android-build/build/outputs/bundle/release/android-build-release.aab /builds/company31/momoslauncher/momoslauncher_armv7.aab
     - mv build/android-build/build/outputs/apk/release/android-build-release-unsigned.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
-    - jarsigner -verbose -keystore ./secure_files/android_release.keystore -storepass $KEYSTORE_PASSWORD /builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab $KEYSTORE_ALIAS
-    - jarsigner -verbose -keystore ./secure_files/android_release.keystore -storepass $KEYSTORE_PASSWORD /builds/company31/momoslauncher/momoslauncher_arm64_v8a.apk $KEYSTORE_ALIAS
-    - jarsigner -verbose -keystore ./secure_files/android_release.keystore -storepass $KEYSTORE_PASSWORD /builds/company31/momoslauncher/momoslauncher_armv7.aab $KEYSTORE_ALIAS
-    - jarsigner -verbose -keystore ./secure_files/android_release.keystore -storepass $KEYSTORE_PASSWORD /builds/company31/momoslauncher/momoslauncher_armv7.apk $KEYSTORE_ALIAS
+    - jarsigner -verbose -keystore ./secure_files/android_release.keystore -storepass $KEYSTORE_PASSWORD /builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab "$KEYSTORE_ALIAS"
+    - jarsigner -verbose -keystore ./secure_files/android_release.keystore -storepass $KEYSTORE_PASSWORD /builds/company31/momoslauncher/momoslauncher_arm64_v8a.apk "$KEYSTORE_ALIAS"
+    - jarsigner -verbose -keystore ./secure_files/android_release.keystore -storepass $KEYSTORE_PASSWORD /builds/company31/momoslauncher/momoslauncher_armv7.aab "$KEYSTORE_ALIAS"
+    - jarsigner -verbose -keystore ./secure_files/android_release.keystore -storepass $KEYSTORE_PASSWORD /builds/company31/momoslauncher/momoslauncher_armv7.apk "$KEYSTORE_ALIAS"
 
   artifacts:
     name: "release-$CI_COMMIT_REF_NAME"
