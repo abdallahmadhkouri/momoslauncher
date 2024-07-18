@@ -95,7 +95,12 @@ stages:
     - mv build/android-build/build/outputs/apk/release/android-build-release-unsigned.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
     - echo "---------------------"
-    - echo [$KEYSTORE_PASSWORD]
+    - echo [$key_pass]
+    - echo [key_pass]
+    - echo "$key_pass"
+    - echo $key_pass
+    - echo $KEYSTORE_PASSWORD
+    - echo "$KEYSTORE_PASSWORD"
     - ls -la .secure_files
     - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass Company55 /builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab "$KEYSTORE_ALIAS"
     - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass Company55 /builds/company31/momoslauncher/momoslauncher_arm64_v8a.apk "$KEYSTORE_ALIAS"
@@ -132,7 +137,9 @@ stages:
         package_name: ENV["SUPPLY_PACKAGE_NAME"]
       )
       ' > fastlane/Fastfile
-    - fastlane run upload_to_play_store
+    - ls -la fastlane  # Check directory contents
+    - cat fastlane/Fastfile  # Print Fastfile content for verification
+    - fastlane run upload_to_play_store 2>&1 | tee fastlane.log  # Capture fastlane output for debugging
   dependencies:
     - Android release build
   only:
