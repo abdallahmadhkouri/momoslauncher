@@ -94,7 +94,6 @@ stages:
     - mv build/android-build/build/outputs/bundle/release/android-build-release.aab /builds/company31/momoslauncher/momoslauncher_armv7.aab
     - mv build/android-build/build/outputs/apk/release/android-build-release-unsigned.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
-
     - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab "$KEYSTORE_ALIAS"
     - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_arm64_v8a.apk "$KEYSTORE_ALIAS"
     - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_armv7.aab "$KEYSTORE_ALIAS"
@@ -114,8 +113,9 @@ stages:
 
 "Deploy to Google Play":
   stage: deploy
-  image: "fastlanetools/fastlane:latest"
+  image: "ruby:2.7"  # Example: Choose an image with Ruby and fastlane installed
   script:
+    - gem install fastlane -NV  # Install fastlane
     - fastlane supply --track internal --aab "/builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab" --json_key_data "$SUPPLY_JSON_KEY_DATA" --package_name "$SUPPLY_PACKAGE_NAME"
   dependencies:
     - Android release build
