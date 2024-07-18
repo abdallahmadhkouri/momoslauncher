@@ -94,18 +94,11 @@ stages:
     - mv build/android-build/build/outputs/bundle/release/android-build-release.aab /builds/company31/momoslauncher/momoslauncher_armv7.aab
     - mv build/android-build/build/outputs/apk/release/android-build-release-unsigned.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
-    - echo "---------------------"
-    - echo [$key_pass]
-    - echo [key_pass]
-    - echo "$key_pass"
-    - echo $key_pass
-    - echo $KEYSTORE_PASSWORD
-    - echo "$KEYSTORE_PASSWORD"
-    - ls -la .secure_files
-    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass Company55 /builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab "$KEYSTORE_ALIAS"
-    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass Company55 /builds/company31/momoslauncher/momoslauncher_arm64_v8a.apk "$KEYSTORE_ALIAS"
-    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass Company55 /builds/company31/momoslauncher/momoslauncher_armv7.aab "$KEYSTORE_ALIAS"
-    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass Company55 /builds/company31/momoslauncher/momoslauncher_armv7.apk "$KEYSTORE_ALIAS"
+
+    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab "$KEYSTORE_ALIAS"
+    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_arm64_v8a.apk "$KEYSTORE_ALIAS"
+    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_armv7.aab "$KEYSTORE_ALIAS"
+    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_armv7.apk "$KEYSTORE_ALIAS"
 
   artifacts:
     name: "release-$CI_COMMIT_REF_NAME"
@@ -123,23 +116,7 @@ stages:
   stage: deploy
   image: "fastlanetools/fastlane:latest"
   script:
-    - |
-      echo '
-      json_key_file_data = ENV["SUPPLY_JSON_KEY_DATA"]
-      json_key_file = "key.json"
-      File.open(json_key_file, "w") do |f|
-        f.write(json_key_file_data)
-      end
-      upload_to_play_store(
-        track: "internal",
-        aab: "/builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab",
-        json_key: json_key_file,
-        package_name: ENV["SUPPLY_PACKAGE_NAME"]
-      )
-      ' > fastlane/Fastfile
-    - ls -la fastlane  # Check directory contents
-    - cat fastlane/Fastfile  # Print Fastfile content for verification
-    - fastlane run upload_to_play_store 2>&1 | tee fastlane.log  # Capture fastlane output for debugging
+    - fastlane supply --track internal --aab "/builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab" --json_key_data "$SUPPLY_JSON_KEY_DATA" --package_name "$SUPPLY_PACKAGE_NAME"
   dependencies:
     - Android release build
   only:
