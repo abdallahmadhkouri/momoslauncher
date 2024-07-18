@@ -96,7 +96,11 @@ stages:
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
     - echo "---------------------"
     - echo $KEYSTORE_PASSWORD
+    - echo KEYSTORE_PASSWORD
     - echo "$KEYSTORE_PASSWORD"
+    - echo $KEYSTORE_ALIAS
+    - echo KEYSTORE_ALIAS
+    - echo "$KEYSTORE_ALIAS"
     - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass "$KEYSTORE_PASSWORD" /builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab "$KEYSTORE_ALIAS"
     - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass "$KEYSTORE_PASSWORD" /builds/company31/momoslauncher/momoslauncher_arm64_v8a.apk "$KEYSTORE_ALIAS"
     - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass "$KEYSTORE_PASSWORD" /builds/company31/momoslauncher/momoslauncher_armv7.aab "$KEYSTORE_ALIAS"
