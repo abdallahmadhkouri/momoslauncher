@@ -41,14 +41,14 @@ Rectangle {
     //     source: icn
     //     // visible: icn.color !== "#000000"
     // }
-    IconImage {
-        id: icn
+    // IconImage {
+    //     id: icn
 
-        anchors.centerIn: parent
-        asynchronous: true
-        color: root.iconColor //parent.focus ? "black" : "lightgrey"//Material.primaryTextColor
-        source: root.iconUrl
-    }
+    //     anchors.centerIn: parent
+    //     asynchronous: true
+    //     color: root.iconColor //parent.focus ? "black" : "lightgrey"//Material.primaryTextColor
+    //     source: root.iconUrl
+    // }
     Text {
         id: txt
 

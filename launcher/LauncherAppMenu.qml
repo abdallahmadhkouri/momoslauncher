@@ -70,11 +70,11 @@ Menu {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 11
 
-            IconImage {
-                anchors.verticalCenter: parent.verticalCenter
-                color: Material.primaryTextColor
-                source: "images/star-remove-outline-custom.png"
-            }
+            // IconImage {
+            //     anchors.verticalCenter: parent.verticalCenter
+            //     color: Material.primaryTextColor
+            //     source: "images/star-remove-outline-custom.png"
+            // }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Material.primaryTextColor
@@ -110,11 +110,11 @@ Menu {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 11
 
-            IconImage {
-                anchors.verticalCenter: parent.verticalCenter
-                color: Material.primaryTextColor
-                source: "images/swap-horizontal-custom.png"
-            }
+            // IconImage {
+            //     anchors.verticalCenter: parent.verticalCenter
+            //     color: Material.primaryTextColor
+            //     source: "images/swap-horizontal-custom.png"
+            // }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Material.primaryTextColor

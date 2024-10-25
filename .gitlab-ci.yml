@@ -11,7 +11,7 @@ stages:
 "Android debug build":
   stage : build
   image:
-    name: "stateoftheartio/qt6:6.6-android-aqt"
+    name: "stateoftheartio/qt6:6.8-android-aqt"
     entrypoint: [""]
   variables:
     GIT_DEPTH: 0
@@ -72,7 +72,7 @@ stages:
 "Android release build":
   stage: build
   image:
-    name: "stateoftheartio/qt6:6.6-android-aqt"
+    name: "stateoftheartio/qt6:6.8-android-aqt"
     entrypoint: [""]
   variables:
     GIT_DEPTH: 0

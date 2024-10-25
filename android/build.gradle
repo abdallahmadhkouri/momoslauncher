@@ -5,7 +5,9 @@ buildscript {
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:7.4.1'
+//        classpath 'com.android.tools.build:gradle:7.4.1'
+        classpath 'com.android.tools.build:gradle:8.6.0'
+
 
 //        classpath 'com.google.gms:google-services:4.3.15'
 //        classpath 'com.google.firebase:firebase-crashlytics-gradle:2.9.4'
@@ -54,9 +56,13 @@ android {
         }
     }
 
+    namespace androidPackageName
     compileSdkVersion androidCompileSdkVersion.toInteger()
     buildToolsVersion androidBuildToolsVersion
     ndkVersion androidNdkVersion
+
+    // Extract native libraries from the APK
+    packagingOptions.jniLibs.useLegacyPackaging true
 
     sourceSets {
         main {
