@@ -141,6 +141,8 @@ Drawer {
 
                 Keys.onReleased: function (event) {
                     switch (event.key) {
+                    case 16777221:
+                    case 33554431:
                     case Qt.Key_Enter:
                     case Qt.Key_Return:
                         launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {

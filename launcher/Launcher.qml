@@ -239,7 +239,7 @@ Item {
             }
         }
         Keys.onReleased: function (event) {
-            if (event.key === 16777221 | event.key === 16777220 | event.key === 32 & firstRelease === false) {
+            if (event.key === 16777221 | event.key === 16777220 | event.key === 33554431 | event.key === 32 & firstRelease === false) {
                 focus = false;
                 viewLoader.item.forceActiveFocus();
             }

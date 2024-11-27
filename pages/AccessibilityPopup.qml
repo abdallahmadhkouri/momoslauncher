@@ -41,12 +41,12 @@ Popup {
             textSize: 20
 
             Keys.onPressed: function (event) {
-                if (event.key === TeleCommande.ok || event.key === Qt.Key_Return) {
+                if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                     event.accepted = true;
                     accessibilityPopup.close();
                     __platform.launchAccessibilitySettings();
                 }
-                if (event.key === TeleCommande.back) /*|| event.key === TeleCommande.right*/                                                                                                                                                                              {
+                if (event.key === TeleCommande.back || event.key === Qt.Key_Escape) /*|| event.key === TeleCommande.right*/                                                                                                                                                                              {
                     event.accepted = true;
                     accessibilityPopup.close();
                     head.setDefault.forceActiveFocus();

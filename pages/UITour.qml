@@ -321,7 +321,7 @@ Popup {
                             //                        print("back from prevButton")
                             event.accepted = true;
                             stepperPopup.close();
-                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space || event.key === TeleCommande.ok) {
+                        } else if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                             currentIndex -= 1;
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Right) {
@@ -348,7 +348,7 @@ Popup {
                             //                        print("back from closeButton")
                             event.accepted = true;
                             stepperPopup.close();
-                        } else if (event.key === TeleCommande.ok) {
+                        } else if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                             okPressed = true;
                         } else if (event.key === Qt.Key_Right && nextButton.enabled) {
                             nextButton.forceActiveFocus();
@@ -359,7 +359,7 @@ Popup {
                         }
                     }
                     Keys.onReleased: function (event) {
-                        if (event.key === TeleCommande.ok && okPressed) {
+                        if ((event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) && okPressed) {
                             okPressed = false;
                             event.accepted = true;
                             stepperPopup.close();
@@ -378,7 +378,7 @@ Popup {
                             //                        print("back from nextButton")
                             event.accepted = true;
                             stepperPopup.close();
-                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space || event.key === TeleCommande.ok) {
+                        } else if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                             event.accepted = true;
                             currentIndex += 1;
                             //                        highlighterAnimation.start()

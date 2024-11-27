@@ -215,7 +215,7 @@ Item {
                 }
 
                 Keys.onPressed: function (event) {
-                    if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                    if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                         _appEditorChoosePopup.open();
                         _appEditorChoosePopup.forceActiveFocus();
                     }
@@ -282,7 +282,7 @@ Item {
             }
 
             Keys.onPressed: function (event) {
-                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                     let pos = appLayoutEdit.currentIndex;
                     let widget = pluginModel.get(currentIndex).main;
                     switch (pos) {

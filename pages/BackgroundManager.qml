@@ -105,7 +105,7 @@ Popup {
                     width: imagesGridView.cellWidth
 
                     Keys.onPressed: function (event) {
-                        if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                        if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                             backgroundType = 0;
                             backgroundType = 1;
                             imageUrl = "";
@@ -168,7 +168,7 @@ Popup {
                     width: choosePlugin.cellWidth
 
                     Keys.onPressed: function (event) {
-                        if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                        if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                             backgroundType = 1;
                             backgroundType = 0;
                             gradColor1 = Color1;

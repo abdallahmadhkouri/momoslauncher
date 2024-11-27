@@ -24,8 +24,10 @@ Item {
     Keys.onPressed: function (event) {
         launcherRoot.buttonPressed();
         switch (event.key) {
+        case 16777221:
+        case 33554431:
         case Qt.Key_Enter:
-        case Qt.Key_Return:
+        case Qt.Key_Return:            
             if (!moveHandler.focus) {
                 if (launcherDataModel.appsModel.get(currentIndex).packageName !== "plus") {
                     appMenutimer.start();
@@ -50,14 +52,14 @@ Item {
             switch (event.key) {
             case 16777220: //Enter key
             case 32: // Space
-            case 16777221 //Ok button
-            :
+            case 16777221: //Ok button
+            case 33554431: //Ok bluetooth
                 appMenutimer.stop();
                 if (launcherDataModel.appsModel.get(currentIndex).packageName === "plus") {
                     launcherDataModel.fetchApplicationList();
                     addingListDrawer.open();
                 } else {
-                    __platform.launchApplication(launcherDataModel.appsModel.get(currentIndex).packageName);
+                    __platform.launchApplication(launcherDataModel.appsModel.get(currentIndex).packageName); //Launch the app !
                 }
                 event.accepted = true;
                 break;

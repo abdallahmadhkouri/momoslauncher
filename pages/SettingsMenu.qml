@@ -245,7 +245,7 @@ Drawer {
                             }
 
                             Keys.onPressed: function (event) {
-                                if (event.key === TeleCommande.ok || event.key === Qt.Key_Return) {
+                                if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                                     dataModel.cityLat = "";
                                     dataModel.cityLng = "";
                                     cityTextField.text = dataModel.cityModel.get(citiesListView.currentIndex).city; //citiesListView.currentItem.txt.text
@@ -300,7 +300,7 @@ Drawer {
                         text: "System Settings"
 
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
+                            if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                                 event.accepted = true;
                                 __platform.launchSettings();
                             }
@@ -326,7 +326,7 @@ Drawer {
                         text: "Select Country"
 
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === TeleCommande.left) {
+                            if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === TeleCommande.left) {
                                 pane2.visible = true;
                                 pane2.forceActiveFocus();
                             }
@@ -358,7 +358,7 @@ Drawer {
                         text: "Choose City"
 
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === TeleCommande.left) {
+                            if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === TeleCommande.left) {
                                 pane2.visible = true;
                                 pane2.forceActiveFocus();
                             }
@@ -395,7 +395,7 @@ Drawer {
                         focus: true
 
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.ok) {
+                            if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                                 accessibilityPopup.open();
                             }
                         }
@@ -420,7 +420,7 @@ Drawer {
                         text: "How to use the app"
 
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                            if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                                 stepper.open();
                                 settingsMenu.close();
                             }

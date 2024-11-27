@@ -51,7 +51,7 @@ Item {
 
             Keys.onPressed: function (event) {
                 window.resetInactivity();
-                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                     if (!__platform.isAccessEnabled()) {
                         accessibilityPopup.open();
                         event.accepted = true;
@@ -79,7 +79,7 @@ Item {
 
             Keys.onPressed: function (event) {
                 window.resetInactivity();
-                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                     backgroundmanager.open();
                     backgroundmanager.forceActiveFocus();
                 } else if (event.key === TeleCommande.back) {
@@ -103,7 +103,7 @@ Item {
 
             Keys.onPressed: function (event) {
                 window.resetInactivity();
-                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space) {
+                if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                     widgetManager.layoutEditor.show();
                 } else if (event.key === TeleCommande.back) {
                     event.accepted = true;
@@ -125,7 +125,7 @@ Item {
 
             Keys.onPressed: function (event) {
                 window.resetInactivity();
-                if (event.key === TeleCommande.ok || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
+                if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                     settingsMenu.open();
                 } else if (event.key === TeleCommande.back) {
                     event.accepted = true;
