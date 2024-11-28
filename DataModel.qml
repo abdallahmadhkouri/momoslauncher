@@ -135,7 +135,7 @@ Item {
     function loadAllCountriesFromNetwork() {
         allCountriesModel.clear();
         mainSettings.allCountriesDatastore = "";
-        var allCountriesUrl = "https://restcountries.com/v3.1/all";
+        var allCountriesUrl = "https://restcountries.com/v3.1/all?fields=name,cca2,flags,countryCode";
         var allCountriesXhr = new XMLHttpRequest();
         var allCountriesTempModel = [];
         allCountriesXhr.open("GET", allCountriesUrl);
