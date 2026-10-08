@@ -5,7 +5,7 @@
 //#include <QtAndroid>
 #include <QCoreApplication>
 #include <qnativeinterface.h>
-#include <QtCore/private/qandroidextras_p.h>
+#include <QJniObject>
 #else
 #include <QRandomGenerator>
 #include <QFileIconProvider>

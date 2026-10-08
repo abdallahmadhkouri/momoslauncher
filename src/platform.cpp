@@ -3,7 +3,6 @@
 #include <QCoreApplication>
 #ifdef Q_OS_ANDROID
 #include <qnativeinterface.h>
-#include <QtCore/private/qandroidextras_p.h>
 #include <QJniObject>
 #include <QJniEnvironment>
 #elif defined(Q_OS_MAC)
