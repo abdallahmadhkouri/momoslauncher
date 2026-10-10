@@ -10,6 +10,14 @@ Rectangle {
     property url iconUrl
     property int labelsSize: 16
 
+    // Accessibility (2026-10-10, P1): this control *is* a button — it sits in the arrow-key
+    // chain and it opens something — but it is a Rectangle, so nothing downstream knew that.
+    // Naming it once here names every use of it (the four header buttons, the popups).
+    // Metadata only: no focus, no key handling, no actions are touched.
+    Accessible.role: Accessible.Button
+    Accessible.name: iconTxt
+    Accessible.focusable: true
+
     // color: focus ? "white" : "transparent"
     color: "transparent"
 

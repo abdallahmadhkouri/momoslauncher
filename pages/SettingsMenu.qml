@@ -99,6 +99,13 @@ Drawer {
                     model: dataModel.allCountriesModel
 
                     delegate: Rectangle {
+                        id: countryRow
+
+                        // Accessibility (2026-10-10, P1)
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: model.name
+                        Accessible.focusable: true
+
                         color: "transparent"
                         height: 30
                         width: allCountriesListView.width
@@ -222,7 +229,14 @@ Drawer {
                             width: pane2Column.width
 
                             delegate: Rectangle {
+                                id: cityRow
+
                                 property alias txt: cityDelegateText
+
+                                // Accessibility (2026-10-10, P1)
+                                Accessible.role: Accessible.ListItem
+                                Accessible.name: model.city
+                                Accessible.focusable: true
 
                                 color: "transparent"
                                 height: 30
@@ -299,6 +313,11 @@ Drawer {
                         leftPadding: 22
                         text: "System Settings"
 
+                        // Accessibility (2026-10-10, P1): a focusable Label acting as a button.
+                        Accessible.role: Accessible.Button
+                        Accessible.name: text
+                        Accessible.focusable: true
+
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
                                 event.accepted = true;
@@ -324,6 +343,10 @@ Drawer {
                         font.weight: Font.Bold
                         leftPadding: 22
                         text: "Select Country"
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: text
+                        Accessible.focusable: true
 
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === TeleCommande.left) {
@@ -356,6 +379,10 @@ Drawer {
                         font.weight: Font.Bold
                         leftPadding: 22
                         text: "Choose City"
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: text
+                        Accessible.focusable: true
 
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === TeleCommande.left) {
@@ -390,6 +417,9 @@ Drawer {
                     Switch {
                         id: homeBingSwitch
 
+                        // Accessibility (2026-10-10, P1)
+                        Accessible.name: "Default launcher (home button)"
+
                         checked: dataModel.homeBinding
                         enabled: true
                         focus: true
@@ -418,6 +448,10 @@ Drawer {
                         font.weight: Font.Bold
                         leftPadding: 22
                         text: "How to use the app"
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: text
+                        Accessible.focusable: true
 
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
@@ -451,6 +485,11 @@ Drawer {
                         font.weight: Font.Bold
                         leftPadding: 22
                         text: "Application version"
+
+                        // Informational, not a button — it is in the list, but pressing OK does
+                        // nothing, and saying so is better than pretending otherwise.
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text + ": " + Application.version
                     }
                     Label {
                         color: textColor

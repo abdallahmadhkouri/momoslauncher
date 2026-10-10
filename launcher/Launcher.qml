@@ -63,6 +63,11 @@ Item {
             model: launcherDataModel.appsModel
             //        opacity: addingList.activeFocus ? 0.3 : 1
             orientation: ListView.Horizontal
+
+            // Accessibility (2026-10-10, P1): name the view itself, so an assistant (or a test)
+            // can tell the favourites row from the favourites grid without guessing.
+            Accessible.role: Accessible.List
+            Accessible.name: "Favourite apps (list)"
             spacing: 15
             visible: !launcherRoot.grid
 
@@ -142,6 +147,10 @@ Item {
             anchors.fill: parent
             cellHeight: grid.width * 0.25
             cellWidth: grid.cellHeight
+
+            // Accessibility (2026-10-10, P1): see the list view above.
+            Accessible.role: Accessible.List
+            Accessible.name: "Favourite apps (grid)"
             focus: true
             highlightMoveDuration: 50
             model: launcherDataModel.appsModel

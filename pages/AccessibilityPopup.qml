@@ -27,6 +27,11 @@ Popup {
         Text {
             id: popupTxt
 
+            // Accessibility (2026-10-10, P1): the instructions a screen reader should read out.
+            Accessible.role: Accessible.StaticText
+            Accessible.name: "Accessibility service required"
+            Accessible.description: text
+
             Layout.fillWidth: true
             color: Material.primaryTextColor
             font.pixelSize: 18

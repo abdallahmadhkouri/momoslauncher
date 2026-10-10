@@ -86,6 +86,12 @@ Drawer {
                     height: appBanner2.height * 1.2
                     width: addingListDrawer.width
 
+                    // Accessibility (2026-10-10, P1): the drawer lists the same apps as the
+                    // favourite views but its items were anonymous.
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: applicationName
+                    Accessible.focusable: true
+
                     MouseArea {
                         anchors.fill: parent
                         enabled: addingListDrawer.enableTouchSupport

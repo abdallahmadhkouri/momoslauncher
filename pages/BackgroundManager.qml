@@ -101,8 +101,16 @@ Popup {
                 cellWidth: width / 4
 
                 delegate: Item {
+                    id: imageCell
+
                     height: imagesGridView.cellHeight
                     width: imagesGridView.cellWidth
+
+                    // Accessibility (2026-10-10, P1): a picture is this cell's only label; the
+                    // author is the one useful name for it.
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: modelData.author ? ("Background image by " + modelData.author) : ("Background image " + (index + 1))
+                    Accessible.focusable: true
 
                     Keys.onPressed: function (event) {
                         if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
@@ -164,8 +172,15 @@ Popup {
                 cellWidth: width / 4
 
                 delegate: Item {
+                    id: colorCell
+
                     height: choosePlugin.cellHeight
                     width: choosePlugin.cellWidth
+
+                    // Accessibility (2026-10-10, P1): each gradient already has a name.
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: name
+                    Accessible.focusable: true
 
                     Keys.onPressed: function (event) {
                         if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
