@@ -121,6 +121,13 @@ Item {
             height: appLayout.cellHeight
             width: appLayout.cellWidth
 
+            // Accessibility (2026-10-10, testing system v2 P1): the six widget cells are
+            // exposed to the UI tree but were anonymous, so a test could only say "cell at
+            // these pixels" and a screen reader said nothing useful. Names and roles ONLY:
+            // no focus, no key handling, no actions.
+            Accessible.role: Accessible.Pane
+            Accessible.name: isNull ? "Empty widget slot" : model.main + " widget"
+
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 3

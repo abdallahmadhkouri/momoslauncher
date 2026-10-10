@@ -16,6 +16,13 @@ Item {
     property bool isCurrent: ListView.isCurrentItem
     required property string packageName
 
+    // Accessibility (2026-10-10, testing system v2 P1): this item is already exposed in the
+    // UI tree, but with an EMPTY content-desc, so nothing could tell one icon from another
+    // by name — only by pixel position. Names and roles ONLY: no focus, no key handling,
+    // no actions, so nothing here can change how the remote drives the app.
+    Accessible.role: Accessible.ListItem
+    Accessible.name: packageName === "plus" ? "Add app" : applicationName
+
     function showMenu() {
         dropDownMenu.popup(0, appBanner.height * -1.7);
         timy.start();
