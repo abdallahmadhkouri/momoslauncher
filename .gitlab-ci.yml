@@ -31,8 +31,18 @@ stages:
     # published an APK built from main while the job reported the branch's ref.
     - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build/)
     - version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //')
+    # Fixed debug signing key. Gradle/AGP signs debug APKs with ~/.android/debug.keystore
+    # and generates a NEW one inside every fresh container - so each build carried a
+    # different signature and the box could only be updated by uninstall+install, wiping
+    # it on every pipeline (found 2026-10-10 on the box: INSTALL_FAILED_UPDATE_INCOMPATIBLE).
+    # With a fixed key, `adb install -r` works and the box updates in place, data intact.
+    - mkdir -p ~/.android
+    - cp android/debug.keystore ~/.android/debug.keystore
     - cmake --build build
     - mv build/android-build/build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
+    # Prove which key signed the APK. This fingerprint must be IDENTICAL in every build,
+    # or the box cannot be updated in place.
+    - 'keytool -printcert -jarfile /builds/company31/momoslauncher/momoslauncher_armv7.apk 2>/dev/null | grep -m1 SHA256 || echo "WARNING - could not read the APK signer certificate"'
     # Save the extracted line to a text file
     - echo "$version_name" > /builds/company31/momoslauncher/version_name.txt
     

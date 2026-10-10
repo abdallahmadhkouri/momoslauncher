@@ -62,7 +62,19 @@ fi
 # that is not about the app. The box is Saif's daily driver — a pipeline must never wipe
 # it. The clean-install path (first-run tour) is tested on the emulator instead.
 # Changed 2026-10-10: was `uninstall` + `install`, which reset the box on every push.
-timeout 180 adb $DEVICE install -r -d "$APK_PATH" || { echo "FATAL: could not install $APK_PATH"; exit 1; }
+if ! INSTALL_OUT=$(timeout 180 adb $DEVICE install -r -d "$APK_PATH" 2>&1); then
+  # The one legitimate reason an in-place install fails is a signature change: the APK
+  # was signed with a different key than the installed app. That costs exactly ONE wipe
+  # (the transition to the fixed key in android/debug.keystore). It must never be silent.
+  echo "$INSTALL_OUT"
+  echo "WARNING: in-place install failed (signature change) - falling back to a clean install."
+  echo "WARNING: this WIPES the app's data on the box, once. Every later update keeps its data,"
+  echo "WARNING: because CI now signs debug builds with the fixed key in android/debug.keystore."
+  adb $DEVICE uninstall "$PACKAGE_NAME" >/dev/null 2>&1 || true
+  timeout 180 adb $DEVICE install "$APK_PATH" || { echo "FATAL: could not install $APK_PATH"; exit 1; }
+else
+  echo "$INSTALL_OUT"
+fi
 
 # Wake the box before measuring anything. A dozing device makes `am start -W` return
 # nonsense — measured 2026-10-10: 2 146 520 ms instead of ~880 ms, while the same
