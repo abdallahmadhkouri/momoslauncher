@@ -3,7 +3,7 @@
 #
 # What it does:
 #   1. builds the macOS app (incremental; configures build/ first if needed)
-#   2. launches it in capture mode (window never shown) and takes the screenshots
+#   2. walks it in capture mode (home + overlays; window never shown), one screenshot per scene
 #   3. compares each screenshot against tests/baselines/desktop/ (masks ignored)
 #
 # usage:  tests/run-desktop.sh [build-dir]
@@ -35,18 +35,17 @@ cmake --build "$BUILD" > "$OUT/build.log" 2>&1 \
 APP="$BUILD/MomosLauncher.app/Contents/MacOS/MomosLauncher"
 [ -x "$APP" ] || { log "app binary not found: $APP"; exit 1; }
 
-log "capturing (invisible window)…"
+log "capturing (invisible window, scene walk)…"
 MOMOS_SCREENSHOT_DIR="$OUT/shots" MOMOS_SCREENSHOT_DELAY_MS=3000 QT_SCALE_FACTOR=1 \
-  perl -e 'alarm shift @ARGV; exec @ARGV' 40 "$APP" > "$OUT/capture.log" 2>&1
+  perl -e 'alarm shift @ARGV; exec @ARGV' 60 "$APP" > "$OUT/capture.log" 2>&1
 CAP_RC=$?
-[ "$CAP_RC" = "0" ] || log "capture exit code: $CAP_RC (continuing if a screenshot exists)"
-[ -f "$OUT/shots/home.png" ] && cp "$OUT/shots/home.png" "$OUT/shots/01-home.png"
+[ "$CAP_RC" = "0" ] || log "capture exit code: $CAP_RC (continuing if screenshots exist)"
 
 FAIL=0
-for shot in 01-home; do
-  B="$HERE/baselines/desktop/$shot.png"
+for B in "$HERE"/baselines/desktop/*.png; do
+  shot="$(basename "$B" .png)"
   C="$OUT/shots/$shot.png"
-  [ -f "$C" ] || { log "MISSING capture: $C"; FAIL=1; continue; }
+  [ -f "$C" ] || { log "MISSING capture: $shot"; FAIL=1; continue; }
   python3 "$HERE/tools/imgdiff.py" --baseline "$B" --candidate "$C" \
     --masks-json "$HERE/masks.json" --target desktop --screen "$shot" \
     --threshold 0.0005 \

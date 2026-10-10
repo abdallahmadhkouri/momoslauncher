@@ -10,8 +10,11 @@
 #include <QDebug>
 #include <QDir>
 #include <QImage>
+#include <QPair>
 #include <QSettings>
 #include <QTimer>
+#include <QVariant>
+#include <QVector>
 #include <QQuickWindow>> //only for gammaray (doesn't support Metal)
 #endif
 
@@ -79,16 +82,18 @@ int main(int argc, char *argv[])
 
 #ifdef Q_OS_MACOS
     if (!shotDir.isEmpty()) {
-        // Wait for the first frames to settle, then grab. The delay is generous on
-        // purpose: a capture that fires too early photographs an empty window, and a
-        // false alarm costs more than three seconds of a machine nobody is watching.
+        // Wait for the first frames to settle, then walk the app and photograph it.
+        // The delay is generous on purpose: a capture that fires too early photographs
+        // an empty window, and a false alarm costs more than three seconds of a machine
+        // nobody is watching.
         //
-        // The first frame after the delay is NOT saved directly: async content (app
-        // icons through image://icon, remote images) can still be missing from it —
-        // this is exactly how the intermittent "half-empty dock" flake appeared. We
-        // instead grab repeatedly and save only once two consecutive frames are
-        // identical (content settled), with a hard cap so a blinking animation can
-        // never stall the run forever.
+        // A frame is never saved directly after a fixed delay: async content (app icons
+        // through image://icon, remote images) can still be missing from it — this is
+        // exactly how the intermittent "half-empty dock" flake appeared. For every
+        // scene we instead grab repeatedly and save only once two consecutive frames
+        // are identical (content settled), with a hard cap so a blinking animation can
+        // never stall the run forever. Scenes beyond 0 are opened by Main.qml's
+        // __captureScene(): the app drives its own overlays, the runner just watches.
         int delayMs = 3000;
         bool ok = false;
         const int envDelay = qEnvironmentVariableIntValue("MOMOS_SCREENSHOT_DELAY_MS", &ok);
@@ -104,16 +109,39 @@ int main(int argc, char *argv[])
             }
         }
 
-        // State for the settle loop, heap-allocated and intentionally never freed: the
+        // State for the capture walk, heap-allocated and intentionally never freed: the
         // timers below fire after this block — during app.exec() — so block-scope
         // captures would dangle (learned the hard way: SIGBUS). The process exits
         // right after the capture, so the small leak is intentional and harmless.
         struct Settler {
             QQmlApplicationEngine *engine = nullptr;
-            QString path;
+            QString dir;
             int settleIntervalMs = 400;
-            int maxExtraGrabs = 16; // ≈ 6.4 s of settling on top of the delay
+            int maxExtraGrabs = 16; // ≈ 6.4 s of settling per scene
             QImage prev;
+            int scene = 0;
+            int inSceneGrabs = 0;
+            // The walk: (QML scene index, file name). Scene 0 is the clean home; each
+            // further entry opens one overlay through __captureScene().
+            QVector<QPair<int, QString>> scenes = {
+                {0, QStringLiteral("01-home")},
+                {1, QStringLiteral("02-settings")},
+                {2, QStringLiteral("03-drawer")},
+                {3, QStringLiteral("04-widgets")},
+            };
+
+            QObject *rootObject() const {
+                const auto roots = engine->rootObjects();
+                return roots.isEmpty() ? nullptr : roots.first();
+            }
+
+            bool goToScene(int index) const {
+                QObject *root = rootObject();
+                if (!root)
+                    return false;
+                return QMetaObject::invokeMethod(root, "__captureScene",
+                                                 Q_ARG(QVariant, QVariant(index)));
+            }
 
             QImage grabFrame() const {
                 const auto roots = engine->rootObjects();
@@ -124,40 +152,57 @@ int main(int argc, char *argv[])
                 return QImage();
             }
 
-            void finish(const QImage &frame, const QString &how) const {
+            void saveCurrent(const QImage &frame, const QString &note) {
+                const QString path = dir + QStringLiteral("/") + scenes[scene].second
+                                     + QStringLiteral(".png");
                 if (frame.isNull() || !frame.save(path)) {
-                    qWarning() << "visual-test: capture failed";
+                    qWarning() << "visual-test: capture failed for" << scenes[scene].second;
                     QCoreApplication::exit(2);
                     return;
                 }
                 qInfo() << "visual-test: saved" << path
                         << QStringLiteral("%1x%2").arg(frame.width()).arg(frame.height())
-                        << how;
-                QCoreApplication::exit(0);
+                        << note;
+                advance();
             }
 
-            void step(int extraGrabs) {
+            void advance() {
+                ++scene;
+                if (scene >= scenes.size()) {
+                    QCoreApplication::exit(0);
+                    return;
+                }
+                prev = QImage();
+                inSceneGrabs = 0;
+                if (!goToScene(scenes[scene].first))
+                    qWarning() << "visual-test: __captureScene failed for scene" << scene;
+                QTimer::singleShot(settleIntervalMs, QCoreApplication::instance(),
+                                   [this]() { step(); });
+            }
+
+            void step() {
                 const QImage current = grabFrame();
                 if (!current.isNull() && !prev.isNull() && current == prev) {
-                    finish(current, QStringLiteral("(settled after %1 extra grabs)").arg(extraGrabs));
+                    saveCurrent(current, QStringLiteral("(settled)"));
                     return;
                 }
-                if (extraGrabs >= maxExtraGrabs) {
-                    // Never achieved two identical frames (blinking content?): save the
-                    // freshest frame anyway rather than failing a machine nobody is watching.
-                    finish(current.isNull() ? prev : current, QStringLiteral("(settle cap hit — frame saved anyway)"));
+                if (inSceneGrabs >= maxExtraGrabs) {
+                    // Never achieved two identical frames: save the freshest anyway and go on.
+                    saveCurrent(current.isNull() ? prev : current,
+                                QStringLiteral("(settle cap hit — saved anyway)"));
                     return;
                 }
+                ++inSceneGrabs;
                 prev = current;
                 QTimer::singleShot(settleIntervalMs, QCoreApplication::instance(),
-                                   [this, extraGrabs]() { step(extraGrabs + 1); });
+                                   [this]() { step(); });
             }
         };
 
         auto *settler = new Settler;
         settler->engine = &engine;
-        settler->path = QString::fromLocal8Bit(shotDir) + QStringLiteral("/home.png");
-        QTimer::singleShot(delayMs, &app, [settler]() { settler->step(0); });
+        settler->dir = QString::fromLocal8Bit(shotDir);
+        QTimer::singleShot(delayMs, &app, [settler]() { settler->goToScene(0); settler->step(); });
     }
 #endif
     #ifndef QT_NO_DEBUG

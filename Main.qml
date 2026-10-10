@@ -19,6 +19,26 @@ Window {
         head.opacity = 1;
     }
 
+    // Visual-testing walk (capture mode only): bring the window to the requested scene
+    // so the capture script can photograph each screen. 0 = clean home; 1 = settings
+    // menu; 2 = app drawer; 3 = widget editor. No-op in a normal run.
+    function __captureScene(index) {
+        if (!__captureMode)
+            return;
+        settingsMenu.close();
+        backgroundmanager.close();
+        widgetManager.appEditorChoosePopup.close();
+        widgetManager.layoutPopup.close();
+        if (launcherLdr.item !== null && launcherLdr.item.addingListDrawer !== undefined)
+            launcherLdr.item.addingListDrawer.close();
+        if (index === 1)
+            settingsMenu.open();
+        else if (index === 2 && launcherLdr.item !== null)
+            launcherLdr.item.addingListDrawer.open();
+        else if (index === 3)
+            widgetManager.layoutEditor.show();
+    }
+
     Material.accent: Material.Brown
     Material.primary: Material.Teal
     Material.theme: Material.Dark
