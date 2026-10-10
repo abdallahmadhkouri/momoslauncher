@@ -59,7 +59,12 @@ if(ANDROID)
 
     set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
-    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_TARGET_SDK_VERSION 29)
+    # Google Play: since 31 August 2026 an Android TV app must target API 34 or higher to be
+    # submitted (the TV/XR exception to the general API 36 rule), and existing apps must be at
+    # 34+ to stay visible to new users. At 29 this app cannot be uploaded at all.
+    # 34 is also inside what Qt 6.8 supports. Verify the behaviour change on an API 34
+    # emulator, not only on the Android 9 box: the box cannot exercise API-34-only rules.
+    set_property(TARGET ${targetName} PROPERTY QT_ANDROID_TARGET_SDK_VERSION 34)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_MIN_SDK_VERSION 28)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_CODE ${VERSION_CODE})
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_VERSION_NAME ${VERSION_NAME})
