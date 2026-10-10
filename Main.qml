@@ -25,9 +25,7 @@ Window {
     color: "black"
     height: Qt.platform.os.toString() === "android" ? Screen.height : 600
     title: qsTr("ATV Launcher")
-    // In a visual-testing run (__captureMode) the window is never shown: the frame is
-    // rendered and grabbed without anything appearing on screen.
-    visible: !__captureMode
+    visible: true
     width: Qt.platform.os.toString() === "android" ? Screen.width : 900
 
     Component.onCompleted: {

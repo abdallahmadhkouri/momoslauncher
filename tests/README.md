@@ -8,17 +8,15 @@
 
 | suite | where | when | launcher |
 |---|---|---|---|
-| **desktop** (macOS app) | Mac — invisible window | every change (default) | `tests/run-desktop.sh` |
-| **emulator** (Android 34, arm64) | Mac — headless AVD | changes touching **accessibility** or **Java/native** | `tests/run-emulator.sh` |
-| **unit** (prayer times) | Mac + GitLab CI | every push | see "Unit tests" below |
+| **emulator** (Android 34, arm64) | Mac — warm headless AVD | every code change (default) | `tests/run-emulator.sh` |
+| **unit** (prayer times) | Mac + GitLab CI | whenever prayer-times code moves | see "Unit tests" below |
 
-The **TV box** is a fourth target, but it lives in CI: nightly install → perf → a11y dump
+The **TV box** is covered in CI: nightly install → perf → a11y dump
 (never touch it from here, and never during the day — it is Saif's TV).
 
 ## Run
 
 ```bash
-./tests/run-desktop.sh            # build → capture → compare vs baselines
 ./tests/run-emulator.sh           # build APK → walk (boots the AVD if needed) → compare
 ./tests/run-emulator.sh path.apk  # …or walk an existing APK
 ./tests/dispatch.sh               # run the covering suite(s) for origin/main..HEAD
@@ -27,11 +25,7 @@ The **TV box** is a fourth target, but it lives in CI: nightly install → perf 
 ```
 
 Artifacts: `tests/out/<suite>-<timestamp>/` — screenshots, `diff-*.png` (red = changed),
-logs (`replay.log`, `capture.log`, `build.log`). Exit code 0 = pass, 1 = fail.
-
-The desktop capture waits for the frame to **stabilize** (two identical grabs a few hundred ms
-apart) before saving, so async content (app icons, remote images) can never be recorded
-half-loaded. A capture takes ~4–5 s.
+logs (`replay.log`, `build.log`). Exit code 0 = pass, 1 = fail.
 
 ## The emulator walk
 
@@ -73,13 +67,13 @@ buttons live in **`tests/walk.json`**:
   (Qt 6.12 defaults to `/opt/android/r27c` which does not exist — never let it)
 - `python3 -m pip install --user pillow` (used by `tools/imgdiff.py`)
 - JDK via `/usr/libexec/java_home` (Java 21)
-- an active macOS GUI session for the desktop capture (the window is created but never shown)
+- the AVD `momos_test` — a true 1080p TV panel (1920x1080, 16:9, 320 dpi via `hw.lcd.*`
+  in its `config.ini`); the executor logs the shape on every run and warns when it is wrong
 
 ## Layout
 
 ```
 tests/
-├── run-desktop.sh          ← launcher: desktop suite
 ├── run-emulator.sh         ← launcher: emulator suite
 ├── run-unit.sh             ← unit tests (same recipe as CI)
 ├── dispatch.sh             ← picks the suites from a diff and runs them
@@ -88,16 +82,34 @@ tests/
 ├── qml/tst_PrayTimesController.qml
 ├── tools/imgdiff.py        ← screenshot compare (masks + tolerance)
 ├── masks.json              ← dynamic regions per scene (clock, weather, status bar, the settings build string) — kept so they don't false-positive
-├── baselines/<suite>/      ← committed reference images
+├── baselines/emulator/     ← committed reference images (one per walk scene)
 └── out/                    ← run artifacts (gitignored)
 ```
 
 ## Baselines — the review workflow
 
-Screenshots are compared against `baselines/<suite>/<screen>.png`.
+Screenshots are compared against `baselines/emulator/<scene>.png`.
 **When a UI change is intentional:** run the suite, look at the produced `diff-*.png`,
 and if the change is what you wanted, copy the new capture over the baseline
 **in the same merge request as the change** — then the MR shows exactly what changed visually.
+
+## Triage with GammaRay (microscope — never a gate)
+
+GammaRay 3.4.1 is built from source against Qt 6.12 on the Mac and ready to use:
+`~/git/gammaray/build/GammaRay.app`. The normal workflow is **launch mode**:
+
+```bash
+~/git/gammaray/build/GammaRay.app/Contents/MacOS/gammaray \
+  ~/git/momoslauncher/build_macos/MomosLauncher.app/Contents/MacOS/MomosLauncher
+```
+
+- Use it to inspect focus/key-path problems, verify `objectName`s, or watch the scene
+  graph while reproducing a walk scene by hand.
+- Attaching to an already-running app cannot work over non-interactive SSH on macOS
+  (debug permission) — use launch mode.
+- The macOS build forces OpenGL (`setGraphicsApi` in `main.cpp`) because GammaRay does
+  not support Metal — do not remove that line if you want GammaRay to keep working.
+- It is a debugging aid: the emulator walk still decides pass/fail.
 
 ## Unit tests (local, same recipe as CI)
 
@@ -113,10 +125,9 @@ QML_IMPORT_PATH=$PWD/build-mac/src/qmlPrayerTimes \
 ## Who runs what (the trigger model)
 
 `tests/dispatch.sh` applies the model: it reads the diff and runs the covering suites —
-**desktop by default**; **+ emulator** when the diff touches accessibility (`Accessible.*`) or
-Java/native code; **unit tests** for prayer-times logic. Agents run it per change; it is also a
-good pre-push check for a human. The box runs itself nightly in CI — never run anything
-against it from here.
+**emulator for every code change** (it is the app's only visual tier), plus **unit tests**
+whenever prayer-times code moves. Agents run it per change; it is also a good pre-push
+check for a human. The box runs itself nightly in CI — never run anything against it from here.
 
-Coverage grows over time: explore a flow once, freeze it into a replay, it runs forever.
+Coverage grows over time: explore a flow once, freeze it into a walk scene, it runs forever.
 Every bug becomes a test. Agent-side how-to: skill `momoslauncher-regression-tests`.
