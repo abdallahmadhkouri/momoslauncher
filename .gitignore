@@ -74,3 +74,8 @@ CMakeLists.txt.user
 # QML Language Server files
 *.qmlls.ini
 .qmlls.ini
+
+# Test artifacts & build dirs
+tests/out/
+build-android*
+build_android*
