@@ -49,11 +49,27 @@ else
   DEVICE=""
 fi
 
-# Fail fast when the device is not actually there.
-# adb waits for a missing device forever ("- waiting for device -"); a dead IP
-# once burned a full hour of CI that way. Never again.
-if ! timeout 30 adb $DEVICE get-state >/dev/null 2>&1; then
-  echo "FATAL: device $IP_ADDRESS:$PORT is not reachable — aborting instead of waiting"
+# Get the device on the line — with retries.
+# The box is on Wi-Fi and adb-over-TCP drops: measured 2026-10-10, a branch run went red
+# at 11:01 on a link that was answering again a minute later (same day, a VPS→HC4 scp
+# timed out too). One blip must not cost a red pipeline. It must also never hang: adb
+# waits for a missing device forever, and a dead IP once burned a full hour of CI.
+# So: up to six bounded attempts (~2.5 min), re-opening the TCP connection in between —
+# then fail loudly.
+connected=0
+for attempt in 1 2 3 4 5 6; do
+  adb disconnect "$IP_ADDRESS:$PORT" >/dev/null 2>&1
+  adb connect "$IP_ADDRESS:$PORT" >/dev/null 2>&1
+  if timeout 20 adb $DEVICE get-state >/dev/null 2>&1; then
+    connected=1
+    [ "$attempt" -gt 1 ] && echo "box reachable again on attempt $attempt"
+    break
+  fi
+  echo "attempt $attempt/6: box $IP_ADDRESS:$PORT not answering yet — retrying in 15 s"
+  sleep 15
+done
+if [ "$connected" -ne 1 ]; then
+  echo "FATAL: device $IP_ADDRESS:$PORT did not answer after 6 attempts (~2.5 min) — aborting instead of waiting"
   exit 1
 fi
 
