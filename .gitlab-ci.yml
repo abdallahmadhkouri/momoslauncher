@@ -81,7 +81,12 @@ stages:
     - echo "$APK_SIZE bytes" > launchTimeStats.txt
     - echo "$APK_SIZE bytes"
     - chmod +x ./launchTimeCalculator.sh
-    - ./launchTimeCalculator.sh "$TV_BOX_ADDR" >> launchTimeStats.txt
+    # tee, not '>>': the artifact must keep the whole run, but the IMPORTANT lines (install
+    # result, WARNING/FATAL, measurements, summary) must also be visible in the job log.
+    # Until 2026-10-10 they went into the file only, so "install failed, data wiped" was
+    # invisible to anyone reading the pipeline. pipefail keeps the job red if the script
+    # exits non-zero — without it, tee would mask every failure.
+    - 'set -o pipefail; ./launchTimeCalculator.sh "$TV_BOX_ADDR" 2>&1 | tee -a launchTimeStats.txt'
     - MEDIAN=$(cat median_time.txt)
     - MINIMUM=$(cat min_time.txt)
     - echo "Median is $MEDIAN ms"
