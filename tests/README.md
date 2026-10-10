@@ -58,6 +58,10 @@ buttons live in **`tests/walk.json`**:
 - The emulator is **kept warm**: the executor boots it only when it is not running
   (`emulator -avd momos_test -no-window`) and leaves it running afterwards.
   Stop it with `adb -s emulator-5554 emu kill`.
+- The AVD is a **1080p TV panel** (1920x1080, 16:9, 320 dpi — the shape a real Android
+  TV reports; configured via `hw.lcd.*` in the AVD's `config.ini`). The executor logs
+  the display line on every run and warns when the shape is wrong; all baselines are
+  captured at that shape.
 - **Adding a screen = adding one line** to `walk.json` (+ its baseline in the same MR).
   If a menu moves, check the affected `keys` — a path that no longer arrives is a test
   failure, by design.

@@ -133,9 +133,26 @@ else
   log "emulator already running (warm) — reusing it"
 fi
 
-# TV shape (cheap and idempotent; required again after any emulator reboot)
-adb -s "$SERIAL" shell wm size 1920x1080 >/dev/null 2>&1
-adb -s "$SERIAL" shell wm density 320 >/dev/null 2>&1
+# TV shape: 1080p (1920x1080, 16:9) at xhdpi — the shape a real Android TV reports.
+# The AVD's panel itself is configured for this (hw.lcd.* in its config.ini); the
+# checks below make a wrongly-shaped emulator VISIBLE in the log instead of
+# silently changing every screenshot. Note (observed 2026-10-11): on this image
+# `wm size` can silently refuse to change a stale override — a warning here means
+# check the AVD panel (config.ini), not the override.
+SZ="$(adb -s "$SERIAL" shell wm size 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
+log "display: ${SZ:-unknown}"
+case "$SZ" in
+  *1920x1080*) : ;;
+  *)
+    log "WARNING: display is not 1920x1080 — screenshots will not match the baselines"
+    adb -s "$SERIAL" shell wm size 1920x1080 >/dev/null 2>&1
+    ;;
+esac
+DN="$(adb -s "$SERIAL" shell wm density 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
+case "$DN" in
+  *320*) : ;;
+  *) adb -s "$SERIAL" shell wm density 320 >/dev/null 2>&1 ;;
+esac
 
 log "installing in place…"
 adb -s "$SERIAL" install -r -t "$APK" 2>&1 | tail -1 | tee -a "$OUT/replay.log"
