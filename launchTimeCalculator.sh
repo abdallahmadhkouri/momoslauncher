@@ -49,9 +49,17 @@ else
   DEVICE=""
 fi
 
-# Uninstall and install the app
-adb $DEVICE uninstall "$PACKAGE_NAME"
-adb $DEVICE install "$APK_PATH"
+# Fail fast when the device is not actually there.
+# adb waits for a missing device forever ("- waiting for device -"); a dead IP
+# once burned a full hour of CI that way. Never again.
+if ! timeout 30 adb $DEVICE get-state >/dev/null 2>&1; then
+  echo "FATAL: device $IP_ADDRESS:$PORT is not reachable — aborting instead of waiting"
+  exit 1
+fi
+
+# Uninstall and install the app. Uninstall legitimately fails if not installed.
+adb $DEVICE uninstall "$PACKAGE_NAME" >/dev/null 2>&1 || true
+timeout 180 adb $DEVICE install "$APK_PATH" || { echo "FATAL: could not install $APK_PATH"; exit 1; }
 
 # Warm-up phase
 for i in $(seq 1 $NUM_WARMUPS); do
@@ -67,6 +75,14 @@ for i in $(seq 1 $NUM_LAUNCHES); do
 
   # Start the app and wait for it to launch, then get the TotalTime
   startup_time=$(adb $DEVICE shell am start -W -n "${PACKAGE_NAME}/${ACTIVITY_NAME}" | grep 'TotalTime' | awk '{print $2}')
+
+  # A missing measurement must fail the run, never be averaged into a number.
+  # A wrong median in the trend database is worse than a red pipeline.
+  if [ -z "$startup_time" ]; then
+    echo "FATAL: launch $i produced no TotalTime — the app did not start"
+    exit 1
+  fi
+
   startup_times+=($startup_time)
 
   # Display the startup time for this launch
