@@ -1,7 +1,9 @@
 # MomosLauncher pipeline.
-# Two values come from CI/CD variables and must never be written in this file:
-#   TV_BOX_ADDR       — the Android TV box (host only; adb port defaults to 5555)
-#   PERF_REPORT_TOKEN — masked, protected token used to post results to issue #9
+# One value comes from CI/CD variables and must never be written in this file:
+#   TV_BOX_ADDR — the Android TV box (host only; adb port defaults to 5555)
+# The runner holds NO credential. This pipeline measures and leaves artifacts; the VPS
+# reporter (PRJTS/MomosLauncher/tools/momoslauncher_reporter.py) publishes results to
+# issue #9 and watches for silence.
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
 

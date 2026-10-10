@@ -57,9 +57,18 @@ if ! timeout 30 adb $DEVICE get-state >/dev/null 2>&1; then
   exit 1
 fi
 
-# Uninstall and install the app. Uninstall legitimately fails if not installed.
-adb $DEVICE uninstall "$PACKAGE_NAME" >/dev/null 2>&1 || true
-timeout 180 adb $DEVICE install "$APK_PATH" || { echo "FATAL: could not install $APK_PATH"; exit 1; }
+# Replace the APK in place. `-r` keeps the app's data (settings, widgets, wallpaper);
+# `-d` tolerates a lower versionCode so a branch build never fails the job for a reason
+# that is not about the app. The box is Saif's daily driver — a pipeline must never wipe
+# it. The clean-install path (first-run tour) is tested on the emulator instead.
+# Changed 2026-10-10: was `uninstall` + `install`, which reset the box on every push.
+timeout 180 adb $DEVICE install -r -d "$APK_PATH" || { echo "FATAL: could not install $APK_PATH"; exit 1; }
+
+# Wake the box before measuring anything. A dozing device makes `am start -W` return
+# nonsense — measured 2026-10-10: 2 146 520 ms instead of ~880 ms, while the same
+# command on an awake box gave 887/868 ms. Never measure a sleeping device.
+adb $DEVICE shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+sleep 2
 
 # Warm-up phase
 for i in $(seq 1 $NUM_WARMUPS); do
@@ -80,6 +89,19 @@ for i in $(seq 1 $NUM_LAUNCHES); do
   # A wrong median in the trend database is worse than a red pipeline.
   if [ -z "$startup_time" ]; then
     echo "FATAL: launch $i produced no TotalTime — the app did not start"
+    exit 1
+  fi
+
+  # Sanity band. A number outside [200, 5000] ms is not a launch measurement, it is a
+  # broken one (dozing device, resumed activity, wrong field). Reject the run loudly:
+  # a bogus median in the trend is worse than a red pipeline.
+  case "$startup_time" in
+    ''|*[!0-9]*)
+      echo "FATAL: launch $i returned a non-numeric TotalTime ('$startup_time')"
+      exit 1 ;;
+  esac
+  if [ "$startup_time" -lt 200 ] || [ "$startup_time" -gt 5000 ]; then
+    echo "FATAL: launch $i reported ${startup_time} ms — outside the sane band [200, 5000]. Rejecting the run."
     exit 1
   fi
 
