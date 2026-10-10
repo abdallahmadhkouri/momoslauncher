@@ -23,7 +23,7 @@ mkdir -p "$OUT/shots"
 log() { echo "[$(date +%H:%M:%S)] $*"; }
 
 if [ ! -d "$BUILD" ]; then
-  log "configuring $BUILD…"
+  log "configuring $BUILD ..."
   cmake -S "$REPO" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_MACOS" > "$OUT/configure.log" 2>&1 \
     || { log "CONFIGURE FAILED"; tail -15 "$OUT/configure.log"; exit 1; }
 fi

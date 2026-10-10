@@ -19,8 +19,8 @@ The **TV box** is a fourth target, but it lives in CI: nightly install → perf 
 
 ```bash
 ./tests/run-desktop.sh            # build → capture → compare vs baselines
-./tests/run-emulator.sh           # build APK → boot AVD → replay → compare
-./tests/run-emulator.sh path.apk  # …or replay an existing APK
+./tests/run-emulator.sh           # build APK → walk (boots the AVD if needed) → compare
+./tests/run-emulator.sh path.apk  # …or walk an existing APK
 ./tests/dispatch.sh               # run the covering suite(s) for origin/main..HEAD
 ./tests/dispatch.sh --dry-run     # just print the plan
 ./tests/run-unit.sh               # prayer-times unit tests (same recipe as CI)
@@ -32,6 +32,35 @@ logs (`replay.log`, `capture.log`, `build.log`). Exit code 0 = pass, 1 = fail.
 The desktop capture waits for the frame to **stabilize** (two identical grabs a few hundred ms
 apart) before saving, so async content (app icons, remote images) can never be recorded
 half-loaded. A capture takes ~4–5 s.
+
+## The emulator walk
+
+The emulator suite drives the app like a user with a remote — the scenes and the exact
+buttons live in **`tests/walk.json`**:
+
+```json
+{ "scenes": [
+  { "id": "home",     "keys": [] },
+  { "id": "settings", "keys": ["UP", "OK"] }
+] }
+```
+
+- `keys` — remote buttons, sent in order: `UP DOWN LEFT RIGHT OK BACK HOME MENU`.
+  Anything else in the list is typed as **text** (rarely needed — e.g. a city name;
+  spaces are sent as `%s`).
+- Every scene starts with a **relaunch** (deterministic home + dock focus), then the keys,
+  then the executor waits until two consecutive frames are identical before saving the
+  screenshot and an a11y dump (`NN-<id>.png` / `.xml`).
+- The executor waits for the relaunched window to hold **real input focus** (not just a
+  rendered frame) and absorbs a platform quirk: after a cold start the **first injected
+  key is eaten** — two harmless `LEFT` presses (clamped at dock index 0) absorb it before
+  each scene's keys. `walk.json` never needs to know about this.
+- The emulator is **kept warm**: the executor boots it only when it is not running
+  (`emulator -avd momos_test -no-window`) and leaves it running afterwards.
+  Stop it with `adb -s emulator-5554 emu kill`.
+- **Adding a screen = adding one line** to `walk.json` (+ its baseline in the same MR).
+  If a menu moves, check the affected `keys` — a path that no longer arrives is a test
+  failure, by design.
 
 ## Prerequisites (Mac, one-time — already installed 2026-10-10)
 
@@ -50,7 +79,8 @@ tests/
 ├── run-emulator.sh         ← launcher: emulator suite
 ├── run-unit.sh             ← unit tests (same recipe as CI)
 ├── dispatch.sh             ← picks the suites from a diff and runs them
-├── emulator/emulator-replay.sh   ← the replay itself (boot, install, launch, shots, a11y, crash check)
+├── walk.json               ← the scenes + the remote-key path to each (shared walk definition)
+├── emulator/emulator-replay.sh   ← the walk executor (warm AVD, auto-boot, keys, settle, shots, a11y)
 ├── qml/tst_PrayTimesController.qml
 ├── tools/imgdiff.py        ← screenshot compare (masks + tolerance)
 ├── masks.json              ← dynamic regions per screen (clock, weather, status bar) — kept so they don't false-positive

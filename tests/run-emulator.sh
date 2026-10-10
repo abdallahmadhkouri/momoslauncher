@@ -3,8 +3,10 @@
 #
 # What it does:
 #   1. builds the arm64 APK (incremental; configures build-android/ first if needed)
-#   2. boots the AVD headless, installs, launches, screenshots, dumps a11y, checks crashes
-#   3. compares each screenshot against tests/baselines/emulator/ (masks ignored)
+#   2. keeps the AVD warm (boots it only if missing) and runs the walk defined in
+#      tests/walk.json: per scene — relaunch, send the remote keys, wait for a stable
+#      frame, save screenshot + a11y dump (tests/emulator/emulator-replay.sh)
+#   3. compares every walk scene against tests/baselines/emulator/ (masks applied)
 #
 # usage:  tests/run-emulator.sh [apk]        (no arg → build from this repo)
 # env:    BUILD_ANDROID=$REPO/build-android  Qt/NDK paths as below
@@ -28,7 +30,7 @@ log() { echo "[$(date +%H:%M:%S)] $*"; }
 APK="${1:-}"
 if [ -z "$APK" ]; then
   if [ ! -d "$BUILD_ANDROID" ]; then
-    log "configuring $BUILD_ANDROID…"
+    log "configuring $BUILD_ANDROID ..."
     "$QT_ANDROID/bin/qt-cmake" -S "$REPO" -B "$BUILD_ANDROID" \
       -DQT_ANDROID_ABIS=arm64-v8a -DQT_HOST_PATH="$QT_HOST" \
       -DANDROID_NDK_ROOT="$NDK" -DANDROID_SDK_ROOT="$HOME/Library/Android/sdk" \
@@ -42,16 +44,29 @@ if [ -z "$APK" ]; then
 fi
 [ -f "$APK" ] || { log "apk not found"; exit 1; }
 
-log "replaying on the emulator…"
-"$HERE/emulator/emulator-replay.sh" "$APK" "$OUT/replay" > "$OUT/replay-stdout.log" 2>&1
+log "walking the emulator…"
+"$HERE/emulator/emulator-replay.sh" "$APK" "$OUT/replay" "$HERE/walk.json" > "$OUT/replay-stdout.log" 2>&1
 REPLAY_RC=$?
-tail -8 "$OUT/replay/replay.log" 2>/dev/null
+tail -12 "$OUT/replay/replay.log" 2>/dev/null
 
 FAIL="$REPLAY_RC"
-for shot in 01-home 02-after-nav 03-menu; do
+# compare every scene the walk defines, in walk order
+SHOTS="$(python3 - "$HERE/walk.json" <<'PY'
+import json, sys
+walk = json.load(open(sys.argv[1]))
+for i, s in enumerate(walk["scenes"], 1):
+    print(f"{i:02d}-{s['id']}")
+PY
+)"
+for shot in $SHOTS; do
   B="$HERE/baselines/emulator/$shot.png"
   C="$OUT/replay/$shot.png"
   [ -f "$C" ] || { log "MISSING capture: $C"; FAIL=1; continue; }
+  if [ ! -f "$B" ]; then
+    log "NO BASELINE for $shot — review the capture, then commit it as tests/baselines/emulator/$shot.png"
+    FAIL=1
+    continue
+  fi
   python3 "$HERE/tools/imgdiff.py" --baseline "$B" --candidate "$C" \
     --masks-json "$HERE/masks.json" --target emulator --screen "$shot" \
     --threshold 0.001 \
