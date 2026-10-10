@@ -61,6 +61,47 @@ stages:
   except:
     - tags
 
+# Unit tier — pure logic, no hardware, seconds not minutes.
+# The prayer-times widget is the only place in this app with real arithmetic: which prayer
+# is next, how long until it, what happens after the last one, and what to do with an API
+# answer shaped like "05:12 (CET)". That is exactly the code that breaks quietly, so it is
+# pinned down first (TESTING-SYSTEM-V2, P3).
+# It needs no Android, no box and no emulator: the module builds standalone (its own
+# project()), so this runs on a desktop Qt image, offscreen, on every push.
+"Unit tests (prayer times)":
+  stage: test
+  # Plain Ubuntu, not a Qt image: the Qt images here ship Qt for cross-compiling (qtbase
+  # only, no QtQuick, no pip). Two archives of desktop Qt 6.8 are enough for this test.
+  image: ubuntu:24.04
+  # Fetched once, then reused — after the first run the download is zero.
+  cache:
+    key: qt-6.8.0-linux_gcc_64-declarative
+    paths:
+      - .qt/
+  script:
+    - apt-get update -qq
+    - apt-get install -y -qq python3-pip cmake ninja-build g++ > /dev/null
+    # Runtime libraries QtQuick and the offscreen platform plugin link against, plus the
+    # OpenGL *dev* files: without them CMake's WrapOpenGL fails, then Qt6Gui, then Qt6Quick —
+    # measured 2026-10-10, that chain is what "Failed to find required Qt component Quick"
+    # actually meant.
+    - apt-get install -y -qq libgl-dev libegl-dev libgles-dev libgl1 libegl1 libglib2.0-0 libfontconfig1 libfreetype6 libdbus-1-3 libxkbcommon0 libx11-6 libxcb1 libsm6 libice6 > /dev/null
+    - python3 -m pip install --quiet --break-system-packages aqtinstall
+    - test -d .qt/6.8.0/gcc_64/lib/cmake/Qt6Quick || aqt install-qt linux desktop 6.8.0 linux_gcc_64 --archives qtbase qtdeclarative qtshadertools icu --outputdir "$CI_PROJECT_DIR/.qt"
+    - QT68="$CI_PROJECT_DIR/.qt/6.8.0/gcc_64"
+    - 'ls "$QT68/lib/cmake/Qt6Quick" >/dev/null || { echo "FATAL: QtQuick is still missing"; exit 1; }'
+    - cd qmlPrayerTimes
+    - cmake -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT68"
+    - cmake --build build --parallel
+    # Where the binary landed is not assumed — qt_standard_project_setup() may move it.
+    - BIN=$(find build -maxdepth 3 -type f -name tst_qmlPrayerTimes | head -1)
+    - 'test -n "$BIN" || { echo "FATAL: the test binary was not built"; exit 1; }'
+    - 'echo "test binary: $BIN"' 
+    # No display in a container, and this test touches no pixels.
+    - export QT_QPA_PLATFORM=offscreen
+    # The launcher repo owns the assertions; the module supplies the code under test.
+    - QML_IMPORT_PATH=$PWD/build/src/qmlPrayerTimes "$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_PrayTimesController.qml"
+
 "Android launch time tests":
   stage: test
   tags:
