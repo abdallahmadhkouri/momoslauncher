@@ -73,10 +73,31 @@ if [ "$connected" -ne 1 ]; then
   exit 1
 fi
 
+# Replace the APK in place. `-r` keeps the app's data (settings, widgets, wallpaper);
+# `-d` tolerates a lower versionCode so a branch build never fails the job for a reason
+# that is not about the app. The box is Saif's daily driver — a pipeline must never wipe
+# it. The clean-install path (first-run tour) is tested on the emulator instead.
+# Changed 2026-10-10: was `uninstall` + `install`, which reset the box on every push.
+if ! INSTALL_OUT=$(timeout 180 adb $DEVICE install -r -d "$APK_PATH" 2>&1); then
+  # The one legitimate reason an in-place install fails is a signature change: the APK
+  # was signed with a different key than the installed app. That costs exactly ONE wipe
+  # (the transition to the fixed key in android/debug.keystore). It must never be silent.
+  echo "$INSTALL_OUT"
+  echo "WARNING: in-place install failed (signature change) - falling back to a clean install."
+  echo "WARNING: this WIPES the app's data on the box, once. Every later update keeps its data,"
+  echo "WARNING: because CI now signs debug builds with the fixed key in android/debug.keystore."
+  adb $DEVICE uninstall "$PACKAGE_NAME" >/dev/null 2>&1 || true
+  timeout 180 adb $DEVICE install "$APK_PATH" || { echo "FATAL: could not install $APK_PATH"; exit 1; }
+else
+  echo "$INSTALL_OUT"
+fi
+
 # Reboot before measuring — Saif, 2026-10-10: "for precise performance measuring you should
 # reboot the box just before the tests". A cold box is the only box comparable to the last
 # cold box. This is the reason the job only runs at night: a reboot plus 25 launches would
 # yank anyone out of what they are watching.
+# It runs AFTER the install on purpose: if the box never comes back, the delivery still
+# happened — a reboot can only cost the measurement, never the build.
 # Guarded, because this box has no `persist.adb.tcp.port` and no root to set one: if it
 # does not come back on TCP, say so loudly — it then needs one manual step with the remote.
 # Set REBOOT_BEFORE_TEST=0 (pipeline variable) to skip the reboot.
@@ -111,25 +132,6 @@ if [ "${REBOOT_BEFORE_TEST:-1}" = "1" ]; then
 
   # Let the boot storm settle before the first launch, so the number means something.
   sleep 20
-fi
-
-# Replace the APK in place. `-r` keeps the app's data (settings, widgets, wallpaper);
-# `-d` tolerates a lower versionCode so a branch build never fails the job for a reason
-# that is not about the app. The box is Saif's daily driver — a pipeline must never wipe
-# it. The clean-install path (first-run tour) is tested on the emulator instead.
-# Changed 2026-10-10: was `uninstall` + `install`, which reset the box on every push.
-if ! INSTALL_OUT=$(timeout 180 adb $DEVICE install -r -d "$APK_PATH" 2>&1); then
-  # The one legitimate reason an in-place install fails is a signature change: the APK
-  # was signed with a different key than the installed app. That costs exactly ONE wipe
-  # (the transition to the fixed key in android/debug.keystore). It must never be silent.
-  echo "$INSTALL_OUT"
-  echo "WARNING: in-place install failed (signature change) - falling back to a clean install."
-  echo "WARNING: this WIPES the app's data on the box, once. Every later update keeps its data,"
-  echo "WARNING: because CI now signs debug builds with the fixed key in android/debug.keystore."
-  adb $DEVICE uninstall "$PACKAGE_NAME" >/dev/null 2>&1 || true
-  timeout 180 adb $DEVICE install "$APK_PATH" || { echo "FATAL: could not install $APK_PATH"; exit 1; }
-else
-  echo "$INSTALL_OUT"
 fi
 
 # Wake the box before measuring anything. A dozing device makes `am start -W` return
