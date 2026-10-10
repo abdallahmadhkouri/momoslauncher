@@ -26,6 +26,10 @@ The **TV box** is a fourth target, but it lives in CI: nightly install → perf 
 Artifacts: `tests/out/<suite>-<timestamp>/` — screenshots, `diff-*.png` (red = changed),
 logs (`replay.log`, `capture.log`, `build.log`). Exit code 0 = pass, 1 = fail.
 
+The desktop capture waits for the frame to **stabilize** (two identical grabs a few hundred ms
+apart) before saving, so async content (app icons, remote images) can never be recorded
+half-loaded. A capture takes ~4–5 s.
+
 ## Prerequisites (Mac, one-time — already installed 2026-10-10)
 
 - Qt 6.12 at `/Users/saif/Qt/6.12.0` (kits: `macos`, `android_arm64_v8a`)
