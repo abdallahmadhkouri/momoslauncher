@@ -21,6 +21,9 @@ The **TV box** is a fourth target, but it lives in CI: nightly install → perf 
 ./tests/run-desktop.sh            # build → capture → compare vs baselines
 ./tests/run-emulator.sh           # build APK → boot AVD → replay → compare
 ./tests/run-emulator.sh path.apk  # …or replay an existing APK
+./tests/dispatch.sh               # run the covering suite(s) for origin/main..HEAD
+./tests/dispatch.sh --dry-run     # just print the plan
+./tests/run-unit.sh               # prayer-times unit tests (same recipe as CI)
 ```
 
 Artifacts: `tests/out/<suite>-<timestamp>/` — screenshots, `diff-*.png` (red = changed),
@@ -45,6 +48,8 @@ half-loaded. A capture takes ~4–5 s.
 tests/
 ├── run-desktop.sh          ← launcher: desktop suite
 ├── run-emulator.sh         ← launcher: emulator suite
+├── run-unit.sh             ← unit tests (same recipe as CI)
+├── dispatch.sh             ← picks the suites from a diff and runs them
 ├── emulator/emulator-replay.sh   ← the replay itself (boot, install, launch, shots, a11y, crash check)
 ├── qml/tst_PrayTimesController.qml
 ├── tools/imgdiff.py        ← screenshot compare (masks + tolerance)
@@ -73,9 +78,11 @@ QML_IMPORT_PATH=$PWD/build-mac/src/qmlPrayerTimes \
 
 ## Who runs what (the trigger model)
 
-On every change, the AI session runs the *covering* suite — desktop by default;
-plus emulator when the diff touches accessibility or Java/native code; unit tests for logic.
-The box runs itself nightly in CI. Coverage grows over time: explore a flow once,
-freeze it into a replay, it runs forever. Every bug becomes a test.
+`tests/dispatch.sh` applies the model: it reads the diff and runs the covering suites —
+**desktop by default**; **+ emulator** when the diff touches accessibility (`Accessible.*`) or
+Java/native code; **unit tests** for prayer-times logic. Agents run it per change; it is also a
+good pre-push check for a human. The box runs itself nightly in CI — never run anything
+against it from here.
 
-Agent-side how-to: skill `momoslauncher-regression-tests`.
+Coverage grows over time: explore a flow once, freeze it into a replay, it runs forever.
+Every bug becomes a test. Agent-side how-to: skill `momoslauncher-regression-tests`.
