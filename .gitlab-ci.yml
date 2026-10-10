@@ -71,6 +71,11 @@ stages:
   # because nothing bounded it and adb waits for a missing device forever.
   timeout: 20 minutes
   script:
+    # THE OWNER'S SWITCH. One project variable (BOX_PAUSED=1) suspends every touch of the
+    # box — schedule included — without touching code, and without the job looking like a
+    # failed measurement. A paused box is a decision, not a fault, so this exits green and
+    # says why; the VPS reporter reads the same variable and stays quiet.
+    - 'if [ "$BOX_PAUSED" = "1" ]; then echo "box paused by owner (BOX_PAUSED=1) - no device work"; exit 0; fi'
     # Configuration is checked before the box is touched: a missing variable must
     # cost ten seconds, not a four-minute device run whose result cannot be kept.
     - 'test -n "$TV_BOX_ADDR" || { echo "FATAL: TV_BOX_ADDR is not set"; exit 1; }'
