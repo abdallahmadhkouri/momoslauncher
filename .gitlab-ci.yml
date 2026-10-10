@@ -108,10 +108,24 @@ stages:
     paths:
       - launchTimeStats.txt
       - perf_result.txt
+      # The raw accessibility dump of the measured build: the evidence behind the
+      # "a11y: N named node(s)" line, kept so a claim about the UI tree can be checked
+      # without driving the box.
+      - a11y-dump.xml
   dependencies:
     - Android debug build
-  except:
-    - tags
+  # THE BOX IS A SHARED RESOURCE — Saif uses it during the day (2026-10-10: "at the day i
+  # use that tv box ... so perf tests during the day will not be appropriate"). A pipeline
+  # must never install on it or launch the app 20 times while he is watching.
+  # So this job runs only:
+  #   - from the nightly schedule (02:00 Africa/Tunis) — which is what "the box runs the
+  #     last version in Git" now means, and
+  #   - when a delivery is explicitly asked for: manual pipeline with DELIVER_TO_BOX=1.
+  # Daytime pushes build (and later: lint/unit tests) without touching the box.
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$DELIVER_TO_BOX == "1"'
+    - when: never
 
 "Android release build":
   stage: build

@@ -73,6 +73,46 @@ if [ "$connected" -ne 1 ]; then
   exit 1
 fi
 
+# Reboot before measuring — Saif, 2026-10-10: "for precise performance measuring you should
+# reboot the box just before the tests". A cold box is the only box comparable to the last
+# cold box. This is the reason the job only runs at night: a reboot plus 25 launches would
+# yank anyone out of what they are watching.
+# Guarded, because this box has no `persist.adb.tcp.port` and no root to set one: if it
+# does not come back on TCP, say so loudly — it then needs one manual step with the remote.
+# Set REBOOT_BEFORE_TEST=0 (pipeline variable) to skip the reboot.
+if [ "${REBOOT_BEFORE_TEST:-1}" = "1" ]; then
+  echo "rebooting the box before measuring (night window)"
+  timeout 30 adb $DEVICE reboot >/dev/null 2>&1
+  sleep 20
+
+  # Wait for it to actually go down first: a stale sys.boot_completed=1 from the still
+  # running system would otherwise make us think the reboot already finished.
+  for i in $(seq 1 12); do
+    timeout 10 adb $DEVICE shell true >/dev/null 2>&1 || break
+    sleep 5
+  done
+
+  back=0
+  for attempt in $(seq 1 16); do
+    adb connect "$IP_ADDRESS:$PORT" >/dev/null 2>&1
+    if [ "$(timeout 15 adb $DEVICE shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+      back=1
+      echo "box is back after the reboot (attempt $attempt)"
+      break
+    fi
+    sleep 15
+  done
+  if [ "$back" -ne 1 ]; then
+    echo "FATAL: the box did not come back on $IP_ADDRESS:$PORT within ~4 min of the reboot."
+    echo "       One manual step with the remote fixes it: Settings -> Device Preferences ->"
+    echo "       About -> tap Build 7 times -> Developer options -> Network debugging ON."
+    exit 1
+  fi
+
+  # Let the boot storm settle before the first launch, so the number means something.
+  sleep 20
+fi
+
 # Replace the APK in place. `-r` keeps the app's data (settings, widgets, wallpaper);
 # `-d` tolerates a lower versionCode so a branch build never fails the job for a reason
 # that is not about the app. The box is Saif's daily driver — a pipeline must never wipe
@@ -173,3 +213,22 @@ echo "Minimum startup time: $min_time ms"
 # Write the median and minimum startup times to a file
 echo $median_time > median_time.txt
 echo $min_time > min_time.txt
+
+# --- what can the app be identified BY, other than its pixels? -------------------------
+# This is the P1 evidence ("make the app speak"): every future UI assertion needs the tree
+# to say *what* a node is, not just where it is. Until 2026-10-10 the dump showed ten nodes
+# with an empty content-desc, so a test could see a rectangle but never name it.
+# Non-fatal on purpose: this run REPORTS the count (and keeps the raw dump as an artifact);
+# the assertion itself belongs to the P2 replay, not to the timing harness.
+adb $DEVICE shell am start -n "${PACKAGE_NAME}/${ACTIVITY_NAME}" >/dev/null 2>&1
+sleep 6
+adb $DEVICE shell uiautomator dump /sdcard/a11y.xml >/dev/null 2>&1
+adb $DEVICE shell cat /sdcard/a11y.xml > a11y-dump.xml 2>/dev/null
+NAMED=$(grep -o 'content-desc="[^"]*"' a11y-dump.xml 2>/dev/null | grep -vc 'content-desc=""')
+echo "a11y: $NAMED named node(s) in the UI tree"
+if [ "$NAMED" -gt 0 ]; then
+  grep -o 'content-desc="[^"]*"' a11y-dump.xml | grep -v 'content-desc=""' | sort | uniq -c | head -24
+else
+  echo "a11y: no named nodes yet — the app does not name its UI elements (TESTING-SYSTEM-V2, P1)"
+fi
+adb $DEVICE shell am force-stop "$PACKAGE_NAME" >/dev/null 2>&1
