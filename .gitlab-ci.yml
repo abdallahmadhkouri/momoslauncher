@@ -36,13 +36,19 @@ stages:
     # different signature and the box could only be updated by uninstall+install, wiping
     # it on every pipeline (found 2026-10-10 on the box: INSTALL_FAILED_UPDATE_INCOMPATIBLE).
     # With a fixed key, `adb install -r` works and the box updates in place, data intact.
+    # A missing keystore would silently restore the wipe-every-build behaviour, so check
+    # it before the build rather than discovering it on the box.
+    - 'test -s android/debug.keystore || { echo "FATAL: android/debug.keystore is missing - every build would get a new key again and wipe the box on every update"; exit 1; }'
     - mkdir -p ~/.android
     - cp android/debug.keystore ~/.android/debug.keystore
+    - 'test -s ~/.android/debug.keystore && echo "debug keystore in place for Gradle/AGP ($(stat -c%s ~/.android/debug.keystore) bytes)"'
     - cmake --build build
     - mv build/android-build/build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
-    # Prove which key signed the APK. This fingerprint must be IDENTICAL in every build,
-    # or the box cannot be updated in place.
-    - 'keytool -printcert -jarfile /builds/company31/momoslauncher/momoslauncher_armv7.apk 2>/dev/null | grep -m1 SHA256 || echo "WARNING - could not read the APK signer certificate"'
+    # No signature digest is printed here on purpose: `keytool -printcert -jarfile` cannot
+    # read an APK that is v2-signed only (it printed a useless warning every build, and a
+    # warning that is always there is a warning nobody reads). The signature test that
+    # actually counts happens on the box: `adb install -r` succeeding IS the proof, and if
+    # it ever stops succeeding, the device job says so in one loud line.
     # Save the extracted line to a text file
     - echo "$version_name" > /builds/company31/momoslauncher/version_name.txt
     
