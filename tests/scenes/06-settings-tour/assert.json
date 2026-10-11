@@ -1,0 +1,7 @@
+{
+  "min_named_nodes": 14,
+  "must_contain": [
+    "Previous",
+    "And here you can change your city and other settings"
+  ]
+}

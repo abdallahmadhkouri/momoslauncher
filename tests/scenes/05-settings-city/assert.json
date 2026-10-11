@@ -1,0 +1,7 @@
+{
+  "min_named_nodes": 18,
+  "must_contain": [
+    "Tunis",
+    "Choose City"
+  ]
+}

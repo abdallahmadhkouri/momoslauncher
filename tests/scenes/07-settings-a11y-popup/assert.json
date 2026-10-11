@@ -1,0 +1,6 @@
+{
+  "min_named_nodes": 20,
+  "must_contain": [
+    "Open Accessibility Settings"
+  ]
+}

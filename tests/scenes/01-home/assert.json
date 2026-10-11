@@ -1,3 +1,6 @@
 {
-  "min_named_nodes": 10
+  "min_named_nodes": 12,
+  "must_contain": [
+    "Add app"
+  ]
 }
