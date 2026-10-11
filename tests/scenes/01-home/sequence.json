@@ -1,8 +1,14 @@
 {
-  "description": "Home screen as it renders from a fresh start: dock, clock, weather.",
+  "description": "Home screen from a fresh start \u2014 and again after a mid-test app restart (the state must come back identically).",
   "steps": [
     {
       "capture": "home.png"
+    },
+    {
+      "restart": true
+    },
+    {
+      "capture": "home-after-restart.png"
     }
   ]
 }
