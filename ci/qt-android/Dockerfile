@@ -1,0 +1,50 @@
+# Qt 6.12 for Android — the project-owned CI image for MomosLauncher.
+#
+# Replaces `stateoftheartio/qt6:6.8-android-aqt` in the two Android build jobs, so CI builds
+# with the same Qt the Mac and the emulator walk use (one version everywhere).
+#
+# Build & push: run the manual "CI image: Qt 6.12 Android" job on any pipeline
+# (it is never triggered automatically and never blocks a pipeline).
+#
+# Qt bump: change QT_VERSION here AND the paths in qt-cmake-wrapper.sh, then re-run that job.
+#
+# Pinned per Qt 6.12's own Android specs (doc.qt.io/qt-6.12/android.html):
+#   NDK r27c = 27.2.12479018, JDK 21, SDK platform 34 (targetSdk 34 of the app).
+FROM ubuntu:24.04
+
+ARG QT_VERSION=6.12.0
+ARG ANDROID_API=34
+ARG ANDROID_BUILD_TOOLS=34.0.0
+ARG NDK_VERSION=27.2.12479018
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl git unzip zip file \
+        python3 python3-pip \
+        cmake ninja-build g++ \
+        openjdk-21-jdk-headless \
+    && rm -rf /var/lib/apt/lists/*
+ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+
+# Qt for Android via aqt — the same installer the Mac uses; one prefix per ABI.
+RUN pip3 install --quiet --break-system-packages aqtinstall \
+ && aqt install-qt linux android ${QT_VERSION} android_armv7     --outputdir /opt/Qt \
+ && aqt install-qt linux android ${QT_VERSION} android_arm64_v8a --outputdir /opt/Qt
+
+# Android SDK: cmdline-tools, then platform + build-tools + the NDK Qt recommends.
+ENV ANDROID_SDK_ROOT=/opt/android-sdk \
+    ANDROID_HOME=/opt/android-sdk
+RUN mkdir -p ${ANDROID_SDK_ROOT}/cmdline-tools \
+ && curl -sSLo /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+ && unzip -q /tmp/clt.zip -d ${ANDROID_SDK_ROOT}/cmdline-tools \
+ && mv ${ANDROID_SDK_ROOT}/cmdline-tools/cmdline-tools ${ANDROID_SDK_ROOT}/cmdline-tools/latest \
+ && rm /tmp/clt.zip
+ENV PATH=${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${ANDROID_SDK_ROOT}/platform-tools:${PATH}
+RUN yes | sdkmanager --licenses > /dev/null \
+ && sdkmanager "platform-tools" "platforms;android-${ANDROID_API}" "build-tools;${ANDROID_BUILD_TOOLS}" "ndk;${NDK_VERSION}"
+ENV ANDROID_NDK_ROOT=${ANDROID_SDK_ROOT}/ndk/${NDK_VERSION}
+
+# qt-cmake resolves the target ABI from BUILD_ARCH — the contract the CI scripts rely on.
+COPY qt-cmake-wrapper.sh /usr/local/bin/qt-cmake
+RUN chmod +x /usr/local/bin/qt-cmake

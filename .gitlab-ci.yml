@@ -13,6 +13,34 @@ stages:
   - deploy
 
 
+# The project-owned Qt 6.12 Android CI image (replaces stateoftheartio/qt6:6.8-android-aqt,
+# whose Android tags stop at 6.10 — checked 2026-10-11). Manual only: it never runs
+# automatically and never blocks a pipeline; play it from the UI (or the API) after
+# changing anything under ci/qt-android/ — the recipe is versioned with the code.
+# Pushes to $CI_REGISTRY_IMAGE/qt-ci:6.12 ; the Android build jobs pull it — a job token
+# can read its own project's registry, so the runner holds no separate credential.
+"CI image: Qt 6.12 Android":
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  variables:
+    GIT_SUBMODULE_STRATEGY: none
+  timeout: 2h
+  rules:
+    - when: manual
+      allow_failure: true
+  script:
+    - mkdir -p /kaniko/.docker
+    - 'echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$(printf "%s:%s" "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d "\n")\"}}}" > /kaniko/.docker/config.json'
+    - >-
+      /kaniko/executor
+      --context "${CI_PROJECT_DIR}/ci/qt-android"
+      --dockerfile "${CI_PROJECT_DIR}/ci/qt-android/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}/qt-ci:6.12"
+      --cache=true
+      --compressed-caching=false
+
 "Android debug build":
   stage : build
   image:
