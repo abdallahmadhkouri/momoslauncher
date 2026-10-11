@@ -102,7 +102,7 @@ caps = [st["capture"] for st in json.load(open(sys.argv[1])).get("steps", []) if
 print(caps[-1] if caps else "")
 PY
 )"
-  LASTXML="$OUT/replay/$SID/$LASTCAP.xml"
+  LASTXML="$OUT/replay/$SID/${LASTCAP%.png}.xml"
   if [ ! -f "$LASTXML" ]; then
     log "a11y: no dump for scene $SID ($LASTCAP.xml) — FAIL"
     FAIL=1
