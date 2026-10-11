@@ -56,3 +56,13 @@ RUN find /opt/Qt -type f \( -path "*/bin/*" -o -path "*/libexec/*" -o -name "*.s
  && test -x /opt/Qt/${QT_VERSION}/android_armv7/bin/qt-cmake \
  && test -x /opt/Qt/${QT_VERSION}/android_arm64_v8a/bin/qt-cmake \
  && echo "Qt tools are executable: OK"
+
+# A host Qt (desktop linux, same version) is REQUIRED to cross-compile for Android:
+# CMake needs the host-side tools — moc, rcc, uic, qmlcachegen, qsb. Qt 6.12 fails hard
+# without it (CI 2026-10-11: "please set the QT_HOST_PATH cache variable"). Installed
+# last so the apt / android-Qt / SDK layers above stay cached across this change.
+RUN aqt install-qt linux desktop ${QT_VERSION} linux_gcc_64 --outputdir /opt/Qt \
+ && find /opt/Qt/${QT_VERSION}/gcc_64 -type f \( -path "*/bin/*" -o -path "*/libexec/*" -o -name "*.sh" \) -exec chmod a+x {} + \
+ && test -x /opt/Qt/${QT_VERSION}/gcc_64/bin/moc \
+ && echo "host Qt for cross-compiling is executable: OK"
+ENV QT_HOST_PATH=/opt/Qt/${QT_VERSION}/gcc_64
