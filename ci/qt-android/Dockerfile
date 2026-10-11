@@ -48,3 +48,11 @@ ENV ANDROID_NDK_ROOT=${ANDROID_SDK_ROOT}/ndk/${NDK_VERSION}
 # qt-cmake resolves the target ABI from BUILD_ARCH — the contract the CI scripts rely on.
 COPY qt-cmake-wrapper.sh /usr/local/bin/qt-cmake
 RUN chmod +x /usr/local/bin/qt-cmake
+
+# aqt's 7z extraction can strip executable bits off Qt's tools (seen in the first pipeline
+# run in this image, 2026-10-11: "qt-cmake: Permission denied"). Restore them, and prove
+# it during the build so a broken image can never be pushed silently.
+RUN find /opt/Qt -type f \( -path "*/bin/*" -o -path "*/libexec/*" -o -name "*.sh" \) -exec chmod a+x {} + \
+ && test -x /opt/Qt/${QT_VERSION}/android_armv7/bin/qt-cmake \
+ && test -x /opt/Qt/${QT_VERSION}/android_arm64_v8a/bin/qt-cmake \
+ && echo "Qt tools are executable: OK"
