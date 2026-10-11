@@ -3,10 +3,12 @@
 
 usage:
   imgdiff.py --baseline B.png --candidate C.png
-             [--masks-json tests/masks.json --target desktop --screen 01-home]
+             [--masks-json MASKS] [--target desktop --screen 01-home]
              [--mask x0,y0,x1,y1 ...] [--threshold 0.002] [--out diff.png]
 
-Masks are fractions of width/height (0..1). A pixel counts as changed when its
+MASKS is either a plain list of boxes (format v3 — one file per scene under
+tests/scenes/<id>/masks.json) or the legacy dict keyed "<target>/<screen>".
+Boxes are fractions of width/height (0..1). A pixel counts as changed when its
 channel difference exceeds --tolerance (default 16/255) so anti-aliasing noise
 does not false-positive.
 
@@ -48,11 +50,15 @@ def main():
     w, h = a.size
 
     boxes = [tuple(map(float, m.split(","))) for m in args.mask]
-    if args.masks_json and args.target and args.screen:
+    if args.masks_json:
         with open(args.masks_json) as f:
             data = json.load(f)
-        key = f"{args.target}/{args.screen}"
-        boxes += [tuple(map(float, box)) for box in data.get(key, [])]
+        if isinstance(data, list):
+            # format v3: a plain list of boxes (one file per scene)
+            boxes += [tuple(map(float, box)) for box in data]
+        elif args.target and args.screen:
+            key = f"{args.target}/{args.screen}"
+            boxes += [tuple(map(float, box)) for box in data.get(key, [])]
 
     diff = ImageChops.difference(a, b).convert("L")
     for x0, y0, x1, y1 in boxes:

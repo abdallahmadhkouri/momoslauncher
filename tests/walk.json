@@ -1,9 +1,0 @@
-{
-  "comment": "The visual walk — one scene per photographed screen. 'keys' are remote buttons (UP DOWN LEFT RIGHT OK BACK HOME MENU) sent in order from a fresh home start; any other string is typed as text (e.g. a city name for the city picker). The executor relaunches the app before each scene, so every scene starts from the same deterministic state. File names: NN-<id>.png / NN-<id>.xml. If a menu or the dock changes, the affected paths must be updated here — that is the point: the walk stays explicit about how a user reaches the screen.",
-  "scenes": [
-    { "id": "home",     "keys": [] },
-    { "id": "settings", "keys": ["UP", "OK"] },
-    { "id": "drawer",   "keys": ["RIGHT", "RIGHT", "RIGHT", "OK"] },
-    { "id": "widgets",  "keys": ["UP", "LEFT", "OK"] }
-  ]
-}

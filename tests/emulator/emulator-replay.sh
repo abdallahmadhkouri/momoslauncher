@@ -1,19 +1,32 @@
 #!/usr/bin/env bash
 # Emulator non-regression WALK — runs on the Mac, never on the box.
 #
-# Drives the app with the shared walk file (tests/walk.json): for every scene it
-# relaunches the app (deterministic reset), sends the scene's remote keys, waits
-# until the frame is stable, then saves one screenshot and one uiautomator dump.
+# One test = one folder (tests/scenes/<id>/): sequence.json says what to press and
+# what to capture; expected/ holds the expected images; masks.json and assert.json
+# are optional. For every scene the executor relaunches the app (deterministic
+# reset), runs the steps in order, waits until the frame is stable before every
+# capture, and saves one screenshot + one uiautomator dump per capture. A step can
+# restart the app mid-sequence — that is how persistence is tested
+# ("change a setting → restart → verify it is still there").
 #
 # The emulator is kept WARM: if it is not running it is booted (headless), and it
 # is left running afterwards. Stop it with:  adb -s emulator-5554 emu kill
 #
-# usage:  tests/emulator/emulator-replay.sh <apk> <out-dir> [walk.json]
+# usage:  tests/emulator/emulator-replay.sh <apk> <out-dir> [scenes-dir]
 # exit:   0 = pass, 1 = fail (details in <out-dir>/replay.log)
 #
 # Key names → adb keyevents: UP=19 DOWN=20 LEFT=21 RIGHT=22 OK=23 BACK=4
 # HOME=3 MENU=82. Any other string is typed as TEXT (rarely needed — e.g. a
-# city name; spaces are sent as %s).
+# city name; spaces are sent as %s). One token per key; no commas inside a token.
+#
+# sequence.json shape:
+#   { "steps": [
+#       {"keys": ["UP", "OK"]},        # remote keys, sent in order
+#       {"capture": "settings.png"},   # screenshot + a11y dump in the run dir
+#       {"restart": true},             # relaunch the app here
+#   ] }
+# One action per step is the convention; if combined, the order is restart, keys,
+# capture. Captures land as <out-dir>/<scene-id>/<capture name> (+ .xml).
 #
 # Hard-won notes (do not remove):
 #   - Always address the emulator by serial. A real phone on adb must never
@@ -27,22 +40,26 @@
 #     (verified 2026-10-11: one UP lost, an identical second UP works; a lost UP
 #     is followed by an OK on the dock, which LAUNCHES that app — the Camera tile
 #     opened, its first-run consent screen scored a 60% pixel diff). The executor
-#     absorbs it: two no-op LEFT presses (clamped at dock index 0) are sent before
-#     every scene's keys. Never remove them; never rely on sleep alone for this.
+#     absorbs it: two no-op LEFT presses (clamped at dock index 0) are sent right
+#     after a scene's launch when the scene has keys. Never remove them; never
+#     rely on sleep alone for this.
+#   - The warm-up is sent only at SCENE START, never after a mid-scene `restart`
+#     step: by then the platform is past its first-key window, and extra presses
+#     could move a selection the test cares about.
 #   - One scene = one relaunch. Focus state after a cold start is the only
 #     deterministic start; never chain scenes without a reset.
 set -uo pipefail
 
-APK="${1:?usage: emulator-replay.sh <apk> <out-dir> [walk.json]}"
-OUT="${2:?usage: emulator-replay.sh <apk> <out-dir> [walk.json]}"
-WALK="${3:-}"
+APK="${1:?usage: emulator-replay.sh <apk> <out-dir> [scenes-dir]}"
+OUT="${2:?usage: emulator-replay.sh <apk> <out-dir> [scenes-dir]}"
+SCENES="${3:-}"
 PKG="com.momoslab.momosLauncher"
 ACT="com.momosLab.momosLauncher.Launcher"
 SERIAL="emulator-5554"
 AVD="momos_test"
 SDK="$HOME/Library/Android/sdk"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-[ -n "$WALK" ] || WALK="$(cd "$HERE/.." && pwd)/walk.json"
+[ -n "$SCENES" ] || SCENES="$(cd "$HERE/.." && pwd)/scenes"
 export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
 
 mkdir -p "$OUT"
@@ -50,15 +67,15 @@ FAIL=0
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$OUT/replay.log"; }
 
 [ -f "$APK" ] || { echo "RESULT: FAIL — apk not found: $APK"; exit 1; }
-[ -f "$WALK" ] || { echo "RESULT: FAIL — walk.json not found: $WALK"; exit 1; }
+[ -d "$SCENES" ] || { echo "RESULT: FAIL — scenes dir not found: $SCENES"; exit 1; }
 # The script must never let a child process read its stdin: `adb shell` pumps stdin
 # to the device. With a stdin-reading while-loop below, that silently swallows the
-# remaining scenes and the walk "passes" having run one scene. stdin → /dev/null.
+# remaining items and the walk "passes" having run one scene. stdin → /dev/null.
 exec </dev/null
 APK_SHA="$(shasum -a 256 "$APK" | awk '{print $1}')"
 log "apk:        $APK"
 log "apk sha256: $APK_SHA"
-log "walk:       $WALK"
+log "scenes:     $SCENES"
 
 keyevent_for() {
   case "$1" in
@@ -144,7 +161,7 @@ log "display: ${SZ:-unknown}"
 case "$SZ" in
   *1920x1080*) : ;;
   *)
-    log "WARNING: display is not 1920x1080 — screenshots will not match the baselines"
+    log "WARNING: display is not 1920x1080 — screenshots will not match the expected images"
     adb -s "$SERIAL" shell wm size 1920x1080 >/dev/null 2>&1
     ;;
 esac
@@ -159,22 +176,59 @@ adb -s "$SERIAL" install -r -t "$APK" 2>&1 | tail -1 | tee -a "$OUT/replay.log"
 adb -s "$SERIAL" logcat -c >/dev/null 2>&1
 
 # --- the walk ------------------------------------------------------------------
-SCENES="$(python3 - "$WALK" <<'PY'
-import json, sys
-with open(sys.argv[1]) as f:
-    walk = json.load(f)
-for s in walk["scenes"]:
-    print(f"{s['id']}\t{','.join(s.get('keys', []))}")
+SDL="$(ls -d "$SCENES"/*/ 2>/dev/null | sed 's:/$::' | sort)"
+[ -n "$SDL" ] || { log "RESULT: FAIL — no scene folders in $SCENES"; exit 1; }
+
+EXPECTED_CAPS="$(python3 - "$SCENES" <<'PY'
+import json, os, sys
+root = sys.argv[1]
+caps = 0
+for sid in sorted(os.listdir(root)):
+    seq = os.path.join(root, sid, "sequence.json")
+    if not os.path.isfile(seq):
+        continue
+    for st in json.load(open(seq)).get("steps", []):
+        if st.get("capture"):
+            caps += 1
+print(caps)
 PY
 )"
-[ -n "$SCENES" ] || { log "RESULT: FAIL — walk.json produced no scenes"; exit 1; }
-EXPECTED="$(printf '%s\n' "$SCENES" | grep -c .)"
+[ "$EXPECTED_CAPS" -ge 1 ] || { log "RESULT: FAIL — sequences define no captures"; exit 1; }
 
 N=0
-while IFS=$'\t' read -r ID KEYS <&3; do
+TAKEN_CAPS=0
+while IFS= read -r SDIR <&3; do
+  ID="$(basename "$SDIR")"
+  SEQ="$SDIR/sequence.json"
   N=$((N + 1))
-  OUTNAME="$(printf '%02d-%s' "$N" "$ID")"
-  log "scene $OUTNAME  keys=[${KEYS}]"
+  if [ ! -f "$SEQ" ]; then
+    log "scene $ID: FAIL — no sequence.json"
+    FAIL=1
+    continue
+  fi
+  STEPS="$(python3 - "$SEQ" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+for st in d.get("steps", []):
+    if st.get("restart"):
+        print("R\t")
+    if st.get("keys"):
+        print("K\t" + ",".join(st["keys"]))
+    if st.get("capture"):
+        print("C\t" + st["capture"])
+PY
+)"
+  if [ -z "$STEPS" ]; then
+    log "scene $ID: FAIL — sequence.json has no steps"
+    FAIL=1
+    continue
+  fi
+  SEXP="$(printf '%s\n' "$STEPS" | grep -c '^C')"
+  SHASKEYS="$(printf '%s\n' "$STEPS" | grep -c '^K')"
+  log "scene $ID ($SEXP capture(s))"
+  mkdir -p "$OUT/$ID"
+
+  # fresh launch — the deterministic start for every scene
   adb -s "$SERIAL" shell am force-stop "$PKG" >/dev/null 2>&1
   sleep 1
   START="$(adb -s "$SERIAL" shell am start -W -n "$PKG/$ACT" 2>/dev/null | grep TotalTime | awk '{print $2}')"
@@ -182,36 +236,63 @@ while IFS=$'\t' read -r ID KEYS <&3; do
   sleep 3
   wait_stable "launch"
   wait_focus
-  if [ -n "$KEYS" ]; then
+
+  if [ "$SHASKEYS" != "0" ]; then
     # Cold-start dead key: the platform eats the FIRST injected key after a fresh
     # start (one key only — a second identical key always registers). Absorb it
     # with two no-op presses: LEFT at dock index 0 is clamped, so this can never
-    # move the scene. See the notes at the top — never remove this warm-up.
+    # move the scene. See the notes at the top — never remove this warm-up, and
+    # never send it after a mid-scene restart.
     adb -s "$SERIAL" shell input keyevent 21 >/dev/null 2>&1
     sleep 1
     adb -s "$SERIAL" shell input keyevent 21 >/dev/null 2>&1
     sleep 1
     log "  input warm-up sent (2x LEFT, absorbs the cold-start dead key)"
-    IFS=',' read -r -a KARR <<< "$KEYS"
-    for K in "${KARR[@]}"; do
-      send_step "$K"
-      sleep 1
-    done
-    wait_stable "keys"
   fi
+
+  while IFS=$'\t' read -r ACT ARG <&4; do
+    case "$ACT" in
+      K)
+        IFS=',' read -r -a KARR <<< "$ARG"
+        for K in "${KARR[@]}"; do
+          send_step "$K"
+          sleep 1
+        done
+        wait_stable "keys"
+        ;;
+      C)
+        wait_stable "capture:$ARG"
+        adb -s "$SERIAL" exec-out screencap -p > "$OUT/$ID/$ARG"
+        XML="${ARG%.png}.xml"
+        adb -s "$SERIAL" shell uiautomator dump /sdcard/a11y.xml >/dev/null 2>&1
+        adb -s "$SERIAL" shell cat /sdcard/a11y.xml > "$OUT/$ID/$XML" 2>/dev/null
+        NAMED=0
+        [ -s "$OUT/$ID/$XML" ] && NAMED="$(grep -o 'content-desc="[^"]*"' "$OUT/$ID/$XML" | grep -vc 'content-desc=""')"
+        TAKEN_CAPS=$((TAKEN_CAPS + 1))
+        log "  captured $ID/$ARG (launch=${START}ms, named_nodes=$NAMED)"
+        ;;
+      R)
+        log "  restarting the app (mid-scene)"
+        adb -s "$SERIAL" shell am force-stop "$PKG" >/dev/null 2>&1
+        sleep 1
+        adb -s "$SERIAL" shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1
+        sleep 3
+        wait_stable "restart"
+        wait_focus
+        ;;
+      *)
+        log "  WARNING: unknown step action '$ACT' — skipped"
+        ;;
+    esac
+  done 4<<< "$STEPS"
+
   FOCUS="$(adb -s "$SERIAL" shell dumpsys window 2>/dev/null | grep -m1 'mCurrentFocus' | sed -e 's/^[[:space:]]*//')"
   log "  focus: $FOCUS"
-  adb -s "$SERIAL" exec-out screencap -p > "$OUT/$OUTNAME.png"
-  adb -s "$SERIAL" shell uiautomator dump /sdcard/a11y.xml >/dev/null 2>&1
-  adb -s "$SERIAL" shell cat /sdcard/a11y.xml > "$OUT/$OUTNAME.xml" 2>/dev/null
-  NAMED=0
-  [ -s "$OUT/$OUTNAME.xml" ] && NAMED="$(grep -o 'content-desc="[^"]*"' "$OUT/$OUTNAME.xml" | grep -vc 'content-desc=""')"
-  log "  captured $OUTNAME.png (launch=${START}ms, named_nodes=$NAMED)"
-done 3<<< "$SCENES"
+done 3<<< "$SDL"
 
-# A partial run must never pass: count what ran against what the walk defines.
-if [ "$N" != "$EXPECTED" ]; then
-  log "scene count mismatch — ran $N of $EXPECTED"
+# A partial run must never pass: count what was taken against what the sequences define.
+if [ "$TAKEN_CAPS" != "$EXPECTED_CAPS" ]; then
+  log "capture count mismatch — took $TAKEN_CAPS of $EXPECTED_CAPS"
   FAIL=1
 fi
 
@@ -225,7 +306,7 @@ fi
 
 log "emulator left running (warm) — stop it with: adb -s $SERIAL emu kill"
 if [ "$FAIL" = "0" ]; then
-  log "RESULT: PASS — scenes=$N apk_sha=${APK_SHA}"
+  log "RESULT: PASS — scenes=$N captures=$TAKEN_CAPS apk_sha=${APK_SHA}"
   exit 0
 else
   log "RESULT: FAIL"

@@ -1,0 +1,14 @@
+{
+  "description": "The settings menu, opened from the dock.",
+  "steps": [
+    {
+      "keys": [
+        "UP",
+        "OK"
+      ]
+    },
+    {
+      "capture": "settings.png"
+    }
+  ]
+}

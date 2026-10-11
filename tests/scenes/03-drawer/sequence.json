@@ -1,0 +1,16 @@
+{
+  "description": "The app drawer, opened from the dock.",
+  "steps": [
+    {
+      "keys": [
+        "RIGHT",
+        "RIGHT",
+        "RIGHT",
+        "OK"
+      ]
+    },
+    {
+      "capture": "drawer.png"
+    }
+  ]
+}

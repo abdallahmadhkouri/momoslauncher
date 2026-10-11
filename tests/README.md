@@ -2,7 +2,8 @@
 
 > The single how-to for the testing system. A fresh AI session or a human:
 > read this file, run the launcher you need. Design background lives in the vault:
-> `PRJTS/MomosLauncher/TESTING-SYSTEM-V2-2026-10-10.md`.
+> `PRJTS/MomosLauncher/TESTING-STRATEGY-2026-10-11.md` (the plan) and
+> `PRJTS/MomosLauncher/TESTING-SYSTEM-V2-2026-10-10.md` (the trigger model).
 
 ## The suites
 
@@ -27,48 +28,60 @@ The **TV box** is covered in CI: nightly install → perf → a11y dump
 Artifacts: `tests/out/<suite>-<timestamp>/` — screenshots, `diff-*.png` (red = changed),
 logs (`replay.log`, `build.log`). Exit code 0 = pass, 1 = fail.
 
-## The emulator walk
+## The walk — one test = one folder (format v3)
 
-The emulator suite drives the app like a user with a remote — the scenes and the exact
-buttons live in **`tests/walk.json`**:
+`tests/scenes/<NN-id>/` is a self-contained test. Adding a test = **adding a folder**;
+the MR diff then shows its expected images.
 
-```json
-{ "scenes": [
-  { "id": "home",     "keys": [] },
-  { "id": "settings", "keys": ["UP", "OK"] }
-] }
+```
+tests/scenes/02-settings/
+├── sequence.json     ← what to press, what to capture (the script)
+├── expected/         ← the expected image(s), by capture name
+│   └── settings.png
+├── masks.json        ← optional: dynamic regions (clock, build string…) as fractions
+└── assert.json       ← optional: a11y assertions (min named nodes, required strings)
 ```
 
-- `keys` — remote buttons, sent in order: `UP DOWN LEFT RIGHT OK BACK HOME MENU`.
-  Anything else in the list is typed as **text** (rarely needed — e.g. a city name;
-  spaces are sent as `%s`).
-- Every scene starts with a **relaunch** (deterministic home + dock focus), then the keys,
-  then the executor waits until two consecutive frames are identical before saving the
-  screenshot and an a11y dump (`NN-<id>.png` / `.xml`).
-- The executor waits for the relaunched window to hold **real input focus** (not just a
-  rendered frame) and absorbs a platform quirk: after a cold start the **first injected
-  key is eaten** — two harmless `LEFT` presses (clamped at dock index 0) absorb it before
-  each scene's keys. `walk.json` never needs to know about this.
-- The emulator is **kept warm**: the executor boots it only when it is not running
-  (`emulator -avd momos_test -no-window`) and leaves it running afterwards.
-  Stop it with `adb -s emulator-5554 emu kill`.
-- The AVD is a **1080p TV panel** (1920x1080, 16:9, 320 dpi — the shape a real Android
-  TV reports; configured via `hw.lcd.*` in the AVD's `config.ini`). The executor logs
-  the display line on every run and warns when the shape is wrong; all baselines are
-  captured at that shape.
-- **Adding a screen = adding one line** to `walk.json` (+ its baseline in the same MR).
-  If a menu moves, check the affected `keys` — a path that no longer arrives is a test
-  failure, by design.
+`sequence.json` — steps run in order, from a fresh launch:
 
-## Prerequisites (Mac, one-time — already installed 2026-10-10)
+```json
+{ "description": "The settings menu, opened from the dock.",
+  "steps": [
+    { "keys": ["UP", "OK"] },        // remote buttons, sent in order
+    { "capture": "settings.png" },   // screenshot + a11y dump
+    { "restart": true },             // …or relaunch the app mid-test (persistence tests)
+    { "capture": "settings-after-restart.png" }
+  ] }
+```
+
+- `keys` — `UP DOWN LEFT RIGHT OK BACK HOME MENU`; any other token is typed as
+  **text** (rarely needed — e.g. a city name; spaces → `%s`).
+- One action per step is the convention; a capture name says where the image lands
+  (run dir mirrors this layout under `out/…/replay/<scene>/`).
+- Every capture: the executor waits until two consecutive frames are identical
+  (async content!) and saves screenshot + a11y dump.
+- Every scene starts with a **relaunch** (deterministic home + dock focus). The
+  executor waits for real input focus and absorbs a platform quirk: after a cold
+  start the **first injected key is eaten** — two harmless `LEFT` presses (clamped
+  at dock index 0) absorb it before a scene's keys. Never send that warm-up after a
+  mid-scene `restart` step.
+- `assert.json` — checked against the **last** capture's a11y dump:
+  `{"min_named_nodes": 15, "must_contain": ["Application version"]}` (a node counts
+  as named when its text or content-desc is non-empty).
+- The emulator is **kept warm**: booted only when missing, left running afterwards.
+  Stop it with `adb -s emulator-5554 emu kill`.
+- The AVD is a **1080p TV panel** (1920x1080, 16:9, 320 dpi; `hw.lcd.*` in the AVD's
+  `config.ini`). The executor logs the display line on every run and warns when the
+  shape is wrong; all expected images are captured at that shape.
+
+## Prerequisites (Mac, one-time — installed 2026-10-10, Qt updated to 6.12)
 
 - Qt 6.12 at `/Users/saif/Qt/6.12.0` (kits: `macos`, `android_arm64_v8a`)
 - Android SDK at `~/Library/Android/sdk`, **NDK 26.3** pinned
-  (Qt 6.12 defaults to `/opt/android/r27c` which does not exist — never let it)
+  (Qt defaults to `/opt/android/r27c` which does not exist — never let it)
 - `python3 -m pip install --user pillow` (used by `tools/imgdiff.py`)
 - JDK via `/usr/libexec/java_home` (Java 21)
-- the AVD `momos_test` — a true 1080p TV panel (1920x1080, 16:9, 320 dpi via `hw.lcd.*`
-  in its `config.ini`); the executor logs the shape on every run and warns when it is wrong
+- the AVD `momos_test` — a true 1080p TV panel (see above)
 
 ## Layout
 
@@ -77,21 +90,23 @@ tests/
 ├── run-emulator.sh         ← launcher: emulator suite
 ├── run-unit.sh             ← unit tests (same recipe as CI)
 ├── dispatch.sh             ← picks the suites from a diff and runs them
-├── walk.json               ← the scenes + the remote-key path to each (shared walk definition)
-├── emulator/emulator-replay.sh   ← the walk executor (warm AVD, auto-boot, keys, settle, shots, a11y)
+├── scenes/                 ← one folder per test (sequence + expected images + masks/asserts)
+├── emulator/emulator-replay.sh   ← the walk executor (warm AVD, auto-boot, steps, settle, shots, a11y)
 ├── qml/tst_PrayTimesController.qml
-├── tools/imgdiff.py        ← screenshot compare (masks + tolerance)
-├── masks.json              ← dynamic regions per scene (clock, weather, status bar, the settings build string) — kept so they don't false-positive
-├── baselines/emulator/     ← committed reference images (one per walk scene)
+├── tools/imgdiff.py        ← screenshot compare (per-scene masks + tolerance)
+├── tools/a11ycheck.py      ← a11y assertions (min named nodes, required strings)
 └── out/                    ← run artifacts (gitignored)
 ```
 
-## Baselines — the review workflow
+## Expected images — the review workflow
 
-Screenshots are compared against `baselines/emulator/<scene>.png`.
+A capture is compared against `scenes/<id>/expected/<capture>` with that scene's masks.
 **When a UI change is intentional:** run the suite, look at the produced `diff-*.png`,
-and if the change is what you wanted, copy the new capture over the baseline
+and if the change is what you wanted, copy the new capture over the expected image
 **in the same merge request as the change** — then the MR shows exactly what changed visually.
+Masks: only truly dynamic regions (clock, weather, status bar, the settings build
+string). They were tuned empirically — do not guess: run, look at the `diff-*.png`,
+check the bbox, adjust.
 
 ## Triage with GammaRay (microscope — never a gate)
 
@@ -129,5 +144,5 @@ QML_IMPORT_PATH=$PWD/build-mac/src/qmlPrayerTimes \
 whenever prayer-times code moves. Agents run it per change; it is also a good pre-push
 check for a human. The box runs itself nightly in CI — never run anything against it from here.
 
-Coverage grows over time: explore a flow once, freeze it into a walk scene, it runs forever.
+Coverage grows over time: explore a flow once, freeze it into a scene folder, it runs forever.
 Every bug becomes a test. Agent-side how-to: skill `momoslauncher-regression-tests`.

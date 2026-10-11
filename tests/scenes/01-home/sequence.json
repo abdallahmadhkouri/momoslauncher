@@ -1,0 +1,8 @@
+{
+  "description": "Home screen as it renders from a fresh start: dock, clock, weather.",
+  "steps": [
+    {
+      "capture": "home.png"
+    }
+  ]
+}

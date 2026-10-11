@@ -3,10 +3,12 @@
 #
 # What it does:
 #   1. builds the arm64 APK (incremental; configures build-android/ first if needed)
-#   2. keeps the AVD warm (boots it only if missing) and runs the walk defined in
-#      tests/walk.json: per scene — relaunch, send the remote keys, wait for a stable
-#      frame, save screenshot + a11y dump (tests/emulator/emulator-replay.sh)
-#   3. compares every walk scene against tests/baselines/emulator/ (masks applied)
+#   2. keeps the AVD warm (boots it only if missing) and runs the walk defined by
+#      the scene folders in tests/scenes/: per scene — relaunch, run the steps,
+#      save screenshot + a11y dump per capture (tests/emulator/emulator-replay.sh)
+#   3. for every scene: compares each capture against its expected image
+#      (tests/scenes/<id>/expected/, that scene's masks applied) and runs the
+#      scene's a11y assertions (tests/scenes/<id>/assert.json, if present)
 #
 # usage:  tests/run-emulator.sh [apk]        (no arg → build from this repo)
 # env:    BUILD_ANDROID=$REPO/build-android  Qt/NDK paths as below
@@ -45,33 +47,61 @@ fi
 [ -f "$APK" ] || { log "apk not found"; exit 1; }
 
 log "walking the emulator…"
-"$HERE/emulator/emulator-replay.sh" "$APK" "$OUT/replay" "$HERE/walk.json" > "$OUT/replay-stdout.log" 2>&1
+"$HERE/emulator/emulator-replay.sh" "$APK" "$OUT/replay" "$HERE/scenes" > "$OUT/replay-stdout.log" 2>&1
 REPLAY_RC=$?
 tail -12 "$OUT/replay/replay.log" 2>/dev/null
 
 FAIL="$REPLAY_RC"
-# compare every scene the walk defines, in walk order
-SHOTS="$(python3 - "$HERE/walk.json" <<'PY'
-import json, sys
-walk = json.load(open(sys.argv[1]))
-for i, s in enumerate(walk["scenes"], 1):
-    print(f"{i:02d}-{s['id']}")
+
+# every (scene, capture) pair the scene folders define, in folder order
+PAIRS="$(python3 - "$HERE/scenes" <<'PY'
+import json, os, sys
+root = sys.argv[1]
+for sid in sorted(os.listdir(root)):
+    seq = os.path.join(root, sid, "sequence.json")
+    if not os.path.isfile(seq):
+        continue
+    for st in json.load(open(seq)).get("steps", []):
+        if st.get("capture"):
+            print(f"{sid}\t{st['capture']}")
 PY
 )"
-for shot in $SHOTS; do
-  B="$HERE/baselines/emulator/$shot.png"
-  C="$OUT/replay/$shot.png"
-  [ -f "$C" ] || { log "MISSING capture: $C"; FAIL=1; continue; }
+[ -n "$PAIRS" ] || { log "no captures defined by any scene — FAIL"; exit 1; }
+
+COMPARED=0
+while IFS=$'\t' read -r SID CAP; do
+  [ -n "$SID" ] || continue
+  B="$HERE/scenes/$SID/expected/$CAP"
+  C="$OUT/replay/$SID/$CAP"
+  [ -f "$C" ] || { log "MISSING capture: $SID/$CAP"; FAIL=1; continue; }
   if [ ! -f "$B" ]; then
-    log "NO BASELINE for $shot — review the capture, then commit it as tests/baselines/emulator/$shot.png"
+    log "NO expected image for $SID/$CAP — review the capture, then commit it as tests/scenes/$SID/expected/$CAP"
     FAIL=1
     continue
   fi
+  MOPT=""
+  if [ -f "$HERE/scenes/$SID/masks.json" ]; then
+    MOPT="--masks-json $HERE/scenes/$SID/masks.json"
+  fi
   python3 "$HERE/tools/imgdiff.py" --baseline "$B" --candidate "$C" \
-    --masks-json "$HERE/masks.json" --target emulator --screen "$shot" \
+    $MOPT \
     --threshold 0.001 \
-    --out "$OUT/diff-$shot.png" || FAIL=1
+    --out "$OUT/diff-$SID-$CAP" || FAIL=1
+  COMPARED=$((COMPARED + 1))
+done <<< "$PAIRS"
+
+# a11y assertions — checked against the LAST capture of each scene
+for A in "$HERE"/scenes/*/assert.json; do
+  [ -f "$A" ] || continue
+  SID="$(basename "$(dirname "$A")")"
+  LASTXML="$(ls "$OUT/replay/$SID"/*.xml 2>/dev/null | sort | tail -1)"
+  if [ -z "$LASTXML" ]; then
+    log "a11y: no dump for scene $SID — FAIL"
+    FAIL=1
+    continue
+  fi
+  python3 "$HERE/tools/a11ycheck.py" --xml "$LASTXML" --assert-json "$A" || FAIL=1
 done
 
-if [ "$FAIL" = "0" ]; then log "RESULT: PASS — artifacts in $OUT"; else log "RESULT: FAIL — artifacts in $OUT"; fi
+if [ "$FAIL" = "0" ]; then log "RESULT: PASS — $COMPARED capture(s) compared, artifacts in $OUT"; else log "RESULT: FAIL — artifacts in $OUT"; fi
 exit "$FAIL"

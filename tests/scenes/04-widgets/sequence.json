@@ -1,0 +1,15 @@
+{
+  "description": "The widgets page, opened from the dock.",
+  "steps": [
+    {
+      "keys": [
+        "UP",
+        "LEFT",
+        "OK"
+      ]
+    },
+    {
+      "capture": "widgets.png"
+    }
+  ]
+}
