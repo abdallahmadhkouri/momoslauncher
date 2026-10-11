@@ -1,5 +1,5 @@
 {
-  "description": "The background picker: Colors tab, then Images tab.",
+  "description": "The background picker: as it opens (Colors/Images tabs), then the colour grid after navigating right.",
   "steps": [
     {
       "keys": [
@@ -10,15 +10,16 @@
       ]
     },
     {
-      "capture": "background-colors.png"
+      "capture": "background-open.png"
     },
     {
       "keys": [
+        "RIGHT",
         "RIGHT"
       ]
     },
     {
-      "capture": "background-images.png"
+      "capture": "background-grid.png"
     }
   ]
 }
