@@ -172,7 +172,18 @@ case "$DN" in
 esac
 
 log "installing in place…"
-adb -s "$SERIAL" install -r -t "$APK" 2>&1 | tail -1 | tee -a "$OUT/replay.log"
+INSTALL_OUT="$(adb -s "$SERIAL" install -r -t "$APK" 2>&1)"
+echo "$INSTALL_OUT" | tee -a "$OUT/replay.log" | tail -2
+case "$INSTALL_OUT" in
+  *Success*) : ;;
+  *)
+    # Seen 2026-10-11: a version-downgrade APK fails here ("Performing Streamed
+    # Install" with no Success, e.g. INSTALL_FAILED_VERSION_DOWNGRADE) and the
+    # walk then tested the PREVIOUSLY INSTALLED build. Never again: refuse.
+    log "RESULT: FAIL — apk install failed (the walk would test a stale build)"
+    exit 1
+    ;;
+esac
 adb -s "$SERIAL" logcat -c >/dev/null 2>&1
 
 # --- the walk ------------------------------------------------------------------
@@ -232,7 +243,22 @@ PY
   adb -s "$SERIAL" shell am force-stop "$PKG" >/dev/null 2>&1
   sleep 1
   START="$(adb -s "$SERIAL" shell am start -W -n "$PKG/$ACT" 2>/dev/null | grep TotalTime | awk '{print $2}')"
-  [ -n "$START" ] || log "  WARNING: launch produced no TotalTime"
+  if [ -z "$START" ]; then
+    # A start that reports nothing means the app did not reach the foreground
+    # (seen 2026-10-11 after hours of emulator uptime: every later am start
+    # returned instantly with no output, the stock launcher stayed in front,
+    # and the scenes failed with confusing 34%-diff screenshots). Retry the
+    # start once; if it stays silent, fail THIS scene loudly and still run it,
+    # so the artifacts show exactly which scene broke and where.
+    log "  WARNING: launch produced no TotalTime — retrying once"
+    adb -s "$SERIAL" shell am force-stop "$PKG" >/dev/null 2>&1
+    sleep 1
+    START="$(adb -s "$SERIAL" shell am start -W -n "$PKG/$ACT" 2>/dev/null | grep TotalTime | awk '{print $2}')"
+    if [ -z "$START" ]; then
+      log "  FAIL: app did not reach the foreground (am start reported nothing twice)"
+      FAIL=1
+    fi
+  fi
   sleep 3
   wait_stable "launch"
   wait_focus
