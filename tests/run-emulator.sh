@@ -90,13 +90,21 @@ while IFS=$'\t' read -r SID CAP; do
   COMPARED=$((COMPARED + 1))
 done <<< "$PAIRS"
 
-# a11y assertions — checked against the LAST capture of each scene
+# a11y assertions — checked against the LAST capture of each scene, resolved by the
+# sequence itself. (Alphabetical order is NOT sequence order: for 08-background,
+# `sort | tail -1` picked background-open over background-grid and checked the wrong dump.)
 for A in "$HERE"/scenes/*/assert.json; do
   [ -f "$A" ] || continue
   SID="$(basename "$(dirname "$A")")"
-  LASTXML="$(ls "$OUT/replay/$SID"/*.xml 2>/dev/null | sort | tail -1)"
-  if [ -z "$LASTXML" ]; then
-    log "a11y: no dump for scene $SID — FAIL"
+  LASTCAP="$(python3 - "$HERE/scenes/$SID/sequence.json" <<'PY'
+import json, sys
+caps = [st["capture"] for st in json.load(open(sys.argv[1])).get("steps", []) if st.get("capture")]
+print(caps[-1] if caps else "")
+PY
+)"
+  LASTXML="$OUT/replay/$SID/$LASTCAP.xml"
+  if [ ! -f "$LASTXML" ]; then
+    log "a11y: no dump for scene $SID ($LASTCAP.xml) — FAIL"
     FAIL=1
     continue
   fi
