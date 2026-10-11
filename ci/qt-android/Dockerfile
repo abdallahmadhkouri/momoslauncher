@@ -57,6 +57,14 @@ RUN find /opt/Qt -type f \( -path "*/bin/*" -o -path "*/libexec/*" -o -name "*.s
  && test -x /opt/Qt/${QT_VERSION}/android_arm64_v8a/bin/qt-cmake \
  && echo "Qt tools are executable: OK"
 
+# Runtime libraries Qt's host tools actually NEED to run — without glib and friends even
+# `qmake` dies ("libglib-2.0.so.0: cannot open shared object file", CI 2026-10-11) and aqt
+# then exits 1, killing the build. This is the exact set the unit-test job proved sufficient.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libgl-dev libegl-dev libgles-dev libgl1 libegl1 libglib2.0-0 \
+        libfontconfig1 libfreetype6 libdbus-1-3 libxkbcommon0 libx11-6 libxcb1 libsm6 libice6 \
+    && rm -rf /var/lib/apt/lists/*
+
 # A host Qt (desktop linux, same version) is REQUIRED to cross-compile for Android:
 # CMake needs the host-side tools — moc, rcc, uic, qmlcachegen, qsb. Qt 6.12 fails hard
 # without it (CI 2026-10-11: "please set the QT_HOST_PATH cache variable"). Installed
@@ -64,5 +72,6 @@ RUN find /opt/Qt -type f \( -path "*/bin/*" -o -path "*/libexec/*" -o -name "*.s
 RUN aqt install-qt linux desktop ${QT_VERSION} linux_gcc_64 --outputdir /opt/Qt \
  && find /opt/Qt/${QT_VERSION}/gcc_64 -type f \( -path "*/bin/*" -o -path "*/libexec/*" -o -name "*.sh" \) -exec chmod a+x {} + \
  && test -x /opt/Qt/${QT_VERSION}/gcc_64/bin/moc \
- && echo "host Qt for cross-compiling is executable: OK"
+ && echo "host Qt for cross-compiling is executable: OK" \
+ || { echo "FAIL: host Qt install or moc check failed"; ls -la /opt/Qt/${QT_VERSION}/gcc_64/bin/ 2>/dev/null | head -15; exit 1; }
 ENV QT_HOST_PATH=/opt/Qt/${QT_VERSION}/gcc_64
