@@ -87,7 +87,7 @@ tests/
 ├── emulator/emulator-replay.sh   ← the walk executor (warm AVD, auto-boot, keys, settle, shots, a11y)
 ├── qml/tst_PrayTimesController.qml
 ├── tools/imgdiff.py        ← screenshot compare (masks + tolerance)
-├── masks.json              ← dynamic regions per screen (clock, weather, status bar) — kept so they don't false-positive
+├── masks.json              ← dynamic regions per scene (clock, weather, status bar, the settings build string) — kept so they don't false-positive
 ├── baselines/<suite>/      ← committed reference images
 └── out/                    ← run artifacts (gitignored)
 ```
