@@ -11,6 +11,7 @@
 |---|---|---|---|
 | **emulator** (Android 34, arm64) | Mac — warm headless AVD | every code change (default) | `tests/run-emulator.sh` |
 | **unit** (prayer times) | Mac + GitLab CI | whenever prayer-times code moves | see "Unit tests" below |
+| **unit-app** (app QML) | Mac + GitLab CI | whenever `launcher/` or other tested QML logic moves | `tests/run-unit-app.sh` |
 
 The **TV box** is covered in CI: nightly install → perf → a11y dump
 (never touch it from here, and never during the day — it is Saif's TV).
@@ -23,6 +24,7 @@ The **TV box** is covered in CI: nightly install → perf → a11y dump
 ./tests/dispatch.sh               # run the covering suite(s) for origin/main..HEAD
 ./tests/dispatch.sh --dry-run     # just print the plan
 ./tests/run-unit.sh               # prayer-times unit tests (same recipe as CI)
+./tests/run-unit-app.sh           # app-QML unit tests (launcher persistence, …; same recipe as CI)
 ```
 
 Artifacts: `tests/out/<suite>-<timestamp>/` — screenshots, `diff-*.png` (red = changed),
@@ -89,10 +91,13 @@ tests/scenes/02-settings/
 tests/
 ├── run-emulator.sh         ← launcher: emulator suite
 ├── run-unit.sh             ← unit tests (same recipe as CI)
+├── run-unit-app.sh         ← app-QML unit tests (harness lives inside the app tree)
 ├── dispatch.sh             ← picks the suites from a diff and runs them
 ├── scenes/                 ← one folder per test (sequence + expected images + masks/asserts)
 ├── emulator/emulator-replay.sh   ← the walk executor (warm AVD, auto-boot, steps, settle, shots, a11y)
 ├── qml/tst_PrayTimesController.qml
+├── qml/tst_LauncherDataModel.qml
+├── qml/harness/            ← Qt Quick Test harness (__platform stub; built in-tree, opt-in flag)
 ├── tools/imgdiff.py        ← screenshot compare (per-scene masks + tolerance)
 ├── tools/a11ycheck.py      ← a11y assertions (min named nodes, required strings)
 └── out/                    ← run artifacts (gitignored)
@@ -137,11 +142,32 @@ QML_IMPORT_PATH=$PWD/build-mac/src/qmlPrayerTimes \
   -input ../tests/qml/tst_PrayTimesController.qml
 ```
 
+## App unit tests (the harness)
+
+`tests/qml/tst_*.qml` (except the prayer one) run through `tests/qml/harness/` — a Qt Quick
+Test binary that injects a **stubbed `__platform`** (the app's QML talks to C++ through context
+properties), so components like `LauncherDataModel` run offscreen: no device, no network, no
+wall clock.
+
+The app's QML modules are **static** — a separate binary cannot import them
+(`plugin launcherModuleplugin not found`, learned the hard way). So the harness is built
+**inside the app tree** behind an opt-in flag, links the module plugins the same way the app
+executable does, and the runner builds only the test target:
+
+```bash
+./tests/run-unit-app.sh                  # every suite in tests/qml/ except the prayer one
+./tests/run-unit-app.sh tests/qml/tst_LauncherDataModel.qml   # one suite
+```
+
+Adding a suite = add `tests/qml/tst_*.qml` (import `QtTest` + the module under test). CI runs
+them in the *Unit tests (app QML)* job.
+
 ## Who runs what (the trigger model)
 
 `tests/dispatch.sh` applies the model: it reads the diff and runs the covering suites —
 **emulator for every code change** (it is the app's only visual tier), plus **unit tests**
-whenever prayer-times code moves. Agents run it per change; it is also a good pre-push
+whenever prayer-times code moves and **app-QML unit tests** when `launcher/` or other tested
+QML logic moves. Agents run it per change; it is also a good pre-push
 check for a human. The box runs itself nightly in CI — never run anything against it from here.
 
 Coverage grows over time: explore a flow once, freeze it into a scene folder, it runs forever.
