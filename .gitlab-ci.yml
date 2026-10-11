@@ -127,6 +127,34 @@ stages:
     # The launcher repo owns the assertions; the module supplies the code under test.
     - QML_IMPORT_PATH=$PWD/build/src/qmlPrayerTimes "$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_PrayTimesController.qml"
 
+# Unit tier — the app's own QML logic, offscreen, against a stubbed platform
+# (tests/qml/harness/). Same reasoning as the prayer job: data logic — the home-screen
+# app list, its persistence, its pruning — breaks quietly, and pinning it costs seconds.
+# Runs on the project image: it carries the desktop Qt the app builds against.
+"Unit tests (app QML)":
+  stage: test
+  image:
+    name: "$CI_REGISTRY_IMAGE/qt-ci:6.12"
+    entrypoint: [""]
+  script:
+    - git config --global --add safe.directory /builds/company31/momoslauncher
+    - QT_DESKTOP=/opt/Qt/6.12.0/gcc_64
+    # Desktop build of the app tree — the suites import its QML modules.
+    # -U QT_HOST_PATH: the image sets it for cross-compiling; a native build must not see it.
+    - cmake -S . -B build-app -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -U QT_HOST_PATH -DQT_QML_GENERATE_QMLLS_INI=OFF
+    - cmake --build build-app --parallel
+    # The harness binary (injects the __platform stub), then the suites.
+    - cmake -S tests/qml/harness -B tests/qml/harness/build-ci -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -U QT_HOST_PATH -DQT_QML_GENERATE_QMLLS_INI=OFF
+    - cmake --build tests/qml/harness/build-ci --parallel
+    - BIN=$(find tests/qml/harness/build-ci -maxdepth 2 -type f -name tst_appunits | head -1)
+    - 'test -n "$BIN" || { echo "FATAL: the harness binary was not built"; exit 1; }'
+    - 'echo "harness binary: $BIN"'
+    - export QT_QPA_PLATFORM=offscreen
+    # The app build dir also carries the QML module mirror the suites import.
+    - QML_IMPORT_PATH=$PWD/build-app "$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_LauncherDataModel.qml"
+  except:
+    - tags
+
 "Android launch time tests":
   stage: test
   tags:
