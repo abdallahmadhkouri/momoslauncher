@@ -7,7 +7,7 @@ MomosLauncher is a custom Android TV (ATV) launcher application developed by Mom
 ## Technology Stack
 
 ### Core Technologies
-- **Framework**: Qt 6.8 with QML
+- **Framework**: Qt 6.12 with QML (single version everywhere — Mac, CI, emulator, box)
 - **Programming Languages**:
   - QML (User Interface)
   - C++ (Backend/Platform Integration)
@@ -15,12 +15,12 @@ MomosLauncher is a custom Android TV (ATV) launcher application developed by Mom
 - **Build System**: CMake
 - **Target Platforms**:
   - Android TV (Primary)
-  - macOS (Development/Testing)
+  - macOS (Saif's dev loop — not a test tier since 2026-10-11)
 
 ### Key Dependencies
 - Qt6::Quick (QML engine)
 - Qt6::Widgets (macOS support)
-- Android SDK (API 28-29)
+- Android SDK (min 28 / target 34)
 - OpenSSL (Network security)
 
 ## Project Structure
@@ -184,9 +184,11 @@ cmake --build build
 ```
 
 ### Testing
-- **Platform Testing**: macOS for development, Android TV for deployment
-- **Performance Monitoring**: Built-in timing for startup performance
-- **Manual Testing**: UI tour system for feature verification
+Automated — full how-to in `tests/README.md`:
+- **Unit** — `tests/run-unit.sh` (prayer times) + `tests/run-unit-app.sh` (app QML through the stub harness)
+- **Visual walk** — `tests/scenes/` scene folders replayed on the Mac's headless 1080p emulator
+- **Device / perf** — nightly on the real TV box (CI job; results published to issue #9)
+- **Dispatcher** — `tests/dispatch.sh <base> <head>` picks the covering suites for a diff
 
 ## Security Considerations
 
