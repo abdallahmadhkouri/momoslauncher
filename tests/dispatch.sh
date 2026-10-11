@@ -35,7 +35,9 @@ has() { printf '%s\n' "$FILES" | grep -qE "$1"; }
 has '\.(qml|js|cpp|h|hpp|cc|java)$|CMakeLists\.txt$|^android/|AndroidManifest' && run_emulator=1
 # The test system itself → run the walk (it is the thing being changed).
 has '^tests/' && run_emulator=1
-# Prayer-times logic (submodule or its QML test) → unit as well.
+# The rendering submodules → the walk (both draw in the app) …
+has '^qmlPrayerTimes(/|$)|^widgets(/|$)' && run_emulator=1
+# … and prayer-times logic → unit as well.
 if has '^qmlPrayerTimes(/|$)|^tests/qml/'; then
   run_unit=1
   why="prayer-times logic in the diff"
