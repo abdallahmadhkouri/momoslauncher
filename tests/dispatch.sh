@@ -26,7 +26,7 @@ COUNT="$(printf '%s\n' "$FILES" | grep -c . || true)"
 [ "$COUNT" -gt 0 ] || { echo "dispatch: no changes in $BASE..$HEAD"; exit 0; }
 echo "dispatch: $COUNT file(s) changed ($BASE..$HEAD)"
 
-run_emulator=0; run_unit=0
+run_emulator=0; run_unit=0; run_unit_app=0
 why=""
 
 has() { printf '%s\n' "$FILES" | grep -qE "$1"; }
@@ -42,8 +42,13 @@ if has '^qmlPrayerTimes(/|$)|^tests/qml/'; then
   run_unit=1
   why="prayer-times logic in the diff"
 fi
+# App-side QML logic (launcher persistence etc.) → the app unit suites.
+if has '^launcher/|^tests/qml/harness/|^tests/qml/tst_|^tests/run-unit-app'; then
+  run_unit_app=1
+  why="${why:+$why; }app QML logic in the diff"
+fi
 
-if [ "$run_emulator$run_unit" = "00" ]; then
+if [ "$run_emulator$run_unit$run_unit_app" = "000" ]; then
   echo "dispatch: docs-only change — no suite needed (force one by running its launcher directly)"
   exit 0
 fi
@@ -51,6 +56,7 @@ fi
 planned=""
 [ "$run_emulator" = 1 ] && planned="$planned emulator"
 [ "$run_unit" = 1 ] && planned="$planned unit"
+[ "$run_unit_app" = 1 ] && planned="$planned unit-app"
 echo "dispatch: planned suites:$planned${why:+  [$why]}"
 
 [ "$DRY" = 1 ] && exit 0
@@ -64,6 +70,7 @@ run_one() {
 
 [ "$run_emulator" = 1 ] && run_one "emulator suite" "$HERE/run-emulator.sh"
 [ "$run_unit" = 1 ] && run_one "unit tests" "$HERE/run-unit.sh"
+[ "$run_unit_app" = 1 ] && run_one "app unit tests" "$HERE/run-unit-app.sh"
 
 echo
 if [ "$FAIL" = 0 ]; then

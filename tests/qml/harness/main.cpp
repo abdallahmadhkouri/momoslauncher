@@ -1,0 +1,79 @@
+// MomosLauncher — QML unit-test harness for the app's own QML components.
+//
+// The app's QML talks to C++ through context properties (__platform, SDK, …).
+// In production those are injected by main.cpp; here we inject small, deterministic
+// stubs so components like LauncherDataModel can be instantiated offscreen, with no
+// device, no network and no wall clock involved.
+//
+// Run:
+//   tests/run-unit-app.sh
+// or standalone:
+//   QML_IMPORT_PATH=<app-build-dir> ./build-mac/tst_appunits \
+//     -input tests/qml/tst_LauncherDataModel.qml
+
+#include <QtQuickTest/quicktest.h>
+#include <QtQml/QQmlEngine>
+#include <QtQml/QQmlContext>
+#include <QCoreApplication>
+#include <QObject>
+#include <QVariantList>
+#include <QVariantMap>
+
+// ---------------------------------------------------------------------------
+// __platform stub — mirrors the surface the QML uses:
+//   applicationList()      → the full installed-app list
+//   packagesChanged(str)   → emitted when an app appears/disappears
+// The list is fixed and sorted so assertions are deterministic.
+// ---------------------------------------------------------------------------
+class PlatformStub : public QObject
+{
+    Q_OBJECT
+public:
+    using QObject::QObject;
+
+    Q_INVOKABLE QVariantList applicationList() const
+    {
+        const struct { const char *name; const char *pkg; } apps[] = {
+            { "App A", "com.test.a" },
+            { "App B", "com.test.b" },
+            { "App C", "com.test.c" },
+            { "App D", "com.test.d" },
+        };
+        QVariantList list;
+        for (const auto &a : apps) {
+            QVariantMap m;
+            m["applicationName"] = QString::fromLatin1(a.name);
+            m["packageName"] = QString::fromLatin1(a.pkg);
+            list.append(m);
+        }
+        return list;
+    }
+
+signals:
+    void packagesChanged(const QString &packageName);
+};
+
+// ---------------------------------------------------------------------------
+// Harness setup — one engine per suite; runs before any test file loads.
+// ---------------------------------------------------------------------------
+class AppUnitsSetup : public QObject
+{
+    Q_OBJECT
+public:
+    using QObject::QObject;
+
+public slots:
+    void qmlEngineAvailable(QQmlEngine *engine)
+    {
+        // Keep test-time Settings away from any real app data.
+        QCoreApplication::setOrganizationName(QStringLiteral("MomosLabTests"));
+        QCoreApplication::setApplicationName(QStringLiteral("appunits"));
+
+        engine->rootContext()->setContextProperty(QStringLiteral("__platform"),
+                                                  new PlatformStub(engine));
+    }
+};
+
+QUICK_TEST_MAIN_WITH_SETUP(appunits, AppUnitsSetup)
+
+#include "main.moc"
