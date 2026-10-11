@@ -7,9 +7,9 @@
 //
 // Run:
 //   tests/run-unit-app.sh
-// or standalone:
-//   QML_IMPORT_PATH=<app-build-dir> ./build-mac/tst_appunits \
-//     -input tests/qml/tst_LauncherDataModel.qml
+// The harness is built INSIDE the app's CMake tree (the app's QML modules are static —
+// a separate binary cannot import them): the runner configures the app with
+// -DMOMOS_BUILD_TEST_HARNESS=ON and builds the tst_appunits target.
 
 #include <QtQuickTest/quicktest.h>
 #include <QtQml/QQmlEngine>

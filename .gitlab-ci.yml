@@ -139,19 +139,18 @@ stages:
   script:
     - git config --global --add safe.directory /builds/company31/momoslauncher
     - QT_DESKTOP=/opt/Qt/6.12.0/gcc_64
-    # Desktop build of the app tree — the suites import its QML modules.
-    # -U QT_HOST_PATH: the image sets it for cross-compiling; a native build must not see it.
-    - cmake -S . -B build-app -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -U QT_HOST_PATH -DQT_QML_GENERATE_QMLLS_INI=OFF
-    - cmake --build build-app --parallel
-    # The harness binary (injects the __platform stub), then the suites.
-    - cmake -S tests/qml/harness -B tests/qml/harness/build-ci -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -U QT_HOST_PATH -DQT_QML_GENERATE_QMLLS_INI=OFF
-    - cmake --build tests/qml/harness/build-ci --parallel
-    - BIN=$(find tests/qml/harness/build-ci -maxdepth 2 -type f -name tst_appunits | head -1)
+    # Configure the app tree WITH the harness; build ONLY the harness target.
+    # The full app executable cannot build on Linux (iconprovider.cpp needs Qt Widgets,
+    # linked on macOS only) — the harness only needs the `launcher` static module, which
+    # builds everywhere. The modules are static, so the import resolves via the linked
+    # plugin + qt_import_qml_plugins(), not via QML_IMPORT_PATH.
+    - cmake -S . -B build-app -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -U QT_HOST_PATH -DQT_QML_GENERATE_QMLLS_INI=OFF -DMOMOS_BUILD_TEST_HARNESS=ON
+    - cmake --build build-app --target tst_appunits --parallel
+    - BIN=$(find build-app/tests/qml/harness -maxdepth 2 -type f -name tst_appunits | head -1)
     - 'test -n "$BIN" || { echo "FATAL: the harness binary was not built"; exit 1; }'
     - 'echo "harness binary: $BIN"'
     - export QT_QPA_PLATFORM=offscreen
-    # The app build dir also carries the QML module mirror the suites import.
-    - QML_IMPORT_PATH=$PWD/build-app "$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_LauncherDataModel.qml"
+    - '"$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_LauncherDataModel.qml"'
   except:
     - tags
 

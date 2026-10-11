@@ -184,3 +184,12 @@ if(QT_VERSION_MAJOR GREATER_EQUAL 6)
     qt_import_qml_plugins(${PROJECT_NAME})
     qt_finalize_target(${PROJECT_NAME})
 endif()
+
+# --- QML unit-test harness (opt-in) ---------------------------------------------------------
+# tests/qml/harness links the app's static QML modules so `import launcher` etc. resolve
+# inside the test binary (a standalone binary cannot — the qmldir plugin only exists in
+# this tree's link). Off by default; enabled by tests/run-unit-app.sh and the CI job.
+option(MOMOS_BUILD_TEST_HARNESS "Build the QML unit-test harness (tests/qml/harness)" OFF)
+if(MOMOS_BUILD_TEST_HARNESS)
+    add_subdirectory(tests/qml/harness)
+endif()
