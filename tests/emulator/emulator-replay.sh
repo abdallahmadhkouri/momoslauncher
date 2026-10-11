@@ -242,20 +242,25 @@ PY
   # fresh launch — the deterministic start for every scene
   adb -s "$SERIAL" shell am force-stop "$PKG" >/dev/null 2>&1
   sleep 1
-  START="$(adb -s "$SERIAL" shell am start -W -n "$PKG/$ACT" 2>/dev/null | grep TotalTime | awk '{print $2}')"
+  START_RAW="$(adb -s "$SERIAL" shell am start -W -n "$PKG/$ACT" 2>&1)"
+  START="$(printf '%s\n' "$START_RAW" | grep TotalTime | awk '{print $2}')"
   if [ -z "$START" ]; then
     # A start that reports nothing means the app did not reach the foreground
-    # (seen 2026-10-11 after hours of emulator uptime: every later am start
-    # returned instantly with no output, the stock launcher stayed in front,
-    # and the scenes failed with confusing 34%-diff screenshots). Retry the
-    # start once; if it stays silent, fail THIS scene loudly and still run it,
-    # so the artifacts show exactly which scene broke and where.
-    log "  WARNING: launch produced no TotalTime — retrying once"
+    # (seen 2026-10-11: a clobbered $ACT produced "Bad component name" — hidden
+    # by 2>/dev/null!). Retry the start once, and whenever it stays silent put
+    # the RAW output in the log so the failure names itself. Still run the
+    # scene — the artifacts show exactly which scene broke and where.
+    log "  WARNING: launch produced no TotalTime — retrying once; first output was:"
+    printf '%s\n' "$START_RAW" | sed 's/^/    | /' >> "$OUT/replay.log"
+    printf '%s\n' "$START_RAW" | sed 's/^/    | /' | head -6
     adb -s "$SERIAL" shell am force-stop "$PKG" >/dev/null 2>&1
     sleep 1
-    START="$(adb -s "$SERIAL" shell am start -W -n "$PKG/$ACT" 2>/dev/null | grep TotalTime | awk '{print $2}')"
+    START_RAW="$(adb -s "$SERIAL" shell am start -W -n "$PKG/$ACT" 2>&1)"
+    START="$(printf '%s\n' "$START_RAW" | grep TotalTime | awk '{print $2}')"
     if [ -z "$START" ]; then
-      log "  FAIL: app did not reach the foreground (am start reported nothing twice)"
+      log "  FAIL: app did not reach the foreground — am start said:"
+      printf '%s\n' "$START_RAW" | sed 's/^/    | /' >> "$OUT/replay.log"
+      printf '%s\n' "$START_RAW" | sed 's/^/    | /' | head -8
       FAIL=1
     fi
   fi
@@ -276,10 +281,15 @@ PY
     log "  input warm-up sent (2x LEFT, absorbs the cold-start dead key)"
   fi
 
-  while IFS=$'\t' read -r ACT ARG <&4; do
-    case "$ACT" in
+  # read vars are SACT/SARG on purpose: `read ACT ARG` once clobbered the GLOBAL
+  # $ACT (the activity name) — at EOF bash assigns "" — so every launch after the
+  # first scene ran `am start -n com.momoslab.momosLauncher/` ("Bad component
+  # name"), the stock launcher stayed in front, and every later scene failed.
+  # Never name read-loop variables after script-level constants.
+  while IFS=$'\t' read -r SACT SARG <&4; do
+    case "$SACT" in
       K)
-        IFS=',' read -r -a KARR <<< "$ARG"
+        IFS=',' read -r -a KARR <<< "$SARG"
         for K in "${KARR[@]}"; do
           send_step "$K"
           sleep 1
@@ -287,15 +297,15 @@ PY
         wait_stable "keys"
         ;;
       C)
-        wait_stable "capture:$ARG"
-        adb -s "$SERIAL" exec-out screencap -p > "$OUT/$ID/$ARG"
-        XML="${ARG%.png}.xml"
+        wait_stable "capture:$SARG"
+        adb -s "$SERIAL" exec-out screencap -p > "$OUT/$ID/$SARG"
+        XML="${SARG%.png}.xml"
         adb -s "$SERIAL" shell uiautomator dump /sdcard/a11y.xml >/dev/null 2>&1
         adb -s "$SERIAL" shell cat /sdcard/a11y.xml > "$OUT/$ID/$XML" 2>/dev/null
         NAMED=0
         [ -s "$OUT/$ID/$XML" ] && NAMED="$(grep -o 'content-desc="[^"]*"' "$OUT/$ID/$XML" | grep -vc 'content-desc=""')"
         TAKEN_CAPS=$((TAKEN_CAPS + 1))
-        log "  captured $ID/$ARG (launch=${START}ms, named_nodes=$NAMED)"
+        log "  captured $ID/$SARG (launch=${START}ms, named_nodes=$NAMED)"
         ;;
       R)
         log "  restarting the app (mid-scene)"
@@ -307,7 +317,7 @@ PY
         wait_focus
         ;;
       *)
-        log "  WARNING: unknown step action '$ACT' — skipped"
+        log "  WARNING: unknown step action '$SACT' — skipped"
         ;;
     esac
   done 4<<< "$STEPS"
