@@ -1,5 +1,5 @@
 {
-  "description": "The app drawer, opened from the dock.",
+  "description": "The Add-application drawer, opened from the dock's '+' tile.",
   "steps": [
     {
       "keys": [

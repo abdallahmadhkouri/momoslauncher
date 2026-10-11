@@ -1,0 +1,18 @@
+{
+  "description": "The accessibility-service popup, shown when the home-button toggle is switched on.",
+  "steps": [
+    {
+      "keys": [
+        "UP",
+        "OK",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "OK"
+      ]
+    },
+    {
+      "capture": "a11y-popup.png"
+    }
+  ]
+}

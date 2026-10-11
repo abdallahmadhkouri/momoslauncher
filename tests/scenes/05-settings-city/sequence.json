@@ -1,0 +1,25 @@
+{
+  "description": "City search: the Choose City field with the keyboard up, then 'Tunis' typed in.",
+  "steps": [
+    {
+      "keys": [
+        "UP",
+        "OK",
+        "DOWN",
+        "DOWN",
+        "OK"
+      ]
+    },
+    {
+      "capture": "city-search.png"
+    },
+    {
+      "keys": [
+        "Tunis"
+      ]
+    },
+    {
+      "capture": "city-typed.png"
+    }
+  ]
+}

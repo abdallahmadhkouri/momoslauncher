@@ -1,0 +1,37 @@
+{
+  "description": "The How-to tour overlay: page 1, page 2 (Next), and the last page.",
+  "steps": [
+    {
+      "keys": [
+        "UP",
+        "OK",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "OK"
+      ]
+    },
+    {
+      "capture": "tour-1.png"
+    },
+    {
+      "keys": [
+        "OK"
+      ]
+    },
+    {
+      "capture": "tour-2.png"
+    },
+    {
+      "keys": [
+        "OK",
+        "OK",
+        "OK"
+      ]
+    },
+    {
+      "capture": "tour-5.png"
+    }
+  ]
+}
