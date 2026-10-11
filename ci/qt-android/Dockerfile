@@ -70,8 +70,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # without it (CI 2026-10-11: "please set the QT_HOST_PATH cache variable"). Installed
 # last so the apt / android-Qt / SDK layers above stay cached across this change.
 RUN aqt install-qt linux desktop ${QT_VERSION} linux_gcc_64 --outputdir /opt/Qt \
- && find /opt/Qt/${QT_VERSION}/gcc_64 -type f \( -path "*/bin/*" -o -path "*/libexec/*" -o -name "*.sh" \) -exec chmod a+x {} + \
- && test -x /opt/Qt/${QT_VERSION}/gcc_64/bin/moc \
+ && find /opt/Qt/${QT_VERSION}/gcc_64 -type f \( -path "*/bin/*" -o -path "*/libexec/*" -o -name "*.sh" \) -exec chmod a+x {} +
+
+# Qt 6 keeps the code generators (moc/rcc/uic) in libexec/ — bin/ has the GUI tools.
+# Check both locations so a future Qt layout change fails loudly here, not in the build.
+RUN { test -x /opt/Qt/${QT_VERSION}/gcc_64/libexec/moc || test -x /opt/Qt/${QT_VERSION}/gcc_64/bin/moc; } \
  && echo "host Qt for cross-compiling is executable: OK" \
- || { echo "FAIL: host Qt install or moc check failed"; ls -la /opt/Qt/${QT_VERSION}/gcc_64/bin/ 2>/dev/null | head -15; exit 1; }
+ || { echo "FAIL: host Qt tools missing"; ls -la /opt/Qt/${QT_VERSION}/gcc_64/libexec/ /opt/Qt/${QT_VERSION}/gcc_64/bin/ 2>/dev/null | head -30; exit 1; }
 ENV QT_HOST_PATH=/opt/Qt/${QT_VERSION}/gcc_64
