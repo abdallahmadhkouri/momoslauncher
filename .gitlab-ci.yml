@@ -44,7 +44,7 @@ stages:
 "Android debug build":
   stage : build
   image:
-    name: "stateoftheartio/qt6:6.8-android-aqt"
+    name: "$CI_REGISTRY_IMAGE/qt-ci:6.12"
     entrypoint: [""]
   variables:
     GIT_DEPTH: 0
@@ -99,11 +99,11 @@ stages:
 "Unit tests (prayer times)":
   stage: test
   # Plain Ubuntu, not a Qt image: the Qt images here ship Qt for cross-compiling (qtbase
-  # only, no QtQuick, no pip). Two archives of desktop Qt 6.8 are enough for this test.
+  # only, no QtQuick, no pip). A minimal desktop Qt 6.12 is enough for this test.
   image: ubuntu:24.04
   # Fetched once, then reused — after the first run the download is zero.
   cache:
-    key: qt-6.8.0-linux_gcc_64-declarative
+    key: qt-6.12.0-linux_gcc_64-declarative
     paths:
       - .qt/
   script:
@@ -115,11 +115,11 @@ stages:
     # actually meant.
     - apt-get install -y -qq libgl-dev libegl-dev libgles-dev libgl1 libegl1 libglib2.0-0 libfontconfig1 libfreetype6 libdbus-1-3 libxkbcommon0 libx11-6 libxcb1 libsm6 libice6 > /dev/null
     - python3 -m pip install --quiet --break-system-packages aqtinstall
-    - test -d .qt/6.8.0/gcc_64/lib/cmake/Qt6Quick || aqt install-qt linux desktop 6.8.0 linux_gcc_64 --archives qtbase qtdeclarative qtshadertools icu --outputdir "$CI_PROJECT_DIR/.qt"
-    - QT68="$CI_PROJECT_DIR/.qt/6.8.0/gcc_64"
-    - 'ls "$QT68/lib/cmake/Qt6Quick" >/dev/null || { echo "FATAL: QtQuick is still missing"; exit 1; }'
+    - test -d .qt/6.12.0/gcc_64/lib/cmake/Qt6Quick || aqt install-qt linux desktop 6.12.0 linux_gcc_64 --archives qtbase qtdeclarative qtshadertools --outputdir "$CI_PROJECT_DIR/.qt"
+    - QT_DESKTOP="$CI_PROJECT_DIR/.qt/6.12.0/gcc_64"
+    - 'ls "$QT_DESKTOP/lib/cmake/Qt6Quick" >/dev/null || { echo "FATAL: QtQuick is still missing"; exit 1; }'
     - cd qmlPrayerTimes
-    - cmake -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT68"
+    - cmake -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP"
     - cmake --build build --parallel
     # Where the binary landed is not assumed — qt_standard_project_setup() may move it.
     - BIN=$(find build -maxdepth 3 -type f -name tst_qmlPrayerTimes | head -1)
@@ -204,7 +204,7 @@ stages:
 "Android release build":
   stage: build
   image:
-    name: "stateoftheartio/qt6:6.8-android-aqt"
+    name: "$CI_REGISTRY_IMAGE/qt-ci:6.12"
     entrypoint: [""]
   variables:
     GIT_DEPTH: 0
