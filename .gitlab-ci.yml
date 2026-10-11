@@ -114,8 +114,9 @@ stages:
     - cd qmlPrayerTimes
     # -U QT_HOST_PATH: the image sets it for cross-compiling; a NATIVE build must not see it.
     # QMLLS off: generating .qmlls.build.ini is editor tooling, and it calls qtpaths during
-    # the build — nothing in this job needs it.
-    - cmake -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -U QT_HOST_PATH -DQT_QML_GENERATE_QMLLS_INI=OFF
+    # the build — nothing in this job needs it. -G Ninja: the image ships Ninja, not make
+    # (the Android jobs build with it — first unit run in the image without -G died on that).
+    - cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -U QT_HOST_PATH -DQT_QML_GENERATE_QMLLS_INI=OFF
     - cmake --build build --parallel
     # Where the binary landed is not assumed — qt_standard_project_setup() may move it.
     - BIN=$(find build -maxdepth 3 -type f -name tst_qmlPrayerTimes | head -1)
