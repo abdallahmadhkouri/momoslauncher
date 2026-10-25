@@ -4,6 +4,18 @@
 # The runner holds NO credential. This pipeline measures and leaves artifacts; the VPS
 # reporter (PRJTS/MomosLauncher/tools/momoslauncher_reporter.py) publishes results to
 # issue #9 and watches for silence.
+#
+# TWO SELF-HOSTED RUNNERS, and which jobs use which (2026-10-25):
+#   qt      — asus-qt (Hyper-V VM on the ASUS, Ubuntu 24.04, docker executor,
+#             project runner 57857916). Every job that needs the Qt image runs here:
+#             build + the two unit tiers. Zero GitLab compute minutes, so the free
+#             namespace's 400 min/month is no longer consumed by ordinary pushes
+#             (it ran out on 2026-10-11 and every job after that died instantly with
+#             ci_quota_exceeded until the quota reset). Rollback is one line: drop
+#             `tags: [qt]` and the job returns to the shared runners.
+#   dietpi  — the HC4: the nightly box job only (it drives the TV box on the LAN).
+# Tag pipelines (release + Play) stay on GitLab's shared runners: they run a handful
+# of times a month and keep the signing keystore off the home network.
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
 
@@ -43,6 +55,10 @@ stages:
 
 "Android debug build":
   stage : build
+  # Self-hosted (asus-qt): no GitLab compute minutes, and the Qt 6.12 image is already
+  # on the runner host. Drop this line to send the job back to the shared runners.
+  tags:
+    - qt
   image:
     name: "$CI_REGISTRY_IMAGE/qt-ci:6.12"
     entrypoint: [""]
@@ -103,6 +119,9 @@ stages:
 # carries everything the desktop Qt needs, proven by the Android debug build.)
 "Unit tests (prayer times)":
   stage: test
+  # Self-hosted (asus-qt): logic tests in seconds, no hardware, and no compute minutes.
+  tags:
+    - qt
   image:
     name: "registry.gitlab.com/company31/momoslauncher/qt-ci:6.12"
     entrypoint: [""]
@@ -133,6 +152,9 @@ stages:
 # Runs on the project image: it carries the desktop Qt the app builds against.
 "Unit tests (app QML)":
   stage: test
+  # Self-hosted (asus-qt): same reasoning as the prayer job — seconds of CPU, no quota.
+  tags:
+    - qt
   image:
     name: "$CI_REGISTRY_IMAGE/qt-ci:6.12"
     entrypoint: [""]
