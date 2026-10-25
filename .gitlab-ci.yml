@@ -293,8 +293,12 @@ stages:
     paths:
       - tests/out/
   rules:
+    # Nightly: a hard gate. A broken frame or a lost widget fails the pipeline.
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    # On demand: the Play button. Optional, so a push never sits in "blocked" waiting for
+    # someone to press it — a manual run that fails is a warning you asked for, not a gate.
     - when: manual
+      allow_failure: true
 
 "Android release build":
   stage: build
