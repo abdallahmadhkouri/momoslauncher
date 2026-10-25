@@ -33,6 +33,11 @@ stages:
 # can read its own project's registry, so the runner holds no separate credential.
 "CI image: Qt 6.12 Android":
   stage: build
+  # Self-hosted too: the shared runners are quota-bound, and rebuilding the image is
+  # exactly what you need when you add an ABI (e.g. android_x86_64 for the emulator).
+  # Kaniko is designed to run unprivileged, so no privileged container is needed.
+  tags:
+    - qt
   image:
     name: gcr.io/kaniko-project/executor:v1.23.2-debug
     entrypoint: [""]
@@ -64,6 +69,13 @@ stages:
     entrypoint: [""]
   variables:
     GIT_DEPTH: 0
+    # Gradle must not re-download itself on every pipeline. On the shared runners the
+    # datacenter link hid this; on the self-hosted runner (home 5G) `androiddeployqt`
+    # spent 275 s of the first 10.5-minute build downloading gradle-9.5.1-bin.zip and the
+    # AGP dependency set into a throw-away container home (measured 2026-10-25, job
+    # 17449657778: [221/222] at 16:03:28 -> "Creating APK" at 16:08:04). /cache is the
+    # runner's persistent volume, so GRADLE_USER_HOME there makes it a one-time cost.
+    GRADLE_USER_HOME: /cache/gradle
   script :
     # - sudo chmod +x ./build_android_in_docker.sh
     # - ./build_android_in_docker.sh
