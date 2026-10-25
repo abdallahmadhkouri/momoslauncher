@@ -34,7 +34,7 @@ export PATH="/opt/homebrew/bin:$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROO
 # macOS resolves the JDK through java_home; Linux leaves JAVA_HOME alone (set by the
 # runner's environment or the openjdk-21 package).
 if [ -x /usr/libexec/java_home ]; then export JAVA_HOME="$(/usr/libexec/java_home 2>/dev/null || true)"; fi
-[ -n "${JAVA_HOME:-}" ] && log "JAVA_HOME=$JAVA_HOME"
+[ -n "${JAVA_HOME:-}" ] && echo "JAVA_HOME=$JAVA_HOME"
 mkdir -p "$OUT"
 
 log() { echo "[$(date +%H:%M:%S)] $*"; }
@@ -81,11 +81,17 @@ PY
 COMPARED=0
 while IFS=$'\t' read -r SID CAP; do
   [ -n "$SID" ] || continue
-  B="$HERE/scenes/$SID/expected/$CAP"
+  # Baselines are per RENDERER, not per app: Metal on Apple silicon and SwiftShader on an
+  # x86_64 Linux host anti-alias text differently, so one shared set can never go green on
+  # both. EXPECTED_PROFILE picks the subdirectory; the flat directory stays the default so
+  # the Mac keeps working unchanged.
+  BASE_DIR="$HERE/scenes/$SID/expected"
+  [ -n "${EXPECTED_PROFILE:-}" ] && [ -d "$BASE_DIR/$EXPECTED_PROFILE" ] && BASE_DIR="$BASE_DIR/$EXPECTED_PROFILE"
+  B="$BASE_DIR/$CAP"
   C="$OUT/replay/$SID/$CAP"
   [ -f "$C" ] || { log "MISSING capture: $SID/$CAP"; FAIL=1; continue; }
   if [ ! -f "$B" ]; then
-    log "NO expected image for $SID/$CAP — review the capture, then commit it as tests/scenes/$SID/expected/$CAP"
+    log "NO expected image for $SID/$CAP — review the capture, then commit it as tests/scenes/$SID/expected${EXPECTED_PROFILE:+/$EXPECTED_PROFILE}/$CAP"
     FAIL=1
     continue
   fi
