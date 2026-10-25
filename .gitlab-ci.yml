@@ -254,6 +254,48 @@ stages:
     - if: '$DELIVER_TO_BOX == "1"'
     - when: never
 
+# THE EMULATOR WALK. Same VM as everything else, second runner, different executor.
+#
+# A docker job container cannot host this: the emulator needs /dev/kvm, and this runner
+# is deliberately unprivileged (no /dev/kvm passthrough, no docker socket). So runner
+# 57867170 is a SHELL executor on the same VM, carrying the toolchain in its own
+# environment (Qt android_x86_64, NDK, SDK, AVD home, GRADLE_USER_HOME) — the job script
+# is one line because the runner config owns the paths.
+#
+# What it does: builds an x86_64 debug APK natively, boots the qt34 AVD headless with
+# SwiftShader, replays 8 scenes (13 captures), compares each against
+# tests/scenes/*/expected/linux-x86_64/ and asserts the accessibility tree per capture.
+# The emulator stays warm between jobs, so a re-run costs ~4 minutes, not 10.
+#
+# Baselines are per renderer on purpose: Metal/arm64 (Mac) and SwiftShader/x86_64 (this
+# VM) anti-alias text differently — the Mac set differs by 2.3-30% per capture here with
+# an identical layout. EXPECTED_PROFILE=linux-x86_64 picks the set (set by the runner).
+#
+# Runs nightly (so a red main is caught without anyone pressing anything) and on demand.
+"Emulator walk (x86_64, KVM)":
+  stage: test
+  tags:
+    - qt-emu
+  needs: []
+  # One emulator, one AVD directory: never two walks at once, whatever the pipeline says.
+  resource_group: emulator
+  timeout: 40 minutes
+  variables:
+    # version_code is `git rev-list --count HEAD`; a shallow clone makes it wrong.
+    GIT_DEPTH: "0"
+  script:
+    - tests/run-emulator.sh
+  artifacts:
+    when: always
+    # The failed-diff PNGs are the whole point of a red run — keep them long enough to
+    # look at, not forever.
+    expire_in: 2 weeks
+    paths:
+      - tests/out/
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - when: manual
+
 "Android release build":
   stage: build
   image:
