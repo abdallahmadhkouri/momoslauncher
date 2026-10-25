@@ -18,13 +18,23 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 BUILD_ANDROID="${BUILD_ANDROID:-$REPO/build-android}"
+# Host-independent on purpose: the walk runs on the Mac today and on the CI VM
+# (asus-qt) tomorrow, so every path below is an env override with the Mac as default.
 QT_ANDROID="${QT_ANDROID:-/Users/saif/Qt/6.12.0/android_arm64_v8a}"
 QT_HOST="${QT_HOST:-/Users/saif/Qt/6.12.0/macos}"
 NDK="${NDK:-/Users/saif/Library/Android/sdk/ndk/26.3.11579264}"
+ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}"
+# The emulator's OWN ABI decides this: the Mac AVD is arm64-v8a, an x86_64 Linux host
+# needs x86_64 — an ARM APK will not install on an x86_64 system image (no native
+# bridge on API 31+), so a mismatch here fails at `adb install`, not at compare time.
+QT_ANDROID_ABIS="${QT_ANDROID_ABIS:-arm64-v8a}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="$HERE/out/emulator-$STAMP"
-export PATH="/opt/homebrew/bin:$HOME/Library/Android/sdk/platform-tools:$HOME/Library/Android/sdk/emulator:$PATH"
-export JAVA_HOME="$(/usr/libexec/java_home 2>/dev/null || true)"
+export PATH="/opt/homebrew/bin:$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROOT/emulator:$PATH"
+# macOS resolves the JDK through java_home; Linux leaves JAVA_HOME alone (set by the
+# runner's environment or the openjdk-21 package).
+if [ -x /usr/libexec/java_home ]; then export JAVA_HOME="$(/usr/libexec/java_home 2>/dev/null || true)"; fi
+[ -n "${JAVA_HOME:-}" ] && log "JAVA_HOME=$JAVA_HOME"
 mkdir -p "$OUT"
 
 log() { echo "[$(date +%H:%M:%S)] $*"; }
@@ -34,8 +44,8 @@ if [ -z "$APK" ]; then
   if [ ! -d "$BUILD_ANDROID" ]; then
     log "configuring $BUILD_ANDROID ..."
     "$QT_ANDROID/bin/qt-cmake" -S "$REPO" -B "$BUILD_ANDROID" \
-      -DQT_ANDROID_ABIS=arm64-v8a -DQT_HOST_PATH="$QT_HOST" \
-      -DANDROID_NDK_ROOT="$NDK" -DANDROID_SDK_ROOT="$HOME/Library/Android/sdk" \
+      -DQT_ANDROID_ABIS="$QT_ANDROID_ABIS" -DQT_HOST_PATH="$QT_HOST" \
+      -DANDROID_NDK_ROOT="$NDK" -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" \
       -DCMAKE_BUILD_TYPE=Debug > "$OUT/configure.log" 2>&1 \
       || { log "CONFIGURE FAILED"; tail -15 "$OUT/configure.log"; exit 1; }
   fi

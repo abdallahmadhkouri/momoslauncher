@@ -56,8 +56,8 @@ SCENES="${3:-}"
 PKG="com.momoslab.momosLauncher"
 ACT="com.momosLab.momosLauncher.Launcher"
 SERIAL="emulator-5554"
-AVD="momos_test"
-SDK="$HOME/Library/Android/sdk"
+AVD="${ANDROID_AVD:-momos_test}"
+SDK="${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 [ -n "$SCENES" ] || SCENES="$(cd "$HERE/.." && pwd)/scenes"
 export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
@@ -72,7 +72,8 @@ log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$OUT/replay.log"; }
 # to the device. With a stdin-reading while-loop below, that silently swallows the
 # remaining items and the walk "passes" having run one scene. stdin → /dev/null.
 exec </dev/null
-APK_SHA="$(shasum -a 256 "$APK" | awk '{print $1}')"
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+APK_SHA="$(sha256 "$APK" | awk '{print $1}')"
 log "apk:        $APK"
 log "apk sha256: $APK_SHA"
 log "scenes:     $SCENES"
@@ -103,7 +104,7 @@ wait_stable() {
   local label="$1" prev="" cur="" i
   for i in $(seq 1 15); do
     adb -s "$SERIAL" exec-out screencap -p > "$OUT/.frame-b.png" 2>/dev/null
-    cur="$(shasum -a 256 < "$OUT/.frame-b.png" | awk '{print $1}')"
+    cur="$(sha256 < "$OUT/.frame-b.png" | awk '{print $1}')"
     if [ -n "$prev" ] && [ "$cur" = "$prev" ]; then
       log "  settled ($label, ${i} grabs)"
       rm -f "$OUT/.frame-b.png"
