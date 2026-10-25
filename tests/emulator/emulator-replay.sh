@@ -177,6 +177,24 @@ INSTALL_OUT="$(adb -s "$SERIAL" install -r -t "$APK" 2>&1)"
 echo "$INSTALL_OUT" | tee -a "$OUT/replay.log" | tail -2
 case "$INSTALL_OUT" in
   *Success*) : ;;
+  *INSTALL_FAILED_UPDATE_INCOMPATIBLE*)
+    # A different debug keystore signed what is already on the device — the default
+    # debug keystore lives in $HOME/.android, so a new HOME (a clean CI container, a
+    # new user) silently produces a new key. Keeping the old APK means the walk tests
+    # the wrong build, so uninstall and install once more; anything still failing after
+    # that is a real failure.
+    log "signature mismatch on the device — uninstalling $PKG, then installing"
+    adb -s "$SERIAL" uninstall "$PKG" >/dev/null 2>&1
+    INSTALL_OUT="$(adb -s "$SERIAL" install -r -t "$APK" 2>&1)"
+    echo "$INSTALL_OUT" | tee -a "$OUT/replay.log" | tail -2
+    case "$INSTALL_OUT" in
+      *Success*) : ;;
+      *)
+        log "RESULT: FAIL — apk install failed after uninstall"
+        exit 1
+        ;;
+    esac
+    ;;
   *)
     # Seen 2026-10-11: a version-downgrade APK fails here ("Performing Streamed
     # Install" with no Success, e.g. INSTALL_FAILED_VERSION_DOWNGRADE) and the

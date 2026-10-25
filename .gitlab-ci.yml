@@ -352,3 +352,22 @@ stages:
     - Android release build
   only:
     - tags
+
+# TEMPORARY phase-0 probe: proves a bare (non-Docker) job runs on asus-qt.
+"Smoke (bare runner)":
+  stage: test
+  tags:
+    - qt-bare
+  needs: []
+  script:
+    - whoami
+    - hostname
+    - nproc
+    - free -g | head -2
+    - df -h /srv | tail -1
+    - ls /srv/qt/6.12.0
+    - git --version
+    - echo "bare job OK"
+  rules:
+    - when: manual
+      allow_failure: true
