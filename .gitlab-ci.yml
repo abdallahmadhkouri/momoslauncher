@@ -5,17 +5,23 @@
 # reporter (PRJTS/MomosLauncher/tools/momoslauncher_reporter.py) publishes results to
 # issue #9 and watches for silence.
 #
-# TWO SELF-HOSTED RUNNERS, and which jobs use which (2026-10-25):
-#   qt      — asus-qt (Hyper-V VM on the ASUS, Ubuntu 24.04, docker executor,
-#             project runner 57857916). Every job that needs the Qt image runs here:
-#             build + the two unit tiers. Zero GitLab compute minutes, so the free
-#             namespace's 400 min/month is no longer consumed by ordinary pushes
-#             (it ran out on 2026-10-11 and every job after that died instantly with
-#             ci_quota_exceeded until the quota reset). Rollback is one line: drop
-#             `tags: [qt]` and the job returns to the shared runners.
-#   dietpi  — the HC4: the nightly box job only (it drives the TV box on the LAN).
-# Tag pipelines (release + Play) stay on GitLab's shared runners: they run a handful
-# of times a month and keep the signing keystore off the home network.
+# SELF-HOSTED ONLY (2026-10-25). GitLab's instance runners are switched OFF for this
+# project (Settings → CI/CD → Runners → "Instance runners"), so no job can consume the
+# namespace's 400 compute minutes a month — they ran out on 2026-10-11 and every job
+# after that died instantly with `ci_quota_exceeded` for the rest of the month.
+#
+#   default tags = qt — asus-qt: a Hyper-V VM on the ASUS that runs 24/7 (Ubuntu 24.04,
+#     docker executor, project runner 57857916, Qt 6.12 image pre-pulled). Every job
+#     below inherits it, including release + Play on tag pipelines.
+#   dietpi — the HC4, which overrides the default: the nightly box job, because it must
+#     drive the TV box on the home LAN.
+#
+# A job that has no runner available now WAITS instead of failing on a bill: if pipelines
+# hang in "pending", check asus-qt first (`awin -c 'Get-VM qt-runner'`, then
+# `systemctl status gitlab-runner` inside it). The VPS cron da79d2cabeef watches this.
+default:
+  tags:
+    - qt
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
 
@@ -33,11 +39,7 @@ stages:
 # can read its own project's registry, so the runner holds no separate credential.
 "CI image: Qt 6.12 Android":
   stage: build
-  # Self-hosted too: the shared runners are quota-bound, and rebuilding the image is
-  # exactly what you need when you add an ABI (e.g. android_x86_64 for the emulator).
   # Kaniko is designed to run unprivileged, so no privileged container is needed.
-  tags:
-    - qt
   image:
     name: gcr.io/kaniko-project/executor:v1.23.2-debug
     entrypoint: [""]
@@ -60,10 +62,7 @@ stages:
 
 "Android debug build":
   stage : build
-  # Self-hosted (asus-qt): no GitLab compute minutes, and the Qt 6.12 image is already
-  # on the runner host. Drop this line to send the job back to the shared runners.
-  tags:
-    - qt
+  # Runs on asus-qt via `default:` below; the Qt 6.12 image is already on that host.
   image:
     name: "$CI_REGISTRY_IMAGE/qt-ci:6.12"
     entrypoint: [""]
@@ -131,9 +130,7 @@ stages:
 # carries everything the desktop Qt needs, proven by the Android debug build.)
 "Unit tests (prayer times)":
   stage: test
-  # Self-hosted (asus-qt): logic tests in seconds, no hardware, and no compute minutes.
-  tags:
-    - qt
+  # Seconds of CPU on asus-qt, no hardware and no compute minutes.
   image:
     name: "registry.gitlab.com/company31/momoslauncher/qt-ci:6.12"
     entrypoint: [""]
@@ -164,9 +161,7 @@ stages:
 # Runs on the project image: it carries the desktop Qt the app builds against.
 "Unit tests (app QML)":
   stage: test
-  # Self-hosted (asus-qt): same reasoning as the prayer job — seconds of CPU, no quota.
-  tags:
-    - qt
+  # Same reasoning as the prayer job — seconds of CPU, no quota.
   image:
     name: "$CI_REGISTRY_IMAGE/qt-ci:6.12"
     entrypoint: [""]
