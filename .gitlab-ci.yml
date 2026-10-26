@@ -56,6 +56,9 @@ variables:
   ANDROID_SDK_ROOT: /srv/android
   ANDROID_NDK_ROOT: /srv/android/ndk/27.2.12479018
   QT_DESKTOP: /srv/qt/6.12.0/gcc_64
+  # run-emulator.sh cross-compiles the x86_64 APK itself; without this it falls back to the
+  # Mac default and Qt refuses to configure ("please set QT_HOST_PATH").
+  QT_HOST: /srv/qt/6.12.0/gcc_64
 
 workflow:
   rules:
