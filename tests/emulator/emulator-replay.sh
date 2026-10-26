@@ -323,7 +323,12 @@ PY
         # visual regression. Retry until the bytes actually are a PNG.
         for ATTEMPT in 1 2 3; do
           adb -s "$SERIAL" exec-out screencap -p > "$OUT/$ID/$SARG" 2>/dev/null
-          if [ -s "$OUT/$ID/$SARG" ] && [ "$(head -c 4 "$OUT/$ID/$SARG" | od -An -tx1 | tr -d ' \n')" = "89504e47" ]; then
+          # A PNG is only usable if it ends with the IEND chunk: `screencap` also returns
+          # files that start with the right magic bytes and stop halfway (measured again
+          # in CI, 03-drawer), which then fail as "cannot identify image file".
+          if [ -s "$OUT/$ID/$SARG" ] \
+             && [ "$(head -c 4 "$OUT/$ID/$SARG" | od -An -tx1 | tr -d ' \n')" = "89504e47" ] \
+             && [ "$(tail -c 8 "$OUT/$ID/$SARG" | od -An -tx1 | tr -d ' \n')" = "49454e44ae426082" ]; then
             break
           fi
           [ "$ATTEMPT" = 3 ] || { log "  screencap truncated (attempt $ATTEMPT) - retrying"; sleep 1; }
