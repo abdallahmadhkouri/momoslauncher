@@ -317,10 +317,29 @@ PY
         ;;
       C)
         wait_stable "capture:$SARG"
-        adb -s "$SERIAL" exec-out screencap -p > "$OUT/$ID/$SARG"
+        # `adb exec-out screencap -p` returns a truncated PNG every so often on a busy TV
+        # image — measured 2 of 13 captures (05-settings-city in the first TV run), which
+        # then fail as "cannot identify image file", i.e. a tool failure reported as a
+        # visual regression. Retry until the bytes actually are a PNG.
+        for ATTEMPT in 1 2 3; do
+          adb -s "$SERIAL" exec-out screencap -p > "$OUT/$ID/$SARG" 2>/dev/null
+          if [ -s "$OUT/$ID/$SARG" ] && [ "$(head -c 4 "$OUT/$ID/$SARG" | od -An -tx1 | tr -d ' \n')" = "89504e47" ]; then
+            break
+          fi
+          [ "$ATTEMPT" = 3 ] || { log "  screencap truncated (attempt $ATTEMPT) - retrying"; sleep 1; }
+        done
         XML="${SARG%.png}.xml"
-        adb -s "$SERIAL" shell uiautomator dump /sdcard/a11y.xml >/dev/null 2>&1
-        adb -s "$SERIAL" shell cat /sdcard/a11y.xml > "$OUT/$ID/$XML" 2>/dev/null
+        # `uiautomator dump` fails intermittently on a busy TV image and writes a 0-byte
+        # file — measured 2 of 13 captures on API 36, both reported as "cannot parse: no
+        # element found". That is a flaky tool, not a broken frame, so retry before the
+        # comparison ever sees an empty tree.
+        for ATTEMPT in 1 2 3; do
+          adb -s "$SERIAL" shell rm -f /sdcard/a11y.xml >/dev/null 2>&1
+          adb -s "$SERIAL" shell uiautomator dump /sdcard/a11y.xml >/dev/null 2>&1
+          adb -s "$SERIAL" shell cat /sdcard/a11y.xml > "$OUT/$ID/$XML" 2>/dev/null
+          [ -s "$OUT/$ID/$XML" ] && break
+          [ "$ATTEMPT" = 3 ] || { log "  a11y dump empty (attempt $ATTEMPT) - retrying"; sleep 2; }
+        done
         NAMED=0
         [ -s "$OUT/$ID/$XML" ] && NAMED="$(grep -o 'content-desc="[^"]*"' "$OUT/$ID/$XML" | grep -vc 'content-desc=""')"
         TAKEN_CAPS=$((TAKEN_CAPS + 1))
