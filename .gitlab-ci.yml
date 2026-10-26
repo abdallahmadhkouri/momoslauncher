@@ -1,373 +1,326 @@
-# MomosLauncher pipeline.
-# One value comes from CI/CD variables and must never be written in this file:
-#   TV_BOX_ADDR — the Android TV box (host only; adb port defaults to 5555)
-# The runner holds NO credential. This pipeline measures and leaves artifacts; the VPS
-# reporter (PRJTS/MomosLauncher/tools/momoslauncher_reporter.py) publishes results to
-# issue #9 and watches for silence.
+# MomosLauncher — CI on our own hardware.
 #
-# SELF-HOSTED ONLY (2026-10-25). GitLab's instance runners are switched OFF for this
-# project (Settings → CI/CD → Runners → "Instance runners"), so no job can consume the
-# namespace's 400 compute minutes a month — they ran out on 2026-10-11 and every job
-# after that died instantly with `ci_quota_exceeded` for the rest of the month.
+# ONE RUNNER, NO CONTAINERS. Every job below runs directly on `asus-qt` — an Ubuntu 24.04
+# Hyper-V VM on the ASUS that stays up 24/7 (Qt 6.12 for gcc_64 + armv7 + arm64_v8a +
+# x86_64, NDK 27, SDK, JDK 21, ccache, a warm Android TV emulator). Nothing pulls an image,
+# nothing needs Docker, nothing is metered: the namespace's 400 GitLab compute minutes a
+# month are not touched.
 #
-#   default tags = qt — asus-qt: a Hyper-V VM on the ASUS that runs 24/7 (Ubuntu 24.04,
-#     docker executor, project runner 57857916, Qt 6.12 image pre-pulled). Every job
-#     below inherits it, including release + Play on tag pipelines.
-#   dietpi — the HC4, which overrides the default: the nightly box job, because it must
-#     drive the TV box on the home LAN.
+# Only `dietpi` (the HC4 on the home LAN) overrides the tag, because it is the machine that
+# can reach the TV box.
 #
-# A job that has no runner available now WAITS instead of failing on a bill: if pipelines
-# hang in "pending", check asus-qt first (`awin -c 'Get-VM qt-runner'`, then
-# `systemctl status gitlab-runner` inside it). The VPS cron da79d2cabeef watches this.
+# Conventions — the ones modern Qt 6 projects settled on (checked against enroute and
+# LetiHome, both Qt 6 / Android, 2025-2026):
+#   * Ninja + ccache on every C++ build (-DCMAKE_CXX_COMPILER_LAUNCHER=ccache). Cold ccache
+#     is the difference between a 4-minute and a 20-minute build on a 12-core machine.
+#   * qt-cmake (never raw cmake) for anything cross-compiled; QT_HOST_PATH is owned by the
+#     wrapper at /usr/local/bin/qt-cmake, so no job hardcodes a host Qt path.
+#   * BUILD_ARCH picks the Qt Android prefix — armv7 | arm64_v8a | x86_64 | desktop.
+#   * interruptible + workflow rules: a new push cancels the pipeline it supersedes.
+#   * The version number is read from the build itself, never from a file someone forgets
+#     to bump.
+#   * Secrets never live in this file and never in the repo: the release keystore and the
+#     Play service-account JSON are root-only files on the VM (/srv/secure).
+#   * One physical device (the TV box) = one resource group. One emulator = one resource
+#     group. Two pipelines never fight over hardware.
+#
+# Runner health: if a pipeline sits in "pending", the runner is asleep or the VM is off.
+#   awin -c 'Get-VM qt-runner'                      (Windows side, from the VPS)
+#   ssh asus-qt 'systemctl status gitlab-runner'    (inside the VM)
+# A VPS cron compares the state every 4 h and speaks only when something changed.
+
 default:
   tags:
     - qt
+  interruptible: true
+  timeout: 45 minutes
+  retry:
+    max: 1
+    when:
+      - runner_system_failure
+
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
+  # version_code is `git rev-list --count HEAD`; a shallow clone would make it wrong.
+  GIT_DEPTH: "0"
+  # ccache: one persistent directory shared by every job — no cache archives to upload, no
+  # cache keys to go stale. BASEDIR keeps paths stable between checkouts so hits survive.
+  CCACHE_DIR: /srv/work/ccache
+  CCACHE_BASEDIR: $CI_PROJECT_DIR
+  CCACHE_COMPILERCHECK: content
+  CCACHE_MAXSIZE: 4G
+  CCACHE_SLOPPINESS: include_file_mtime,time_macros
+  # Gradle/AGP must not re-download itself on the home link: measured 275 s of dead time
+  # per build before this was pinned (job 17449657778, 2026-10-25).
+  GRADLE_USER_HOME: /srv/work/gradle
+  ANDROID_SDK_ROOT: /srv/android
+  ANDROID_NDK_ROOT: /srv/android/ndk/27.2.12479018
+  QT_DESKTOP: /srv/qt/6.12.0/gcc_64
+
+workflow:
+  rules:
+    # Schedules (the nightly gate) and manual runs always create a pipeline.
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_TAG
+    # A branch with an open MR runs once — in the MR pipeline, not twice.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
 stages:
   - build
   - test
   - deploy
 
+# ─────────────────────────────────────────────────────────────────────────────
+# BUILD
+# ─────────────────────────────────────────────────────────────────────────────
 
-# The project-owned Qt 6.12 Android CI image (replaces stateoftheartio/qt6:6.8-android-aqt,
-# whose Android tags stop at 6.10 — checked 2026-10-11). Manual only: it never runs
-# automatically and never blocks a pipeline; play it from the UI (or the API) after
-# changing anything under ci/qt-android/ — the recipe is versioned with the code.
-# Pushes to $CI_REGISTRY_IMAGE/qt-ci:6.12 ; the Android build jobs pull it — a job token
-# can read its own project's registry, so the runner holds no separate credential.
-"CI image: Qt 6.12 Android":
+# The APK the TV box installs every night. armv7 — the MiBox is 32-bit.
+"Build APK (armv7)":
   stage: build
-  # Kaniko is designed to run unprivileged, so no privileged container is needed.
-  image:
-    name: gcr.io/kaniko-project/executor:v1.23.2-debug
-    entrypoint: [""]
-  variables:
-    GIT_SUBMODULE_STRATEGY: none
-  timeout: 2h
-  rules:
-    - when: manual
-      allow_failure: true
   script:
-    - mkdir -p /kaniko/.docker
-    - 'echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$(printf "%s:%s" "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d "\n")\"}}}" > /kaniko/.docker/config.json'
-    - >-
-      /kaniko/executor
-      --context "${CI_PROJECT_DIR}/ci/qt-android"
-      --dockerfile "${CI_PROJECT_DIR}/ci/qt-android/Dockerfile"
-      --destination "${CI_REGISTRY_IMAGE}/qt-ci:6.12"
-      --cache=true
-      --compressed-caching=false
-
-"Android debug build":
-  stage : build
-  # Runs on asus-qt via `default:` below; the Qt 6.12 image is already on that host.
-  image:
-    name: "$CI_REGISTRY_IMAGE/qt-ci:6.12"
-    entrypoint: [""]
-  variables:
-    GIT_DEPTH: 0
-    # Gradle must not re-download itself on every pipeline. On the shared runners the
-    # datacenter link hid this; on the self-hosted runner (home 5G) `androiddeployqt`
-    # spent 275 s of the first 10.5-minute build downloading gradle-9.5.1-bin.zip and the
-    # AGP dependency set into a throw-away container home (measured 2026-10-25, job
-    # 17449657778: [221/222] at 16:03:28 -> "Creating APK" at 16:08:04). /cache is the
-    # runner's persistent volume, so GRADLE_USER_HOME there makes it a one-time cost.
-    GRADLE_USER_HOME: /cache/gradle
-  script :
-    # - sudo chmod +x ./build_android_in_docker.sh
-    # - ./build_android_in_docker.sh
-    # Capture the output of the qt-cmake command
-    - git config --global --add safe.directory /builds/company31/momoslauncher
-    - mkdir build
-    # Build the commit this pipeline is actually for.
-    # Until 2026-10-08 this line was `git checkout main`, so a branch pipeline
-    # published an APK built from main while the job reported the branch's ref.
-    - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build/)
+    - rm -rf build
+    - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+    - echo "$output" | tail -3
+    # CMakeLists prints the version itself: message(STATUS "armv7_<version>").
     - version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //')
-    # Fixed debug signing key. Gradle/AGP signs debug APKs with ~/.android/debug.keystore
-    # and generates a NEW one inside every fresh container - so each build carried a
-    # different signature and the box could only be updated by uninstall+install, wiping
-    # it on every pipeline (found 2026-10-10 on the box: INSTALL_FAILED_UPDATE_INCOMPATIBLE).
-    # With a fixed key, `adb install -r` works and the box updates in place, data intact.
-    # A missing keystore would silently restore the wipe-every-build behaviour, so check
-    # it before the build rather than discovering it on the box.
-    - 'test -s android/debug.keystore || { echo "FATAL: android/debug.keystore is missing - every build would get a new key again and wipe the box on every update"; exit 1; }'
-    - mkdir -p ~/.android
-    - cp android/debug.keystore ~/.android/debug.keystore
-    - 'test -s ~/.android/debug.keystore && echo "debug keystore in place for Gradle/AGP ($(stat -c%s ~/.android/debug.keystore) bytes)"'
+    - 'echo "version: $version_name"'
+    # Fixed debug key. Gradle generates a NEW debug keystore whenever ~/.android lacks one,
+    # so without this the box needed uninstall+install (data wiped) on every pipeline.
+    - 'test -s android/debug.keystore || { echo "FATAL: android/debug.keystore is missing - every build would get a new signature and wipe the box"; exit 1; }'
+    - mkdir -p ~/.android && cp android/debug.keystore ~/.android/debug.keystore
     - cmake --build build
-    - mv build/android-build/build/outputs/apk/debug/android-build-debug.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
-    # No signature digest is printed here on purpose: `keytool -printcert -jarfile` cannot
-    # read an APK that is v2-signed only (it printed a useless warning every build, and a
-    # warning that is always there is a warning nobody reads). The signature test that
-    # actually counts happens on the box: `adb install -r` succeeding IS the proof, and if
-    # it ever stops succeeding, the device job says so in one loud line.
-    # Save the extracted line to a text file
-    - echo "$version_name" > /builds/company31/momoslauncher/version_name.txt
-    
+    - cp build/android-build/build/outputs/apk/debug/android-build-debug.apk momoslauncher_armv7.apk
+    - echo "$version_name" > version_name.txt
+    - ls -l momoslauncher_armv7.apk
   artifacts:
     name: "$CI_COMMIT_REF_NAME"
+    expire_in: 1 month
     paths:
-      # - /builds/company31/momoslauncher/artifacts
-      - /builds/company31/momoslauncher/momoslauncher_armv7.apk
-      - /builds/company31/momoslauncher/version_name.txt
-  except:
-    - tags
+      - momoslauncher_armv7.apk
+      - version_name.txt
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: on_success
 
-# Unit tier — pure logic, no hardware, seconds not minutes.
-# The prayer-times widget is the only place in this app with real arithmetic: which prayer
-# is next, how long until it, what happens after the last one, and what to do with an API
-# answer shaped like "05:12 (CET)". That is exactly the code that breaks quietly, so it is
-# pinned down first (TESTING-SYSTEM-V2, P3).
-# It needs no Android, no box and no emulator: the module builds standalone (its own
-# project()), so this runs offscreen, on every push.
-# Runs inside the project's own Qt 6.12 image: the same Qt as Mac, emulator, box and the
-# Android builds — no second Qt to maintain, no download, no cache. (The old job
-# downloaded desktop 6.12 into ubuntu:24.04; that OS ships ICU 74 and Qt's desktop
-# binaries link libicui18n.so.73 — qtpaths died on it, CI 2026-10-11. The image already
-# carries everything the desktop Qt needs, proven by the Android debug build.)
+# ─────────────────────────────────────────────────────────────────────────────
+# TEST — logic tiers: native, offscreen, seconds
+# ─────────────────────────────────────────────────────────────────────────────
+
+# The prayer-times widget is the only real arithmetic in the app: which prayer is next, how
+# long until it, what happens after the last one. Exactly the code that breaks quietly.
 "Unit tests (prayer times)":
   stage: test
-  # Seconds of CPU on asus-qt, no hardware and no compute minutes.
-  image:
-    name: "registry.gitlab.com/company31/momoslauncher/qt-ci:6.12"
-    entrypoint: [""]
   script:
-    - git config --global --add safe.directory /builds/company31/momoslauncher
-    - QT_DESKTOP=/opt/Qt/6.12.0/gcc_64
-    # For the record: proves (in the log) whether the image's Qt tools can run.
-    - '$QT_DESKTOP/bin/qtpaths --query QT_INSTALL_LIBS || true'
     - cd qmlPrayerTimes
-    # -U QT_HOST_PATH: the image sets it for cross-compiling; a NATIVE build must not see it.
-    # QMLLS off: generating .qmlls.build.ini is editor tooling, and it calls qtpaths during
-    # the build — nothing in this job needs it. -G Ninja: the image ships Ninja, not make
-    # (the Android jobs build with it — first unit run in the image without -G died on that).
-    - cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -U QT_HOST_PATH -DQT_QML_GENERATE_QMLLS_INI=OFF
+    - cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -DQT_QML_GENERATE_QMLLS_INI=OFF
     - cmake --build build --parallel
-    # Where the binary landed is not assumed — qt_standard_project_setup() may move it.
+    # Where the binary lands is not assumed — qt_standard_project_setup() may move it.
     - BIN=$(find build -maxdepth 3 -type f -name tst_qmlPrayerTimes | head -1)
     - 'test -n "$BIN" || { echo "FATAL: the test binary was not built"; exit 1; }'
-    - 'echo "test binary: $BIN"'
-    # No display in a container, and this test touches no pixels.
     - export QT_QPA_PLATFORM=offscreen
-    # The launcher repo owns the assertions; the module supplies the code under test.
     - QML_IMPORT_PATH=$PWD/build/src/qmlPrayerTimes "$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_PrayTimesController.qml"
 
-# Unit tier — the app's own QML logic, offscreen, against a stubbed platform
-# (tests/qml/harness/). Same reasoning as the prayer job: data logic — the home-screen
-# app list, its persistence, its pruning — breaks quietly, and pinning it costs seconds.
-# Runs on the project image: it carries the desktop Qt the app builds against.
+# The app's own QML logic (home-screen list, persistence, pruning) against a stubbed
+# platform in tests/qml/harness/. The full app cannot build on Linux (iconprovider.cpp needs
+# Qt Widgets, linked on macOS only); the harness only needs the `launcher` module.
 "Unit tests (app QML)":
   stage: test
-  # Same reasoning as the prayer job — seconds of CPU, no quota.
-  image:
-    name: "$CI_REGISTRY_IMAGE/qt-ci:6.12"
-    entrypoint: [""]
   script:
-    - git config --global --add safe.directory /builds/company31/momoslauncher
-    - QT_DESKTOP=/opt/Qt/6.12.0/gcc_64
-    # Configure the app tree WITH the harness; build ONLY the harness target.
-    # The full app executable cannot build on Linux (iconprovider.cpp needs Qt Widgets,
-    # linked on macOS only) — the harness only needs the `launcher` static module, which
-    # builds everywhere. The modules are static, so the import resolves via the linked
-    # plugin + qt_import_qml_plugins(), not via QML_IMPORT_PATH.
-    - cmake -S . -B build-app -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -U QT_HOST_PATH -DQT_QML_GENERATE_QMLLS_INI=OFF -DMOMOS_BUILD_TEST_HARNESS=ON
+    - cmake -S . -B build-app -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -DQT_QML_GENERATE_QMLLS_INI=OFF -DMOMOS_BUILD_TEST_HARNESS=ON
     - cmake --build build-app --target tst_appunits --parallel
     - BIN=$(find build-app/tests/qml/harness -maxdepth 2 -type f -name tst_appunits | head -1)
     - 'test -n "$BIN" || { echo "FATAL: the harness binary was not built"; exit 1; }'
-    - 'echo "harness binary: $BIN"'
     - export QT_QPA_PLATFORM=offscreen
     - '"$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_LauncherDataModel.qml"'
-  except:
-    - tags
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: on_success
 
-"Android launch time tests":
+# The pixel gate. A real Android TV emulator (`momos_tv`, x86_64 API 34, 1080p TV profile)
+# runs as a systemd service on the VM and stays warm: the job never boots it. It builds the
+# x86_64 APK, reinstalls the app (a true uninstall+install — a fresh install wipes app data,
+# so no snapshot discipline is needed), replays 8 scenes / 13 captures and compares each
+# against tests/scenes/*/expected/tv-x86_64/, with accessibility assertions per capture.
+#
+# Baselines are per RENDERER: Metal/arm64 on the Mac and SwiftShader/x86_64 on the VM
+# anti-alias text differently (measured: identical layout, 2-30 % of pixels differ). The TV
+# set is therefore its own directory and must be re-shot when the system image or ABI
+# changes.
+"Emulator walk (Android TV)":
+  stage: test
+  resource_group: emulator
+  timeout: 30 minutes
+  variables:
+    QT_ANDROID: /srv/qt/6.12.0/android_x86_64
+    QT_ANDROID_ABIS: x86_64
+    EXPECTED_PROFILE: tv-x86_64
+  script:
+    # The suite reuses a warm emulator and boots one only if it is missing. This line is the
+    # loud pre-flight: a dead AVD must never look like a code regression.
+    - 'adb devices | grep -q "emulator-5554" || { echo "FATAL: the momos_tv emulator is not running - systemctl --user status momos-emulator"; exit 1; }'
+    - tests/run-emulator.sh
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - tests/out/
+  rules:
+    # Nightly: a hard gate — a broken frame fails the pipeline.
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    # Merge requests: the UI is what changes here, so the walk belongs to review.
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # Otherwise the Play button: optional, so a push is never stuck in "blocked".
+    - when: manual
+      allow_failure: true
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TEST — real hardware
+# ─────────────────────────────────────────────────────────────────────────────
+
+# The TV box lives on the home LAN: only the HC4 can drive it.
+"Launch time on the TV box":
   stage: test
   tags:
     - dietpi
-  # The box is one physical resource — never let two pipelines drive it at once.
+  # One physical box — two pipelines must never drive it at once.
   resource_group: tvbox
-  # Fail loudly. Before 2026-10-08 this job hung for a full hour on a dead IP
-  # because nothing bounded it and adb waits for a missing device forever.
+  # Fail loudly: before 2026-10-08 an unreachable box hung for a full hour (adb waits
+  # forever for a device that is not there).
   timeout: 20 minutes
+  needs:
+    - job: "Build APK (armv7)"
+      artifacts: true
   script:
-    # THE OWNER'S SWITCH. One project variable (BOX_PAUSED=1) suspends every touch of the
-    # box — schedule included — without touching code, and without the job looking like a
-    # failed measurement. A paused box is a decision, not a fault, so this exits green and
-    # says why; the VPS reporter reads the same variable and stays quiet.
+    # THE OWNER'S SWITCH. BOX_PAUSED=1 suspends every touch of the box without touching
+    # code. A paused box is a decision, not a fault: it exits green and says why.
     - 'if [ "$BOX_PAUSED" = "1" ]; then echo "box paused by owner (BOX_PAUSED=1) - no device work"; exit 0; fi'
-    # Configuration is checked before the box is touched: a missing variable must
-    # cost ten seconds, not a four-minute device run whose result cannot be kept.
     - 'test -n "$TV_BOX_ADDR" || { echo "FATAL: TV_BOX_ADDR is not set"; exit 1; }'
     - VERSION_NM=$(cat version_name.txt)
-    - echo "$VERSION_NM" > launchTimeStats.txt
     - echo "$VERSION_NM"
+    - echo "$VERSION_NM" > launchTimeStats.txt
     - APK_SIZE=$(ls -l momoslauncher_armv7.apk | awk '{print $5}')
-    - echo "$APK_SIZE bytes" > launchTimeStats.txt
-    - echo "$APK_SIZE bytes"
+    - echo "$APK_SIZE bytes" | tee -a launchTimeStats.txt
     - chmod +x ./launchTimeCalculator.sh
-    # tee, not '>>': the artifact must keep the whole run, but the IMPORTANT lines (install
-    # result, WARNING/FATAL, measurements, summary) must also be visible in the job log.
-    # Until 2026-10-10 they went into the file only, so "install failed, data wiped" was
-    # invisible to anyone reading the pipeline. pipefail keeps the job red if the script
-    # exits non-zero — without it, tee would mask every failure.
+    # tee, not '>>': install result, warnings and measurements must be visible in the log
+    # while the artifact keeps the whole run. pipefail stops tee from masking a failure.
     - 'set -o pipefail; ./launchTimeCalculator.sh "$TV_BOX_ADDR" 2>&1 | tee -a launchTimeStats.txt'
     - MEDIAN=$(cat median_time.txt)
     - MINIMUM=$(cat min_time.txt)
     - echo "Median is $MEDIAN ms"
     - echo "Minimum is $MINIMUM ms"
-    # The measurement is written to an artifact BEFORE reporting, so a failed
-    # report can never lose a run.
+    # Written to an artifact BEFORE reporting: a failed report can never lose a run.
+    # Publishing is the VPS reporter's job (issue #9), so no token lives on this runner.
     - 'echo "$VERSION_NM | $APK_SIZE b | Median : $MEDIAN ms | Minimum: $MINIMUM ms | commit: $CI_COMMIT_SHORT_SHA" > perf_result.txt'
-    # CI_JOB_TOKEN needs no separate credential to maintain: nothing to rotate,
-    # nothing that expires in a year and turns the pipeline red.
-    # Reporting is NOT done here. The job's only job is to measure and to leave
-    # a durable artifact; the VPS Hermes posts it to issue #9 and watches for
-    # silence. That removes any token from the runner: nothing to leak, nothing
-    # that expires in a year and turns the build red.
-    # NOTE: every script line is a plain YAML scalar — a colon+space inside one
-    # silently breaks the whole pipeline, so quote any line that contains one.
-    - 'echo "recorded: perf_result.txt (published by the VPS reporter)"'
-
   artifacts:
     paths:
       - launchTimeStats.txt
       - perf_result.txt
-      # The raw accessibility dump of the measured build: the evidence behind the
-      # "a11y: N named node(s)" line, kept so a claim about the UI tree can be checked
-      # without driving the box.
+      # The raw accessibility dump behind the "a11y: N named node(s)" line — the claim can
+      # be checked later without driving the box again.
       - a11y-dump.xml
-  dependencies:
-    - Android debug build
-  # THE BOX IS A SHARED RESOURCE — Saif uses it during the day (2026-10-10: "at the day i
-  # use that tv box ... so perf tests during the day will not be appropriate"). A pipeline
-  # must never install on it or launch the app 20 times while he is watching.
-  # So this job runs only:
-  #   - from the nightly schedule (02:00 Africa/Tunis) — which is what "the box runs the
-  #     last version in Git" now means, and
-  #   - when a delivery is explicitly asked for: manual pipeline with DELIVER_TO_BOX=1.
-  # Daytime pushes build (and later: lint/unit tests) without touching the box.
+  # The box is shared with its owner: only the nightly schedule delivers, or an explicit
+  # DELIVER_TO_BOX=1 run. Daytime pushes build and test without touching it.
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
     - if: '$DELIVER_TO_BOX == "1"'
     - when: never
 
-# THE EMULATOR WALK. Same VM as everything else, second runner, different executor.
-#
-# A docker job container cannot host this: the emulator needs /dev/kvm, and this runner
-# is deliberately unprivileged (no /dev/kvm passthrough, no docker socket). So runner
-# 57867170 is a SHELL executor on the same VM, carrying the toolchain in its own
-# environment (Qt android_x86_64, NDK, SDK, AVD home, GRADLE_USER_HOME) — the job script
-# is one line because the runner config owns the paths.
-#
-# What it does: builds an x86_64 debug APK natively, boots the qt34 AVD headless with
-# SwiftShader, replays 8 scenes (13 captures), compares each against
-# tests/scenes/*/expected/linux-x86_64/ and asserts the accessibility tree per capture.
-# The emulator stays warm between jobs, so a re-run costs ~4 minutes, not 10.
-#
-# Baselines are per renderer on purpose: Metal/arm64 (Mac) and SwiftShader/x86_64 (this
-# VM) anti-alias text differently — the Mac set differs by 2.3-30% per capture here with
-# an identical layout. EXPECTED_PROFILE=linux-x86_64 picks the set (set by the runner).
-#
-# Runs nightly (so a red main is caught without anyone pressing anything) and on demand.
-"Emulator walk (x86_64, KVM)":
-  stage: test
-  tags:
-    - qt-emu
-  needs: []
-  # One emulator, one AVD directory: never two walks at once, whatever the pipeline says.
-  resource_group: emulator
-  timeout: 40 minutes
-  variables:
-    # version_code is `git rev-list --count HEAD`; a shallow clone makes it wrong.
-    GIT_DEPTH: "0"
-  script:
-    - tests/run-emulator.sh
-  artifacts:
-    when: always
-    # The failed-diff PNGs are the whole point of a red run — keep them long enough to
-    # look at, not forever.
-    expire_in: 2 weeks
-    paths:
-      - tests/out/
-  rules:
-    # Nightly: a hard gate. A broken frame or a lost widget fails the pipeline.
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-    # On demand: the Play button. Optional, so a push never sits in "blocked" waiting for
-    # someone to press it — a manual run that fails is a warning you asked for, not a gate.
-    - when: manual
-      allow_failure: true
+# ─────────────────────────────────────────────────────────────────────────────
+# RELEASE — tags only
+# ─────────────────────────────────────────────────────────────────────────────
 
-"Android release build":
+"Release AAB + APK (signed)":
   stage: build
-  image:
-    name: "$CI_REGISTRY_IMAGE/qt-ci:6.12"
-    entrypoint: [""]
+  timeout: 60 minutes
   variables:
-    GIT_DEPTH: 0
-    KEYSTORE_PASSWORD: "$KEYSTORE_PASSWORD"
     KEYSTORE_ALIAS: "the momos lab"
   script:
-    - git config --global --add safe.directory /builds/company31/momoslauncher
-    - mkdir build
-    - git checkout $CI_COMMIT_REF_NAME
-    - output=$(BUILD_ARCH=arm64_v8a qt-cmake . -DCMAKE_BUILD_TYPE=Release -G Ninja -B build/)
-    - version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //')
-    - cmake --build build --target aab
-    - mv build/android-build/build/outputs/bundle/release/android-build-release.aab /builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab
-    - mv build/android-build/build/outputs/apk/release/android-build-release-unsigned.apk /builds/company31/momoslauncher/momoslauncher_arm64_v8a.apk
-    - echo "$version_name" > /builds/company31/momoslauncher/version_name_release_aab.txt
-    - rm -rf build && mkdir build
-    - output=$(BUILD_ARCH=armv7 qt-cmake . -DCMAKE_BUILD_TYPE=Release -G Ninja -B build/)
-    - cmake --build build --target aab
-    - mv build/android-build/build/outputs/bundle/release/android-build-release.aab /builds/company31/momoslauncher/momoslauncher_armv7.aab
-    - mv build/android-build/build/outputs/apk/release/android-build-release-unsigned.apk /builds/company31/momoslauncher/momoslauncher_armv7.apk
-    - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
-    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab "$KEYSTORE_ALIAS"
-    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_arm64_v8a.apk "$KEYSTORE_ALIAS"
-    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_armv7.aab "$KEYSTORE_ALIAS"
-    - jarsigner -verbose -keystore .secure_files/android_release.keystore -storepass $key_pass /builds/company31/momoslauncher/momoslauncher_armv7.apk "$KEYSTORE_ALIAS"
-
+    # The keystore is a root-only file on the VM (moved off GitLab secure files): the job
+    # downloads no secret and nothing secret can appear in the log.
+    - 'test -s /srv/secure/android_release.keystore || { echo "FATAL: /srv/secure/android_release.keystore is missing on the runner"; exit 1; }'
+    - 'test -n "${key_pass:-}" || { echo "FATAL: key_pass (masked project variable) is not set"; exit 1; }'
+    - rm -rf build build-arm64_v8a build-armv7
+    # arm64-v8a first (Play's primary), then armv7 for the MiBox.
+    - for ABI in arm64_v8a armv7; do
+        output=$(BUILD_ARCH=$ABI qt-cmake . -G Ninja -B build-$ABI -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache);
+        version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //');
+        cmake --build build-$ABI --target aab;
+        cp build-$ABI/android-build/build/outputs/bundle/release/android-build-release.aab momoslauncher_$ABI-unsigned.aab;
+      done
+    - echo "$version_name" > version_name_release.txt
+    - 'echo "version: $version_name"'
+    # jarsigner in place: one signed artifact per ABI, no unsigned leftover in the artifact.
+    - for F in arm64_v8a armv7; do
+        jarsigner -keystore /srv/secure/android_release.keystore -storepass "$key_pass" -signedjar "momoslauncher_$F.aab" "momoslauncher_$F-unsigned.aab" "$KEYSTORE_ALIAS";
+        rm -f "momoslauncher_$F-unsigned.aab";
+      done
+    - ls -l momoslauncher_*.aab
   artifacts:
-    name: "release-$CI_COMMIT_REF_NAME"
+    name: "release-$CI_COMMIT_TAG"
+    expire_in: 1 year
     paths:
-      - /builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab
-      - /builds/company31/momoslauncher/momoslauncher_arm64_v8a.apk
-      - /builds/company31/momoslauncher/momoslauncher_armv7.aab
-      - /builds/company31/momoslauncher/momoslauncher_armv7.apk
-      - /builds/company31/momoslauncher/version_name_release_aab.txt
-
-  only:
-    - tags
-
-"Deploy to Google Play":
-  stage: deploy
-  image: "ruby:2.7"  # Example: Choose an image with Ruby and fastlane installed
-  script:
-    - gem install fastlane -NV  # Install fastlane
-    - fastlane supply --track internal --aab "/builds/company31/momoslauncher/momoslauncher_arm64_v8a.aab" --json_key_data "$SUPPLY_JSON_KEY_DATA" --package_name "$SUPPLY_PACKAGE_NAME"
-  dependencies:
-    - Android release build
-  only:
-    - tags
-
-# TEMPORARY phase-0 probe: proves a bare (non-Docker) job runs on asus-qt.
-"Smoke (bare runner)":
-  stage: test
-  tags:
-    - qt-bare
-  needs: []
-  script:
-    - whoami
-    - hostname
-    - nproc
-    - free -g | head -2
-    - df -h /srv | tail -1
-    - ls /srv/qt/6.12.0
-    - git --version
-    - echo "bare job OK"
+      - momoslauncher_arm64_v8a.aab
+      - momoslauncher_armv7.aab
+      - version_name_release.txt
   rules:
-    - when: manual
+    - if: $CI_COMMIT_TAG
+
+"Deploy to Google Play (internal)":
+  stage: deploy
+  needs:
+    - job: "Release AAB + APK (signed)"
+      artifacts: true
+  timeout: 20 minutes
+  script:
+    - 'test -s /srv/secure/play-service-account.json || { echo "FATAL: /srv/secure/play-service-account.json is missing on the runner"; exit 1; }'
+    - 'test -n "${SUPPLY_PACKAGE_NAME:-}" || { echo "FATAL: SUPPLY_PACKAGE_NAME is not set"; exit 1; }'
+    - fastlane supply --track internal --aab momoslauncher_arm64_v8a.aab --json_key /srv/secure/play-service-account.json --package_name "$SUPPLY_PACKAGE_NAME"
+  # Publishing to a store is never automatic: a human presses the button on a tag pipeline.
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: manual
+
+# ─────────────────────────────────────────────────────────────────────────────
+# EMERGENCY KEY — GitLab-hosted compute, off by default
+# ─────────────────────────────────────────────────────────────────────────────
+
+# If asus-qt is dead (power cut, Hyper-V fault, disk full) the project must still be able to
+# put an APK on the box. This job runs on GitLab's shared runners and therefore burns the
+# metered 400 min/month — so it only exists when FALLBACK_SHARED=1 is set on a manual
+# pipeline, and it is manual even then. Never for tests: one nightly test run could eat the
+# whole month's quota, a single build cannot.
+"Fallback: build APK (shared runner)":
+  stage: build
+  tags:
+    - saas-linux-medium-amd64
+  timeout: 45 minutes
+  rules:
+    - if: '$FALLBACK_SHARED == "1" && $CI_COMMIT_TAG == null'
+      when: manual
       allow_failure: true
+    - when: never
+  script:
+    # Deliberately minimal: install Qt, build one ABI, stop. The point is an installable APK
+    # in minutes, not a replacement for the VM.
+    - sudo apt-get update -qq
+    - sudo apt-get install -y -qq ninja-build ccache openjdk-21-jdk-headless python3-pip
+    - pip install --quiet --break-system-packages aqtinstall
+    - aqt install-qt linux android 6.12.0 android_armv7 -O "$HOME/Qt"
+    - aqt install-qt linux desktop 6.12.0 linux_gcc_64 -O "$HOME/Qt"
+    - export QT_HOST_PATH="$HOME/Qt/6.12.0/gcc_64"
+    - export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
+    - export ANDROID_NDK_ROOT="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
+    - BUILD_ARCH=armv7 "$HOME/Qt/6.12.0/android_armv7/bin/qt-cmake" . -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug
+    - cmake --build build
+    - cp build/android-build/build/outputs/apk/debug/android-build-debug.apk momoslauncher_armv7.apk
+    - ls -l momoslauncher_armv7.apk
+  artifacts:
+    expire_in: 1 month
+    paths:
+      - momoslauncher_armv7.apk
