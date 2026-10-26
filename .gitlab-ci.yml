@@ -308,6 +308,9 @@ stages:
     # The Play key is optional here: it is only needed when the deploy job runs.
     - 'if [ -f .secure_files/play-service-account.json ]; then sudo install -m 600 -o root -g root .secure_files/play-service-account.json /srv/secure/play-service-account.json; shred -u .secure_files/play-service-account.json; fi'
     - sudo ls -l /srv/secure/
+  # allow_failure: a *blocking* manual job holds its whole stage, so nothing after it starts
+  # until someone presses it — which silently stalled the first bare pipeline at "created".
+  allow_failure: true
   rules:
     - if: $CI_COMMIT_TAG
       when: never
