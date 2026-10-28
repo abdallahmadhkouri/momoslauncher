@@ -1,6 +1,7 @@
 {
   "min_named_nodes": 15,
   "must_contain": [
-    "Application version"
+    "Application version",
+    "Add app"
   ]
 }

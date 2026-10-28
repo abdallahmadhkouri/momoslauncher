@@ -9,6 +9,12 @@
       ]
     },
     {
+      "keys": [
+        "RIGHT",
+        "LEFT"
+      ]
+    },
+    {
       "capture": "widgets.png"
     }
   ]
