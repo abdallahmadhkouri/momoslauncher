@@ -186,6 +186,7 @@ stages:
   stage: build
   timeout: 15 minutes
   script:
+    - 'DOW=$(date -u +%u); if [ "$DOW" != "1" ] && [ "${FORCE_MAINTENANCE:-0}" != "1" ]; then echo "day $DOW - maintenance runs on Monday only, nothing to do"; exit 0; fi'
     - 'echo "--- before"; df -h /srv | tail -1'
     - 'du -sh /srv/work/ccache /srv/work/gradle /srv/work/builds-bare 2>/dev/null || true'
     - 'find /srv/work/builds-bare -maxdepth 4 -type d -name build -mtime +14 -prune -print -exec rm -rf {} + 2>/dev/null || true'
@@ -193,8 +194,12 @@ stages:
     - 'ccache --max-size=4G; ccache --trim-max-size 4G 2>/dev/null || ccache --cleanup'
     - 'ccache --show-stats | head -12'
     - 'echo "--- after"; df -h /srv | tail -1'
+  # Weekly by date, not by schedule variable: GitLab's API refused to store the variables and
+  # a guard inside the script cannot silently disappear. Monday = dow 1; FORCE_MAINTENANCE=1
+  # runs it now (Run pipeline > variable).
   rules:
-    - if: '$PRUNE == "1"'
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $FORCE_MAINTENANCE == "1"
 
 # The anti-rot build: no ccache, no Gradle cache reuse, no leftover build tree. Warm machines
 # hide missing files and stale generated sources; a user always builds cold. Weekly.
@@ -205,6 +210,7 @@ stages:
     CCACHE_DIR: /srv/work/ccache-cold
     CCACHE_DISABLE: "1"
   script:
+    - 'DOW=$(date -u +%u); if [ "$DOW" != "1" ] && [ "${FORCE_MAINTENANCE:-0}" != "1" ]; then echo "day $DOW - the cold build runs on Monday only, nothing to do"; exit 0; fi'
     - rm -rf build /srv/work/ccache-cold
     - 'echo "--- cold build, ccache disabled, fresh tree"'
     - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug)
@@ -212,7 +218,8 @@ stages:
     - 'time cmake --build build'
     - 'ls -l build/android-build/build/outputs/apk/debug/android-build-debug.apk'
   rules:
-    - if: '$COLD_RUN == "1"'
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $FORCE_MAINTENANCE == "1"
 
 # The APK the TV box installs every night. armv7 — the MiBox is 32-bit.
 "Build APK (armv7)":
