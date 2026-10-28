@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -28,9 +29,20 @@ import urllib.request
 TIMEOUT = 120
 
 
+def auth_header() -> dict:
+    """Inside CI the ephemeral job token is enough. By hand, a personal/project token works
+    (GITLAB_TOKEN), which is what makes the explainer testable outside a pipeline."""
+    if os.environ.get("CI_JOB_TOKEN"):
+        return {"JOB-TOKEN": os.environ["CI_JOB_TOKEN"]}
+    token = os.environ.get("GITLAB_TOKEN") or os.environ.get("RELEASE_BOT_TOKEN")
+    if not token:
+        raise RuntimeError("no CI_JOB_TOKEN and no GITLAB_TOKEN")
+    return {"PRIVATE-TOKEN": token}
+
+
 def api_get(path: str) -> list[dict]:
-    url = f"{os.environ['CI_API_V4_URL']}{path}"
-    req = urllib.request.Request(url, headers={"JOB-TOKEN": os.environ["CI_JOB_TOKEN"]})
+    url = f"{os.environ.get('CI_API_V4_URL', 'https://gitlab.com/api/v4')}{path}"
+    req = urllib.request.Request(url, headers=auth_header())
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
 
@@ -43,6 +55,31 @@ def failed_jobs() -> list[dict]:
     return [j for j in jobs if j.get("status") == "failed"]
 
 
+def api_text(path: str) -> str:
+    url = f"{os.environ.get('CI_API_V4_URL', 'https://gitlab.com/api/v4')}{path}"
+    req = urllib.request.Request(url, headers=auth_header())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.read().decode("utf-8", "replace")
+    except urllib.error.URLError:
+        return ""
+
+
+PREFIX = re.compile(r"^(\S*?Z \d\d[OE] |\[\d\d:\d\d:\d\d\] )")
+
+
+def trace_tail(job_id: int, lines: int = 30) -> str:
+    """The last meaningful lines of the job log — the only thing that explains a failure."""
+    raw = api_text(f"/projects/{os.environ['CI_PROJECT_ID']}/jobs/{job_id}/trace")
+    kept = []
+    for line in raw.splitlines():
+        line = PREFIX.sub("", line).strip()
+        if not line or line.startswith(("section_", "$ ")):
+            continue
+        kept.append(line)
+    return "\n".join(kept[-lines:])
+
+
 def summarise(jobs: list[dict]) -> str:
     lines = [
         f"pipeline {os.environ.get('CI_PIPELINE_ID')} "
@@ -50,10 +87,11 @@ def summarise(jobs: list[dict]) -> str:
         f"({os.environ.get('CI_PIPELINE_SOURCE', '?')})",
         "failed jobs: " + (", ".join(j["name"] for j in jobs) or "none"),
     ]
-    for j in jobs[:5]:
-        lines.append(f"\n--- {j['name']} (job {j['id']})")
-        lines.append(j.get("failure_reason") or "no failure reason recorded")
-    return "\n".join(lines)[:6000]
+    for j in jobs[:3]:
+        lines.append(f"\n--- {j['name']} (job {j['id']}, {j.get('failure_reason') or 'no reason'})")
+        tail = trace_tail(j["id"])
+        lines.append(tail or "no log available")
+    return "\n".join(lines)[:8000]
 
 
 def explain(summary: str) -> str | None:
