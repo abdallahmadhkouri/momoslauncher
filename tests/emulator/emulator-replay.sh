@@ -99,21 +99,25 @@ send_step() {
   fi
 }
 
-# Wait until two consecutive frames are identical (content settled); cap ~9 s.
+# Wait until THREE consecutive frames are identical, 0.8 s apart (~19 s cap).
+# Two frames were not enough: a panel that starts sliding some time after the key press
+# produces two identical pre-animation frames, the settle returns, and the capture lands
+# mid-slide - measured as a 3 % diff on the accessibility popup whose whole body had moved.
+# A 1.6 s window of stillness cannot be satisfied by a frame that is about to move.
 wait_stable() {
-  local label="$1" prev="" cur="" i
-  for i in $(seq 1 15); do
+  local label="$1" a="" b="" cur="" i
+  for i in $(seq 1 24); do
     adb -s "$SERIAL" exec-out screencap -p > "$OUT/.frame-b.png" 2>/dev/null
     cur="$(sha256 < "$OUT/.frame-b.png" | awk '{print $1}')"
-    if [ -n "$prev" ] && [ "$cur" = "$prev" ]; then
+    if [ -n "$a" ] && [ "$cur" = "$b" ] && [ "$cur" = "$a" ]; then
       log "  settled ($label, ${i} grabs)"
       rm -f "$OUT/.frame-b.png"
       return 0
     fi
-    prev="$cur"
-    sleep 0.6
+    a="$b"; b="$cur"
+    sleep 0.8
   done
-  log "  settle cap hit ($label) — capturing anyway"
+  log "  settle cap hit ($label) - capturing anyway"
   rm -f "$OUT/.frame-b.png"
   return 0
 }
@@ -321,7 +325,8 @@ PY
         # image — measured 2 of 13 captures (05-settings-city in the first TV run), which
         # then fail as "cannot identify image file", i.e. a tool failure reported as a
         # visual regression. Retry until the bytes actually are a PNG.
-        for ATTEMPT in 1 2 3; do
+        CAP_OK=0
+        for ATTEMPT in 1 2 3 4 5 6 7 8; do
           adb -s "$SERIAL" exec-out screencap -p > "$OUT/$ID/$SARG" 2>/dev/null
           # A PNG is only usable if it ends with the IEND chunk: `screencap` also returns
           # files that start with the right magic bytes and stop halfway (measured again
@@ -329,16 +334,22 @@ PY
           if [ -s "$OUT/$ID/$SARG" ] \
              && [ "$(head -c 4 "$OUT/$ID/$SARG" | od -An -tx1 | tr -d ' \n')" = "89504e47" ] \
              && [ "$(tail -c 8 "$OUT/$ID/$SARG" | od -An -tx1 | tr -d ' \n')" = "49454e44ae426082" ]; then
-            break
+            CAP_OK=1; break
           fi
-          [ "$ATTEMPT" = 3 ] || { log "  screencap truncated (attempt $ATTEMPT) - retrying"; sleep 1; }
+          [ "$ATTEMPT" = 8 ] || { log "  screencap truncated (attempt $ATTEMPT) - retrying"; sleep "$ATTEMPT"; }
         done
+        [ "$CAP_OK" = 1 ] || {
+          rm -f "$OUT/$ID/$SARG"
+          log "  FATAL: 8 attempts, no complete frame - the device stalled, not the UI"
+          exit 3
+        }
         XML="${SARG%.png}.xml"
         # `uiautomator dump` fails intermittently on a busy TV image and writes a 0-byte
         # file — measured 2 of 13 captures on API 36, both reported as "cannot parse: no
         # element found". That is a flaky tool, not a broken frame, so retry before the
         # comparison ever sees an empty tree.
-        for ATTEMPT in 1 2 3; do
+        DUMP_OK=0
+        for ATTEMPT in 1 2 3 4 5 6; do
           adb -s "$SERIAL" shell rm -f /sdcard/a11y.xml >/dev/null 2>&1
           adb -s "$SERIAL" shell uiautomator dump /sdcard/a11y.xml >/dev/null 2>&1
           adb -s "$SERIAL" shell cat /sdcard/a11y.xml > "$OUT/$ID/$XML" 2>/dev/null
@@ -376,7 +387,24 @@ if [ "$TAKEN_CAPS" != "$EXPECTED_CAPS" ]; then
 fi
 
 # --- crash check -----------------------------------------------------------------
-CRASH="$(adb -s "$SERIAL" logcat -d 2>/dev/null | grep -E "FATAL EXCEPTION|Process: $PKG" | head -5)"
+# Only a crash of OUR package counts. `uiautomator dump` throws
+# "UiAutomationService ... already registered!" whenever two dumps overlap, which is a crash of
+# the screenshot tool, not of the app - and the old check counted any FATAL EXCEPTION in the
+# buffer, so a green walk went red on its own tooling (5 such blocks in one run, all from
+# com.android.commands.uiautomator). Split the buffer into per-crash blocks and keep only the
+# blocks that mention the app package.
+adb -s "$SERIAL" logcat -d -b crash 2>/dev/null > "$OUT/crash.log" || true
+CRASH="$(python3 - "$OUT/crash.log" "$PKG" <<'PY'
+import sys
+try:
+    text = open(sys.argv[1], errors="replace").read()
+except OSError:
+    text = ""
+pkg = sys.argv[2]
+hits = [b.strip() for b in text.split("FATAL EXCEPTION")[1:] if pkg in b]
+print("\n---\n".join("FATAL EXCEPTION" + b for b in hits[:5]))
+PY
+)"
 if [ -n "$CRASH" ]; then
   log "crash found:"
   echo "$CRASH" | tee -a "$OUT/replay.log"

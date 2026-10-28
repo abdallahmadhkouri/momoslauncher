@@ -18,19 +18,22 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 BUILD_ANDROID="${BUILD_ANDROID:-$REPO/build-android}"
-# Host-independent on purpose: the walk runs on the Mac today and on the CI VM
-# (ci-vm) tomorrow, so every path below is an env override with the Mac as default.
-QT_ANDROID="${QT_ANDROID:-/Users/saif/Qt/6.12.0/android_arm64_v8a}"
-QT_HOST="${QT_HOST:-/Users/saif/Qt/6.12.0/macos}"
-NDK="${NDK:-/Users/saif/Library/Android/sdk/ndk/26.3.11579264}"
-ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}"
-# The emulator's OWN ABI decides this: the Mac AVD is arm64-v8a, an x86_64 Linux host
-# needs x86_64 — an ARM APK will not install on an x86_64 system image (no native
-# bridge on API 31+), so a mismatch here fails at `adb install`, not at compare time.
-QT_ANDROID_ABIS="${QT_ANDROID_ABIS:-arm64-v8a}"
+# This harness runs in one place: the Linux VM (asus-qt) that hosts the Android TV
+# emulator. The Mac-era defaults are gone on purpose - they built an arm64 APK for a phone
+# image, which cannot install on an x86_64 TV system image. Override via the environment.
+QT_ANDROID="${QT_ANDROID:-/srv/qt/6.12.0/android_x86_64}"
+QT_HOST="${QT_HOST:-/srv/qt/6.12.0/gcc_64}"
+NDK="${NDK:-/srv/android/ndk/27.2.12479018}"
+ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-/srv/android}"
+# The emulator's OWN ABI decides this: the TV AVD (momos_tv) is x86_64, and an ARM APK
+# will not install on an x86_64 system image (no native bridge on API 31+), so a mismatch
+# fails at `adb install`, not at compare time.
+QT_ANDROID_ABIS="${QT_ANDROID_ABIS:-x86_64}"
+# The app only ships to Android TV, so the TV emulator's frames are the reference set.
+EXPECTED_PROFILE="${EXPECTED_PROFILE:-tv-x86_64}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="$HERE/out/emulator-$STAMP"
-export PATH="/opt/homebrew/bin:$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROOT/emulator:$PATH"
+export PATH="$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROOT/emulator:$PATH"
 # macOS resolves the JDK through java_home; Linux leaves JAVA_HOME alone (set by the
 # runner's environment or the openjdk-21 package).
 if [ -x /usr/libexec/java_home ]; then export JAVA_HOME="$(/usr/libexec/java_home 2>/dev/null || true)"; fi
@@ -83,8 +86,8 @@ while IFS=$'\t' read -r SID CAP; do
   [ -n "$SID" ] || continue
   # Baselines are per RENDERER, not per app: Metal on Apple silicon and SwiftShader on an
   # x86_64 Linux host anti-alias text differently, so one shared set can never go green on
-  # both. EXPECTED_PROFILE picks the subdirectory; the flat directory stays the default so
-  # the Mac keeps working unchanged.
+  # tv-x86_64/ only. A scene without a baseline there is reported as "NO expected image"
+  # and fails - it must never silently compare against another platform's picture.
   BASE_DIR="$HERE/scenes/$SID/expected"
   [ -n "${EXPECTED_PROFILE:-}" ] && [ -d "$BASE_DIR/$EXPECTED_PROFILE" ] && BASE_DIR="$BASE_DIR/$EXPECTED_PROFILE"
   B="$BASE_DIR/$CAP"
