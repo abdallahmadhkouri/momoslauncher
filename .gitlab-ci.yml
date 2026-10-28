@@ -325,7 +325,9 @@ stages:
     # The suite reuses a warm emulator and boots one only if it is missing. This line is the
     # loud pre-flight: a dead AVD must never look like a code regression.
     - 'adb devices | grep -q "emulator-5554" || { echo "FATAL: the momos_tv emulator is not running - systemctl --user status momos-emulator"; exit 1; }'
-    - tests/run-emulator.sh
+    # Hard cap inside the script too: a hung adb call once held this job for over an hour and
+    # blocked the whole pipeline queue. The script must never outlive its usefulness.
+    - timeout --signal=INT 1500 tests/run-emulator.sh
   artifacts:
     when: always
     expire_in: 2 weeks
