@@ -325,9 +325,15 @@ stages:
     # The suite reuses a warm emulator and boots one only if it is missing. This line is the
     # loud pre-flight: a dead AVD must never look like a code regression.
     - 'adb devices | grep -q "emulator-5554" || { echo "FATAL: the momos_tv emulator is not running - systemctl --user status momos-emulator"; exit 1; }'
+    # The AVD leaks ~150 MB/min and the kernel kills it at its 9 G cap. Restarting a nearly-dead
+    # emulator costs ~45 s of boot; inheriting one costs a 20 minute walk and a misleading red.
+    - ci/emulator-watchdog.sh
     # Hard cap inside the script too: a hung adb call once held this job for over an hour and
     # blocked the whole pipeline queue. The script must never outlive its usefulness.
     - timeout --signal=INT 1500 tests/run-emulator.sh
+    # Perf ratchet on the walk's own launch times. Report-only for the first week of data; the
+    # exit codes are already the blocking ones (2 warn, 3 fail).
+    - 'WALK_LOG=$(ls -t tests/out/emulator-*/replay/replay.log 2>/dev/null | head -1); python3 ci/perf-ratchet.py --emulator --walk-log "$WALK_LOG" || true'
   artifacts:
     when: always
     expire_in: 2 weeks
@@ -399,10 +405,17 @@ stages:
     # Written to an artifact BEFORE reporting: a failed report can never lose a run.
     # Publishing is the VPS reporter's job (issue #9), so no token lives on this runner.
     - 'echo "$VERSION_NM | $APK_SIZE b | Median : $MEDIAN ms | Minimum: $MINIMUM ms | commit: $CI_COMMIT_SHORT_SHA" > perf_result.txt'
+    # Compare against the accepted baseline instead of only printing the number. Report-only for
+    # now: a brand-new red gate on a nightly is noise, not information.
+    - 'python3 ci/perf-ratchet.py --box --current perf_result.txt || true'
+    - 'python3 ci/perf_history.py --append perf_result.txt --csv ci/perf-history.csv || true'
+    - 'python3 ci/perf_history.py --report --csv ci/perf-history.csv || true'
+
   artifacts:
     paths:
       - launchTimeStats.txt
       - perf_result.txt
+      - ci/perf-history.csv
       # The raw accessibility dump behind the "a11y: N named node(s)" line — the claim can
       # be checked later without driving the box again.
       - a11y-dump.xml
@@ -412,6 +425,66 @@ stages:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
     - if: '$DELIVER_TO_BOX == "1"'
     - when: never
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# STRUCTURE & RESILIENCE — report-only for the first week (added 2026-10-28)
+# ─────────────────────────────────────────────────────────────────────────────
+# Both drive the same resident emulator as the walk, so they share its resource_group: two
+# pipelines must never send keys to one device at the same time (that happened, and both runs
+# produced nonsense).
+#
+# `allow_failure: true` is deliberate: a gate nobody has watched for a week is a source of red,
+# not a source of truth. Their exit codes are already the blocking ones - flip them once they
+# have a week of clean nights.
+
+"Navigation graph (Android TV)":
+  stage: test
+  resource_group: emulator
+  timeout: 25 minutes
+  variables:
+    QT_ANDROID: /srv/qt/6.12.0/android_x86_64
+    QT_ANDROID_ABIS: x86_64
+  script:
+    - 'adb devices | grep -q "emulator-5554" || { echo "FATAL: the momos_tv emulator is not running"; exit 1; }'
+    - ci/emulator-watchdog.sh
+    # This commit's binary, not whatever a previous pipeline left installed.
+    - timeout --signal=INT 900 tests/run-emulator.sh --install-only
+    - tests/nav/explore.py --max-states 25 --depth 6 || true
+    - 'cp -r tests/out/nav-* nav-graph-artifacts 2>/dev/null || true'
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - nav-graph-artifacts/
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - when: manual
+
+"Resilience (Android TV)":
+  stage: test
+  resource_group: emulator
+  timeout: 30 minutes
+  variables:
+    QT_ANDROID: /srv/qt/6.12.0/android_x86_64
+    QT_ANDROID_ABIS: x86_64
+  script:
+    - 'adb devices | grep -q "emulator-5554" || { echo "FATAL: the momos_tv emulator is not running"; exit 1; }'
+    - ci/emulator-watchdog.sh
+    - timeout --signal=INT 900 tests/run-emulator.sh --install-only
+    # This one reboots the device, so it must never run beside the walk.
+    - tests/resilience/run-resilience.sh || true
+    - 'cp -r tests/out/resilience-* resilience-artifacts 2>/dev/null || true'
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - resilience-artifacts/
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - when: manual
 
 # ─────────────────────────────────────────────────────────────────────────────
 # RELEASE — tags only
