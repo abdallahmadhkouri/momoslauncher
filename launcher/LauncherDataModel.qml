@@ -26,8 +26,24 @@ Item {
         if (datastore) {
             try {
                 var storedApps = JSON.parse(datastore);
-                for (var i = 0; i < storedApps.length; ++i) {
-                    appsModel.append(storedApps[i]);
+                // Valid JSON is not the same as a usable app list. An object, a number or an
+                // empty array all parse and all leave the home screen with no "plus" tile -
+                // a launcher you cannot add anything to. Only a non-empty array is a list.
+                if (Array.isArray(storedApps) && storedApps.length > 0) {
+                    for (var i = 0; i < storedApps.length; ++i) {
+                        appsModel.append(storedApps[i]);
+                    }
+                    // Rows that lost the sentinel (a hand-edited or migrated store) keep their
+                    // apps and get the way back.
+                    let hasPlus = false;
+                    for (let k = 0; k < appsModel.count; ++k) {
+                        if (appsModel.get(k).packageName === "plus")
+                            hasPlus = true;
+                    }
+                    if (!hasPlus)
+                        appsModel.append(plus);
+                } else {
+                    appsModel.append(plus);
                 }
             } catch (e) {
                 appsModel.append(plus);
