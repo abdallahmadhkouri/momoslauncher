@@ -6,15 +6,19 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
-QT_MACOS="${QT_MACOS:-/Users/saif/Qt/6.12.0/macos}"
+case "$(uname -s)" in
+  Darwin) QT_DEFAULT="/Users/saif/Qt/6.12.0/macos" ;;
+  *)      QT_DEFAULT="/srv/qt/6.12.0/gcc_64" ;;
+esac
+QT_DESKTOP="${QT_DESKTOP:-${QT_MACOS:-$QT_DEFAULT}}"
 SUB="$REPO/qmlPrayerTimes"
-BUILD="$SUB/build-mac"
-export PATH="/opt/homebrew/bin:$QT_MACOS/bin:$PATH"
+BUILD="$SUB/build-units"
+export PATH="$QT_DESKTOP/bin:$PATH"
 
 [ -f "$SUB/CMakeLists.txt" ] || { echo "run-unit: submodule qmlPrayerTimes not checked out — run: git submodule update --init --recursive"; exit 1; }
 
 if [ ! -d "$BUILD" ]; then
-  cmake -S "$SUB" -B "$BUILD" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_MACOS" > /tmp/momos-unit-configure.log 2>&1 \
+  cmake -S "$SUB" -B "$BUILD" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" > /tmp/momos-unit-configure.log 2>&1 \
     || { echo "run-unit: configure FAILED (see /tmp/momos-unit-configure.log)"; exit 1; }
 fi
 cmake --build "$BUILD" --parallel > /tmp/momos-unit-build.log 2>&1 \

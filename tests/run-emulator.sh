@@ -43,6 +43,11 @@ mkdir -p "$OUT"
 log() { echo "[$(date +%H:%M:%S)] $*"; }
 
 APK="${1:-}"
+# `--install-only` builds (or takes) the APK and puts it on the device, then stops. Used by the
+# structure and resilience jobs: they need THIS commit's binary, not the one a previous pipeline
+# happened to leave behind.
+INSTALL_ONLY=0
+if [ "$APK" = "--install-only" ]; then INSTALL_ONLY=1; APK=""; fi
 if [ -z "$APK" ]; then
   if [ ! -d "$BUILD_ANDROID" ]; then
     log "configuring $BUILD_ANDROID ..."
@@ -58,6 +63,14 @@ if [ -z "$APK" ]; then
   APK="$(find "$BUILD_ANDROID" -name '*.apk' -path '*outputs/apk*' | head -1)"
 fi
 [ -f "$APK" ] || { log "apk not found"; exit 1; }
+
+if [ "$INSTALL_ONLY" = "1" ]; then
+  log "install only — no walk"
+  INSTALL_ONLY=1 "$HERE/emulator/emulator-replay.sh" "$APK" "$OUT/replay" "$HERE/scenes" > "$OUT/replay-stdout.log" 2>&1
+  rc=$?
+  tail -3 "$OUT/replay/replay.log" 2>/dev/null
+  exit "$rc"
+fi
 
 log "walking the emulator…"
 "$HERE/emulator/emulator-replay.sh" "$APK" "$OUT/replay" "$HERE/scenes" > "$OUT/replay-stdout.log" 2>&1

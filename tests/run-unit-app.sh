@@ -10,12 +10,16 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
-QT_MACOS="${QT_MACOS:-/Users/saif/Qt/6.12.0/macos}"
-APP_BUILD="${APP_BUILD:-$REPO/build-mac-units}"
-export PATH="/opt/homebrew/bin:$QT_MACOS/bin:$PATH"
+case "$(uname -s)" in
+  Darwin) QT_DEFAULT="/Users/saif/Qt/6.12.0/macos" ;;
+  *)      QT_DEFAULT="/srv/qt/6.12.0/gcc_64" ;;
+esac
+QT_DESKTOP="${QT_DESKTOP:-${QT_MACOS:-$QT_DEFAULT}}"
+APP_BUILD="${APP_BUILD:-$REPO/build-units-app}"
+export PATH="$QT_DESKTOP/bin:$PATH"
 
 # 1. Configure the app WITH the harness option (incremental after the first run).
-cmake -S "$REPO" -B "$APP_BUILD" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_MACOS" \
+cmake -S "$REPO" -B "$APP_BUILD" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" \
   -DMOMOS_BUILD_TEST_HARNESS=ON > /tmp/momos-appunits-configure.log 2>&1 \
   || { echo "run-unit-app: configure FAILED (see /tmp/momos-appunits-configure.log)"; tail -10 /tmp/momos-appunits-configure.log; exit 1; }
 

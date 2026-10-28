@@ -207,6 +207,13 @@ case "$INSTALL_OUT" in
     exit 1
     ;;
 esac
+# Callers that only need the APK on the device (the navigation and resilience jobs) stop
+# here: the install above is already verified, and a partial walk would be a lie.
+if [ "${INSTALL_ONLY:-0}" = "1" ]; then
+  log "install only: ${APK_SHA} is on the device, not walking"
+  exit 0
+fi
+
 adb -s "$SERIAL" logcat -c >/dev/null 2>&1
 
 # --- the walk ------------------------------------------------------------------
