@@ -1,0 +1,10 @@
+{
+  "_what": "Accepted perf baselines for ci/perf-ratchet.py. An empty block means 'not measured yet': the first measured run prints a candidate to paste here. Never auto-updated - a baseline that follows the last run is not a ratchet.",
+  "box": {},
+  "emulator": {
+    "median_ms": 539,
+    "min_ms": 399,
+    "samples": 11,
+    "recorded": "2026-10-28 local walk"
+  }
+}
