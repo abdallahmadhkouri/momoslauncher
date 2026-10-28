@@ -333,13 +333,16 @@ stages:
     expire_in: 2 weeks
     paths:
       - tests/out/
-  # The scene scripts are still phone-calibrated: on the TV image the dock holds a different
-  # number of items (03-drawer's RIGHT×3+OK misses the "+" tile), the settings tour opens
-  # from a different focus position, and one assertion expects an app ("Files") that a TV
-  # image does not ship. The walk therefore REPORTS until those scenes are recalibrated for
-  # TV — it must not paint a nightly red for a test that is known to be mis-aimed. Flip this
-  # to false the day the TV scene set goes green.
-  allow_failure: true
+  # The scene set is green on the TV image as of 2026-10-28: 6 scenes / 11 captures, two cold
+  # boots, every frame at 0.000 % and every accessibility check passing. The phone-era scenes are
+  # gone (03-drawer and 04-widgets are parked in tests/scenes-parked/ with the reason), the dock
+  # is asserted by text instead of compared as pixels because it is the device's app list, and the
+  # harness no longer counts uiautomator's own crashes as app crashes.
+  #
+  # This is a gate now. If it goes red for a device reason (the emulator leaks ~150 MB/min and can
+  # die mid-run, which the harness reports as "the device stalled"), the honest response is to fix
+  # the emulator, not to make this line true again.
+  allow_failure: false
   rules:
     # Nightly: run it so the TV result is recorded every day.
     - if: $CI_PIPELINE_SOURCE == "schedule"
