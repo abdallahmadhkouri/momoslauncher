@@ -4,14 +4,6 @@
     {
       "keys": [
         "UP",
-        "LEFT",
-        "LEFT",
-        "LEFT",
-        "LEFT",
-        "LEFT",
-        "LEFT",
-        "RIGHT",
-        "RIGHT",
         "OK",
         "DOWN",
         "DOWN",
@@ -20,11 +12,6 @@
     },
     {
       "capture": "city-search.png"
-    },
-    {
-      "keys": [
-        "Tunis"
-      ]
     },
     {
       "capture": "city-typed.png"

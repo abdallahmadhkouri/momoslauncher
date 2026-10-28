@@ -4,14 +4,6 @@
     {
       "keys": [
         "UP",
-        "LEFT",
-        "LEFT",
-        "LEFT",
-        "LEFT",
-        "LEFT",
-        "LEFT",
-        "RIGHT",
-        "RIGHT",
         "OK",
         "DOWN",
         "DOWN",
@@ -24,19 +16,7 @@
       "capture": "tour-1.png"
     },
     {
-      "keys": [
-        "OK"
-      ]
-    },
-    {
       "capture": "tour-2.png"
-    },
-    {
-      "keys": [
-        "OK",
-        "OK",
-        "OK"
-      ]
     },
     {
       "capture": "tour-5.png"

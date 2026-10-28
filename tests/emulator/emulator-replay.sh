@@ -97,6 +97,72 @@ send_step() {
     adb -s "$SERIAL" shell input text "$txt" >/dev/null 2>&1
     log "  text: $step"
   fi
+  wait_tree_stable
+}
+
+# After a key that opens something (a panel, the keyboard, a grid) the next key is dangerous:
+# the overlay is still animating in, the accessibility tree is half-built, and the key lands on
+# whatever was there a moment ago. Measured 2026-10-28 as "Tunis" typed into nothing, the colour
+# grid never opening, and 0.27 % of a tour page still moving. Wait for the tree to stop
+# changing before the next key - the frames can be settled while the tree is not.
+wait_tree_stable() {
+  local prev="" cur="" i
+  for i in $(seq 1 8); do
+    adb -s "$SERIAL" shell uiautomator dump /sdcard/step.xml >/dev/null 2>&1
+    cur="$(adb -s "$SERIAL" shell cat /sdcard/step.xml 2>/dev/null | sha256 | awk '{print $1}')"
+    if [ -n "$prev" ] && [ "$cur" = "$prev" ]; then
+      return 0
+    fi
+    prev="$cur"
+    sleep 0.6
+  done
+  return 0
+}
+
+# Bring OUR window to the front, and keep it there.
+#
+# Measured 2026-10-28: a "Set up Google TV" system dialog appears over the launcher after a cold
+# boot and eats every key - the scene then runs to completion on the wrong screen while every
+# accessibility dump looks perfectly valid (13 named nodes, the home tree). A BACK dismisses the
+# dialog; if that also dismisses the app, launching again puts it back. This loop is the reason a
+# scene can trust its first key.
+ensure_foreground() {
+  local attempt focus
+  for attempt in 1 2 3 4 5; do
+    focus="$(adb -s "$SERIAL" shell dumpsys window 2>/dev/null | grep -m1 'mCurrentFocus' || true)"
+    case "$focus" in
+      *"$PKG"/*) return 0 ;;
+    esac
+    log "  not in front (${focus##*mCurrentFocus=}) - dismissing and relaunching"
+    adb -s "$SERIAL" shell input keyevent BACK >/dev/null 2>&1
+    sleep 0.8
+    adb -s "$SERIAL" shell am start -n "$PKG/$ACT" >/dev/null 2>&1
+    sleep 1.5
+  done
+  focus="$(adb -s "$SERIAL" shell dumpsys window 2>/dev/null | grep -m1 'mCurrentFocus' || true)"
+  case "$focus" in
+    *"$PKG"/*) return 0 ;;
+  esac
+  log "  FAIL: could not bring $PKG to the front (focus: ${focus##*mCurrentFocus=})"
+  return 1
+}
+
+# A scene's first key only means something once the launcher has DRAWN its header. On a slow
+# first frame the app is on screen and the window has focus while the header tiles do not exist
+# yet; the first UP is then delivered to whatever is drawn there (a promo row that swallows
+# every key) and the scene runs to completion on the wrong screen. Measured 2026-10-28: every
+# settings scene stopped on home with 13 named nodes while the app "looked" ready.
+wait_home_ready() {
+  local i
+  for i in $(seq 1 15); do
+    adb -s "$SERIAL" shell uiautomator dump /sdcard/ready.xml >/dev/null 2>&1
+    if adb -s "$SERIAL" shell cat /sdcard/ready.xml 2>/dev/null | grep -q 'content-desc="Settings"'; then
+      return 0
+    fi
+    sleep 1
+  done
+  log "  WARNING: the home header did not appear within 15 s — the scene may start on the wrong screen"
+  return 1
 }
 
 # Wait until THREE consecutive frames are identical, 0.8 s apart (~19 s cap).
@@ -294,9 +360,11 @@ PY
       FAIL=1
     fi
   fi
-  sleep 3
+  sleep 2
+  ensure_foreground || FAIL=1
   wait_stable "launch"
   wait_focus
+  wait_home_ready || true
 
   if [ "$SHASKEYS" != "0" ]; then
     # Cold-start dead key: the platform eats the FIRST injected key after a fresh

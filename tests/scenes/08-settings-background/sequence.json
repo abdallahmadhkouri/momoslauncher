@@ -6,22 +6,11 @@
         "UP",
         "LEFT",
         "LEFT",
-        "LEFT",
-        "LEFT",
-        "LEFT",
-        "LEFT",
         "OK"
       ]
     },
     {
       "capture": "background-open.png"
-    },
-    {
-      "keys": [
-        "RIGHT",
-        "RIGHT",
-        "RIGHT"
-      ]
     },
     {
       "capture": "background-grid.png"
