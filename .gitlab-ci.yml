@@ -1,6 +1,6 @@
 # MomosLauncher — CI on our own hardware.
 #
-# ONE RUNNER, NO CONTAINERS. Every job below runs directly on `asus-qt` — an Ubuntu 24.04
+# ONE RUNNER, NO CONTAINERS. Every job below runs directly on `ci-vm` — an Ubuntu 24.04
 # Hyper-V VM on the ASUS that stays up 24/7 (Qt 6.12 for gcc_64 + armv7 + arm64_v8a +
 # x86_64, NDK 27, SDK, JDK 21, ccache, a warm Android TV emulator). Nothing pulls an image,
 # nothing needs Docker, nothing is metered: the namespace's 400 GitLab compute minutes a
@@ -27,7 +27,7 @@
 #
 # Runner health: if a pipeline sits in "pending", the runner is asleep or the VM is off.
 #   awin -c 'Get-VM qt-runner'                      (Windows side, from the VPS)
-#   ssh asus-qt 'systemctl status gitlab-runner'    (inside the VM)
+#   ssh ci-vm 'systemctl status gitlab-runner'    (inside the VM)
 # A VPS cron compares the state every 4 h and speaks only when something changed.
 
 default:
@@ -601,7 +601,7 @@ stages:
 # EMERGENCY KEY — GitLab-hosted compute, off by default
 # ─────────────────────────────────────────────────────────────────────────────
 
-# If asus-qt is dead (power cut, Hyper-V fault, disk full) the project must still be able to
+# If ci-vm is dead (power cut, Hyper-V fault, disk full) the project must still be able to
 # put an APK on the box. This job runs on GitLab's shared runners and therefore burns the
 # metered 400 min/month — so it only exists when FALLBACK_SHARED=1 is set on a manual
 # pipeline, and it is manual even then. Never for tests: one nightly test run could eat the

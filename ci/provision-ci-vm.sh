@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# provision-asus-qt.sh — rebuild the `asus-qt` CI machine from nothing.
+# provision-ci-vm.sh — rebuild the `ci-vm` CI machine from nothing.
 #
 # Why this exists: a runner that only exists because someone remembered the commands is a
 # runner that dies the first time it matters. This script is the machine's definition. It is
 # idempotent: every step checks first, and a re-run on a healthy machine changes nothing.
 #
-#   ./provision-asus-qt.sh --check     verify only (what CI's "Toolchain check" job does)
-#   ./provision-asus-qt.sh             install/repair
+#   ./provision-ci-vm.sh --check     verify only (what CI's "Toolchain check" job does)
+#   ./provision-ci-vm.sh             install/repair
 #
 # NOT covered here, on purpose:
 #   - the runner registration token (comes from GitLab: Settings > CI/CD > Runners)
@@ -44,7 +44,7 @@ check() {
 # ── 0. right machine ────────────────────────────────────────────────────────
 say "machine"
 HOST="$(hostname)"
-[ "$HOST" = "asus-qt" ] && ok "hostname asus-qt" || bad "hostname is $HOST, expected asus-qt"
+[ "$HOST" = "ci-vm" ] && ok "hostname ci-vm" || bad "hostname is $HOST, expected ci-vm (hostnamectl set-hostname ci-vm)"
 [ -e /dev/kvm ] && ok "/dev/kvm present (nested virtualisation)" || bad "/dev/kvm missing - the emulator cannot run"
 command -v adb >/dev/null && ok "adb $(adb version 2>/dev/null | head -1 | awk '{print $NF}')" || bad "adb missing"
 
@@ -84,6 +84,15 @@ sudo apt-get update -qq
 sudo apt-get install -y -qq build-essential cmake ninja-build ccache git rsync curl unzip \
   openjdk-"$JDK_MAJOR"-jdk android-tools-adb python3-pil ruby-full sudo
 ok "packages installed"
+
+# fastlane uploads the AAB to Play. Installed as a gem: the deploy job calls `fastlane supply`.
+if command -v fastlane >/dev/null; then
+  ok "fastlane $(fastlane --version 2>&1 | sed -n 's/.*fastlane \([0-9][0-9.]*\).*/\1/p' | head -1)"
+else
+  say "fastlane (Play upload)"
+  sudo gem install fastlane --no-document
+  ok "fastlane installed"
+fi
 
 # ── 4. Qt ───────────────────────────────────────────────────────────────────
 if [ -x "$QT_ROOT/$QT_VERSION/gcc_64/bin/qmake" ]; then
@@ -137,6 +146,23 @@ systemctl --user list-unit-files | grep -q momos-emulator && ok "momos-emulator 
 # ── 7. runner ──────────────────────────────────────────────────────────────
 if systemctl list-units --all | grep -q gitlab-runner-bare; then
   ok "runner service installed"
+  # Two concurrent jobs, not one: a single hung device job used to block the whole queue for
+  # over an hour (2026-10-28). `concurrent` alone is not enough - `request_concurrency` inside
+  # [[runners]] is what actually lets the runner take a second job.
+  RCFG="$HOME/.gitlab-runner/config.toml"
+  if [ -f "$RCFG" ]; then
+    grep -q '^concurrent = 2' "$RCFG" && ok "concurrent = 2" || \
+      { sudo sed -i 's/^concurrent = .*/concurrent = 2/' "$RCFG"; ok "concurrent set to 2"; }
+    grep -q 'request_concurrency' "$RCFG" && ok "request_concurrency present" || \
+      { sudo python3 - "$RCFG" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read().replace("[[runners]]\n", "[[runners]]\n  request_concurrency = 2\n", 1)
+open(p, "w").write(s)
+PY
+        ok "request_concurrency = 2 added"; }
+    sudo systemctl restart gitlab-runner-bare && ok "runner restarted"
+  fi
 else
   echo "   note  register the runner by hand: Settings > CI/CD > Runners, tag 'qt', executor shell,"
   echo "         then install the system unit running as \$USER with XDG_RUNTIME_DIR=/run/user/1000"

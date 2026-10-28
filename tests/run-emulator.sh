@@ -19,7 +19,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 BUILD_ANDROID="${BUILD_ANDROID:-$REPO/build-android}"
 # Host-independent on purpose: the walk runs on the Mac today and on the CI VM
-# (asus-qt) tomorrow, so every path below is an env override with the Mac as default.
+# (ci-vm) tomorrow, so every path below is an env override with the Mac as default.
 QT_ANDROID="${QT_ANDROID:-/Users/saif/Qt/6.12.0/android_arm64_v8a}"
 QT_HOST="${QT_HOST:-/Users/saif/Qt/6.12.0/macos}"
 NDK="${NDK:-/Users/saif/Library/Android/sdk/ndk/26.3.11579264}"
