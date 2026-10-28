@@ -25,12 +25,17 @@ PKG="com.momoslab.momosLauncher"
 ACT="com.momosLab.momosLauncher.Launcher"
 HOME_S="${HOME_MARK:-Add app}"
 SKIP=""
+# The real target is the TV box (measured nightly). The emulator renders with SwiftShader and
+# no GPU, so its cold start is roughly twice the box's - a 2 s budget here would be a permanent
+# red that teaches nobody anything. 5 s on the emulator still catches a 4.5 s -> 8 s regression.
+BUDGET_MS=5000
 OUT="${OUT:-tests/out/resilience-$(date +%Y%m%d-%H%M%S)}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --serial) SERIAL="$2"; shift 2 ;;
     --skip)   SKIP=",$2,"; shift 2 ;;
+    --budget-ms) BUDGET_MS="$2"; shift 2 ;;
     *) echo "usage: $0 [--serial NAME] [--skip a,b]" >&2; exit 2 ;;
   esac
 done
@@ -91,8 +96,8 @@ relaunch
 START=$(date +%s%3N)
 if wait_home 20; then
   MS=$(( $(date +%s%3N) - START ))
-  if [ "$MS" -le 2000 ]; then result baseline ok "home in ${MS} ms"
-  else result baseline fail "home took ${MS} ms (budget 2000)"; fi
+  if [ "$MS" -le "$BUDGET_MS" ]; then result baseline ok "home in ${MS} ms (budget ${BUDGET_MS})"
+  else result baseline fail "home took ${MS} ms (budget ${BUDGET_MS})"; fi
 else
   result baseline fail "home never appeared after a relaunch"
 fi
@@ -158,6 +163,7 @@ case "$SKIP" in *,storage,*) skip storage "skipped by flag" ;; *)
     skip storage "not enough free space to run the scenario safely (${FREE_KB:-?} KB)"
   fi
   ;;
+esac
 
 # ---- 6 cold boot -----------------------------------------------------------
 case "$SKIP" in *,cold-boot,*) skip cold-boot "skipped by flag" ;; *)
