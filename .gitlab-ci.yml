@@ -106,6 +106,117 @@ stages:
         echo "branch build - name will be <next>-dev.<n>+g<hash>.<date>, never uploaded"
       fi
 
+# ─────────────────────────────────────────────────────────────────────────────
+# TOOLCHAIN + LINT — cheap, early, and they catch the two ways this pipeline lies
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Fails when the machine has drifted from ci/toolchain.env. A compiled project on a
+# hand-managed machine rots silently: one apt upgrade and every baseline moves.
+"Toolchain check":
+  stage: build
+  timeout: 5 minutes
+  script:
+    - . ./ci/toolchain.env
+    - |
+      FAIL=0
+      check() {
+        if [ "$2" = "$3" ]; then echo "ok       $1 = $3"
+        else echo "MISMATCH $1: expected $2, found $3"; FAIL=1; fi
+      }
+      QT_ACTUAL=$("$QT_ROOT/$QT_VERSION/gcc_64/bin/qmake" -query QT_VERSION 2>/dev/null || echo missing)
+      check "Qt" "$QT_VERSION" "$QT_ACTUAL"
+      NDK_ACTUAL=$(sed -n 's/^Pkg\.Revision *= *//p' "$ANDROID_SDK/ndk/$NDK_VERSION/source.properties" 2>/dev/null | head -1)
+      check "NDK" "$NDK_VERSION" "${NDK_ACTUAL:-missing}"
+      JAVA_ACTUAL=$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1)
+      check "JDK" "$JDK_MAJOR" "${JAVA_ACTUAL:-missing}"
+      for ABI in android_armv7 android_arm64_v8a android_x86_64; do
+        if [ -x "$QT_ROOT/$QT_VERSION/$ABI/bin/qt-cmake" ]; then echo "ok       $ABI qt-cmake"
+        else echo "MISMATCH $ABI qt-cmake is missing or not executable"; FAIL=1; fi
+      done
+      # Advisory: the AVD restarts on its own and that must never fail a build.
+      if adb devices 2>/dev/null | grep -q emulator-5554; then
+        echo "note     emulator API $(adb -s emulator-5554 shell getprop ro.build.version.sdk | tr -d '\r') (expected $EMULATOR_API)"
+      else
+        echo "note     emulator not attached right now (advisory only)"
+      fi
+      exit $FAIL
+
+# Qt's own QML linter, ~20 seconds, no device. Warning budget instead of "all clean":
+# the existing code has findings, so the baseline is a number and only NEW findings fail.
+# ci/qmllint-baseline.txt is regenerated deliberately, never raised to make a build green.
+"QML lint (qmllint)":
+  stage: test
+  timeout: 10 minutes
+  script:
+    - export PATH="$QT_DESKTOP/bin:$PATH"
+    - qmllint --version
+    - QMLFILES=$(git ls-files '*.qml')
+    - 'test -n "$QMLFILES" || { echo "FATAL: no QML files found - wrong directory?"; exit 1; }'
+    - 'qmllint $QMLFILES > qmllint.log 2>&1 || true'
+    # grep -c prints 0 and exits 1 when it finds nothing: "|| true" keeps COUNT a clean 0.
+    - COUNT=$(grep -cE 'warning:|error:' qmllint.log || true)
+    - 'echo "findings: $COUNT"'
+    - |
+      if [ ! -f ci/qmllint-baseline.txt ]; then
+        echo "no baseline yet - this run only measures. Commit ci/qmllint-baseline.txt with:"
+        echo "$COUNT"
+        exit 0
+      fi
+      BASE=$(tr -dc '0-9' < ci/qmllint-baseline.txt)
+      echo "baseline: $BASE"
+      if [ "$COUNT" -gt "$BASE" ]; then
+        echo "FATAL: $COUNT findings, budget is $BASE. New findings:"
+        tail -60 qmllint.log
+        exit 1
+      fi
+      if [ "$COUNT" -lt "$BASE" ]; then
+        echo "note: $((BASE - COUNT)) finding(s) fewer than the budget - lower ci/qmllint-baseline.txt"
+      fi
+  artifacts:
+    when: always
+    expire_in: 1 month
+    paths:
+      - qmllint.log
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MAINTENANCE — weekly, opt-in by variable, never on a normal push
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Disk is the one resource a self-hosted runner really runs out of. Hard caps only:
+# build trees older than 14 days, ccache trimmed to its configured size. Never touches
+# /srv/secure, /srv/qt, /srv/android or the emulator's AVD.
+"Maintenance: prune (weekly)":
+  stage: build
+  timeout: 15 minutes
+  script:
+    - 'echo "--- before"; df -h /srv | tail -1'
+    - 'du -sh /srv/work/ccache /srv/work/gradle /srv/work/builds-bare 2>/dev/null || true'
+    - 'find /srv/work/builds-bare -maxdepth 4 -type d -name build -mtime +14 -prune -print -exec rm -rf {} + 2>/dev/null || true'
+    - 'find /srv/work/builds-bare -maxdepth 5 -type d -name "build-android*" -mtime +14 -prune -print -exec rm -rf {} + 2>/dev/null || true'
+    - 'ccache --max-size=4G; ccache --trim-max-size 4G 2>/dev/null || ccache --cleanup'
+    - 'ccache --show-stats | head -12'
+    - 'echo "--- after"; df -h /srv | tail -1'
+  rules:
+    - if: '$PRUNE == "1"'
+
+# The anti-rot build: no ccache, no Gradle cache reuse, no leftover build tree. Warm machines
+# hide missing files and stale generated sources; a user always builds cold. Weekly.
+"Maintenance: cold build (weekly)":
+  stage: build
+  timeout: 60 minutes
+  variables:
+    CCACHE_DIR: /srv/work/ccache-cold
+    CCACHE_DISABLE: "1"
+  script:
+    - rm -rf build /srv/work/ccache-cold
+    - 'echo "--- cold build, ccache disabled, fresh tree"'
+    - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug)
+    - 'echo "$output" | grep -m1 -- "^-- Version"'
+    - 'time cmake --build build'
+    - 'ls -l build/android-build/build/outputs/apk/debug/android-build-debug.apk'
+  rules:
+    - if: '$COLD_RUN == "1"'
+
 # The APK the TV box installs every night. armv7 — the MiBox is 32-bit.
 "Build APK (armv7)":
   stage: build
@@ -157,7 +268,14 @@ stages:
     - BIN=$(find build -maxdepth 3 -type f -name tst_qmlPrayerTimes | head -1)
     - 'test -n "$BIN" || { echo "FATAL: the test binary was not built"; exit 1; }'
     - export QT_QPA_PLATFORM=offscreen
-    - QML_IMPORT_PATH=$PWD/build/src/qmlPrayerTimes "$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_PrayTimesController.qml"
+    # Two outputs: the text log for the job trace, the JUnit XML for the MR widget.
+    # QtTest prints nothing on stdout when only "-o file" is given, hence both.
+    - QML_IMPORT_PATH=$PWD/build/src/qmlPrayerTimes "$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_PrayTimesController.qml" -o -,txt -o "$CI_PROJECT_DIR/prayer-times-junit.xml,junitxml"
+  artifacts:
+    when: always
+    expire_in: 1 month
+    reports:
+      junit: prayer-times-junit.xml
 
 # The app's own QML logic (home-screen list, persistence, pruning) against a stubbed
 # platform in tests/qml/harness/. The full app cannot build on Linux (iconprovider.cpp needs
@@ -170,7 +288,12 @@ stages:
     - BIN=$(find build-app/tests/qml/harness -maxdepth 2 -type f -name tst_appunits | head -1)
     - 'test -n "$BIN" || { echo "FATAL: the harness binary was not built"; exit 1; }'
     - export QT_QPA_PLATFORM=offscreen
-    - '"$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_LauncherDataModel.qml"'
+    - '"$BIN" -input "$CI_PROJECT_DIR/tests/qml/tst_LauncherDataModel.qml" -o -,txt -o "$CI_PROJECT_DIR/app-qml-junit.xml,junitxml"'
+  artifacts:
+    when: always
+    expire_in: 1 month
+    reports:
+      junit: app-qml-junit.xml
   rules:
     - if: $CI_COMMIT_TAG
       when: never
