@@ -4,6 +4,14 @@
     {
       "keys": [
         "UP",
+        "LEFT",
+        "LEFT",
+        "LEFT",
+        "LEFT",
+        "LEFT",
+        "LEFT",
+        "RIGHT",
+        "RIGHT",
         "OK"
       ]
     },
