@@ -541,6 +541,67 @@ stages:
       when: on_failure
     - when: never
 
+# ── testers build: everything needed to hand the app to a stranger, in one artifact ─────────
+# Deliberately does NOT publish anything. It builds the two ABIs a TV box can need, hashes
+# them, and assembles the landing page + version.json into `dist/` so the whole thing can be
+# dropped on any host (GitLab Pages, Cloudflare Pages, a cheap VPS) in one move.
+# Manual only: nothing here runs unless someone presses it.
+"Testers build (APK + landing page)":
+  stage: deploy
+  timeout: 45 minutes
+  allow_failure: true
+  script:
+    - 'test -s android/debug.keystore || { echo "FATAL: android/debug.keystore is missing - a rotating key would wipe every tester on the next install"; exit 1; }'
+    - mkdir -p ~/.android && cp android/debug.keystore ~/.android/debug.keystore
+    - rm -rf dist build-armv7 build-arm64_v8a && mkdir -p dist
+    - |
+      for ABI in armv7 arm64_v8a; do
+        output=$(BUILD_ARCH=$ABI qt-cmake . -G Ninja -B build-$ABI -DCMAKE_BUILD_TYPE=Debug \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache);
+        raw_version=$(printf '%s\n' "$output" | grep -m1 -- '^-- Version' | sed 's/^-- Version[[:space:]]*//');
+        version_name=$(printf '%s' "$raw_version" | cut -d' ' -f1);
+        version_code=$(printf '%s' "$raw_version" | sed -n 's/.*code \([0-9]*\)).*/\1/p');
+        cmake --build build-$ABI;
+        cp build-$ABI/android-build/build/outputs/apk/debug/android-build-debug.apk "dist/momoslauncher-$ABI.apk";
+      done
+      printf 'version %s code %s\n' "$version_name" "$version_code"
+    - cp distribution/landing/index.html dist/index.html
+    # version.json is what the landing page reads, and what an in-app updater would read later.
+    # The url is left empty on purpose: filling it is the act of publishing.
+    - |
+      python3 - "$version_name" "$version_code" <<'PY' > dist/version.json
+      import hashlib, json, sys, datetime, pathlib
+      version, code = sys.argv[1], sys.argv[2]
+      files = []
+      for p in sorted(pathlib.Path("dist").glob("momoslauncher-*.apk")):
+          files.append({
+              "abi": p.stem.split("-", 1)[1],
+              "name": p.name,
+              "size": p.stat().st_size,
+              "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
+          })
+      print(json.dumps({
+          "version": version,
+          "code": int(code),
+          "date": datetime.date.today().isoformat(),
+          "url": "",
+          "sha256": next((f["sha256"] for f in files if f["abi"] == "armv7"), ""),
+          "feedback": "",
+          "files": files,
+      }, indent=2))
+      PY
+    - cat dist/version.json
+    - ls -l dist/
+  artifacts:
+    name: "testers-$CI_COMMIT_SHORT_SHA"
+    expire_in: 1 month
+    paths:
+      - dist/
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: manual
+
 "Deploy to Google Play (internal)":
   stage: deploy
   needs:
