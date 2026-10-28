@@ -17,8 +17,9 @@
 #     wrapper at /usr/local/bin/qt-cmake, so no job hardcodes a host Qt path.
 #   * BUILD_ARCH picks the Qt Android prefix — armv7 | arm64_v8a | x86_64 | desktop.
 #   * interruptible + workflow rules: a new push cancels the pipeline it supersedes.
-#   * The version number is read from the build itself, never from a file someone forgets
-#     to bump.
+#   * A tag vX.Y.Z IS the release: name and code come from that tag (branches get a dev
+#     name), nothing is bumped by hand, and a tag is the only thing Play ever receives - so
+#     the Play version code can never go backwards. "Release: publish to Play" makes the tag.
 #   * Secrets never live in this file and never in the repo: the release keystore and the
 #     Play service-account JSON are root-only files on the VM (/srv/secure).
 #   * One physical device (the TV box) = one resource group. One emulator = one resource
@@ -81,6 +82,30 @@ stages:
 # BUILD
 # ─────────────────────────────────────────────────────────────────────────────
 
+# ─────────────────────────────────────────────────────────────────────────────
+# VERSION IDENTITY — visible in every pipeline, so the numbering is never a guess
+# ─────────────────────────────────────────────────────────────────────────────
+# Release builds take their name and code from the tag (see CMakeLists.txt): vX.Y.Z ->
+# name X.Y.Z, code X*10000+Y*100+Z. Everything else is a dev build named
+# X.Y.(Z+1)-dev.<commits since that tag>+g<hash>.<date>, code 100000+<all commits>.
+# Only a tag build can ever be uploaded to Play, so the Play code can never go backwards.
+"Version identity":
+  stage: build
+  timeout: 5 minutes
+  script:
+    - 'echo "ref=$CI_COMMIT_REF_NAME tag=${CI_COMMIT_TAG:-none} commit=$CI_COMMIT_SHORT_SHA"'
+    - 'echo "last release tag: $(git describe --tags --abbrev=0 --match "v[0-9]*" 2>/dev/null || echo none)"'
+    - 'echo "commits in this repository: $(git rev-list --count HEAD)"'
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        case "$CI_COMMIT_TAG" in
+          v[0-9]*.[0-9]*.[0-9]*) echo "release tag OK - this build goes to Play internal" ;;
+          *) echo "FATAL: tag $CI_COMMIT_TAG is not vX.Y.Z - a Play release must be a semver tag"; exit 1 ;;
+        esac
+      else
+        echo "branch build - name will be <next>-dev.<n>+g<hash>.<date>, never uploaded"
+      fi
+
 # The APK the TV box installs every night. armv7 — the MiBox is 32-bit.
 "Build APK (armv7)":
   stage: build
@@ -88,9 +113,14 @@ stages:
     - rm -rf build
     - output=$(BUILD_ARCH=armv7 qt-cmake . -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
     - echo "$output" | tail -3
-    # CMakeLists prints the version itself: message(STATUS "armv7_<version>").
-    - version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //')
-    - 'echo "version: $version_name"'
+    # CMakeLists prints one machine-readable line: "-- Version: <name> (code <n>)".
+    # Name and code come from the git tag for a release build, from commit metadata otherwise
+    # (see the "Version identity" block in CMakeLists.txt). Nothing to bump by hand.
+    - raw_version=$(printf '%s\n' "$output" | grep -m1 -- '^-- Version' | sed 's/^-- Version[[:space:]]*//')
+    - version_name=$(printf '%s' "$raw_version" | cut -d' ' -f1)
+    - version_code=$(printf '%s' "$raw_version" | sed -n 's/.*code \([0-9]*\)).*/\1/p')
+    - 'test -n "$version_name" || { echo "FATAL: could not read the version from the configure output"; exit 1; }'
+    - 'echo "version: $version_name (code $version_code)"'
     # Fixed debug key. Gradle generates a NEW debug keystore whenever ~/.android lacks one,
     # so without this the box needed uninstall+install (data wiped) on every pipeline.
     - 'test -s android/debug.keystore || { echo "FATAL: android/debug.keystore is missing - every build would get a new signature and wipe the box"; exit 1; }'
@@ -258,12 +288,17 @@ stages:
     # arm64-v8a first (Play's primary), then armv7 for the MiBox.
     - for ABI in arm64_v8a armv7; do
         output=$(BUILD_ARCH=$ABI qt-cmake . -G Ninja -B build-$ABI -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache);
-        version_name=$(echo "$output" | grep -m 1 -- "-- arm" | sed 's/^-- //');
+        raw_version=$(printf '%s\n' "$output" | grep -m1 -- '^-- Version' | sed 's/^-- Version[[:space:]]*//');
+        version_name=$(printf '%s' "$raw_version" | cut -d' ' -f1);
+        version_code=$(printf '%s' "$raw_version" | sed -n 's/.*code \([0-9]*\)).*/\1/p');
         cmake --build build-$ABI --target aab;
         cp build-$ABI/android-build/build/outputs/bundle/release/android-build-release.aab momoslauncher_$ABI-unsigned.aab;
       done
-    - echo "$version_name" > version_name_release.txt
-    - 'echo "version: $version_name"'
+    - printf '%s %s\n' "$version_name" "$version_code" > version_name_release.txt
+    - 'echo "version: $version_name (code $version_code)"'
+    # A release that is not an ancestor of the default branch still ships (a hotfix branch is
+    # legitimate), but it must be visible, not silent: the next merge can then be checked.
+    - 'git merge-base --is-ancestor HEAD origin/$CI_DEFAULT_BRANCH 2>/dev/null || echo "WARNING: $CI_COMMIT_TAG is not on $CI_DEFAULT_BRANCH - remember to merge it"'
     # jarsigner in place: one signed artifact per ABI, no unsigned leftover in the artifact.
     - for F in arm64_v8a armv7; do
         jarsigner -keystore /srv/secure/android_release.keystore -storepass "$key_pass" -signedjar "momoslauncher_$F.aab" "momoslauncher_$F-unsigned.aab" "$KEYSTORE_ALIAS";
@@ -280,6 +315,59 @@ stages:
   rules:
     - if: $CI_COMMIT_TAG
 
+# ── the button: one press, from "ship it" to "it is on Play internal" ─────────
+# Pressing this on the default branch creates vX.Y.(Z+1) — or exactly v$RELEASE_VERSION if
+# you set that variable. Creating the tag is what releases: build, sign and the Play upload
+# then run by themselves. Needs RELEASE_BOT_TOKEN (a project access token with
+# api + write_repository): a tag push is impossible with the ephemeral job token.
+"Release: publish to Play (manual)":
+  stage: deploy
+  timeout: 10 minutes
+  allow_failure: true
+  script:
+    - 'test -n "${RELEASE_BOT_TOKEN:-}" || { echo "FATAL: RELEASE_BOT_TOKEN is not set (project access token, api + write_repository)"; exit 1; }'
+    - LAST=$(git describe --tags --abbrev=0 --match "v[0-9]*" 2>/dev/null || echo v0.0.0)
+    - 'echo "last release tag: $LAST"'
+    - if [ -n "${RELEASE_VERSION:-}" ]; then NEXT="v$RELEASE_VERSION"; else NEXT=$(printf '%s' "$LAST" | awk -F'[.v]' '{printf "v%s.%s.%d", $2, $3, $4+1}'); fi
+    - 'echo "next release tag: $NEXT"'
+    - 'printf "%s" "$NEXT" | grep -qE "^v[0-9]+\.[0-9]+\.[0-9]+$" || { echo "FATAL: $NEXT is not vX.Y.Z"; exit 1; }'
+    - 'if git ls-remote --tags origin "refs/tags/$NEXT" | grep -q .; then echo "FATAL: tag $NEXT already exists - a version code can never be reused"; exit 1; fi'
+    - git tag -a "$NEXT" -m "MomosLauncher $NEXT"
+    # The token is masked by GitLab and scrubbed again here: it must never appear in a trace.
+    - git push "https://oauth2:${RELEASE_BOT_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git" "$NEXT" 2>&1 | sed "s/${RELEASE_BOT_TOKEN}/***/g"
+    - 'echo "pushed $NEXT - the tag pipeline builds, signs and uploads it to Play internal"'
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+
+# ── the button: put this exact build on the TV box, right now ─────────────────
+"Install on the TV box (manual)":
+  stage: deploy
+  tags:
+    - dietpi
+  resource_group: tvbox
+  timeout: 15 minutes
+  allow_failure: true
+  needs:
+    - job: "Build APK (armv7)"
+      artifacts: true
+  script:
+    - 'if [ "$BOX_PAUSED" = "1" ]; then echo "box paused by owner (BOX_PAUSED=1) - nothing installed"; exit 0; fi'
+    - 'test -n "$TV_BOX_ADDR" || { echo "FATAL: TV_BOX_ADDR is not set"; exit 1; }'
+    - 'timeout 30 adb connect "$TV_BOX_ADDR" || { echo "FATAL: the TV box did not answer at $TV_BOX_ADDR (off or off the LAN)"; exit 1; }'
+    - 'timeout 60 adb -s "$TV_BOX_ADDR" wait-for-device'
+    - PKG=$(grep -m1 -o 'package="[^"]*"' android/AndroidManifest.xml | cut -d'"' -f2)
+    - VERSION_NM=$(cat version_name.txt)
+    - 'echo "installing $VERSION_NM on $PKG"'
+    # -r keeps the app data, -d allows a lower versionCode (dev builds are not strictly ordered).
+    - 'timeout 180 adb -s "$TV_BOX_ADDR" install -r -d momoslauncher_armv7.apk'
+    - adb -s "$TV_BOX_ADDR" shell dumpsys package "$PKG" | grep -m2 -E 'versionName|versionCode'
+    - 'adb -s "$TV_BOX_ADDR" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 || true'
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: manual
+
 "Deploy to Google Play (internal)":
   stage: deploy
   needs:
@@ -290,10 +378,14 @@ stages:
     - 'test -s /srv/secure/play-service-account.json || { echo "FATAL: /srv/secure/play-service-account.json is missing on the runner"; exit 1; }'
     - 'test -n "${SUPPLY_PACKAGE_NAME:-}" || { echo "FATAL: SUPPLY_PACKAGE_NAME is not set"; exit 1; }'
     - fastlane supply --track internal --aab momoslauncher_arm64_v8a.aab --json_key /srv/secure/play-service-account.json --package_name "$SUPPLY_PACKAGE_NAME"
-  # Publishing to a store is never automatic: a human presses the button on a tag pipeline.
+  # Creating a vX.Y.Z tag IS the release: build, sign and upload run without a second press.
+  # The internal track is the only target while the app is pre-production, so a bad build
+  # costs one burned version code - the next tag takes the next one. PLAY_STOP=1 is the
+  # kill switch for a tag you do not want published.
   rules:
-    - if: $CI_COMMIT_TAG
-      when: manual
+    - if: '$PLAY_STOP == "1"'
+      when: never
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
 
 # One-time migration: pull the release keystore and the Play service-account JSON out of
 # GitLab secure files and park them on the runner, root-only. Run it once by hand, then
@@ -305,11 +397,24 @@ stages:
   script:
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
     - ls -l .secure_files/
-    - sudo install -d -m 700 -o root -g root /srv/secure
-    - sudo install -m 600 -o root -g root .secure_files/android_release.keystore /srv/secure/android_release.keystore
+    # 750 root:saif - the job runs as saif, so it can read but cannot rewrite the key.
+    - sudo install -d -m 750 -o root -g saif /srv/secure
+    - sudo install -m 640 -o root -g saif .secure_files/android_release.keystore /srv/secure/android_release.keystore
+    # The Play key never was a secure file: it lives in the masked variable SUPPLY_JSON_KEY_DATA.
+    # Park it as a file too (the deploy job reads the file; the variable stays as the second copy).
+    - |
+      if [ -n "${SUPPLY_JSON_KEY_DATA:-}" ]; then
+        printf '%s' "$SUPPLY_JSON_KEY_DATA" | sudo tee /srv/secure/play-service-account.json >/dev/null
+        sudo chown root:saif /srv/secure/play-service-account.json
+        sudo chmod 640 /srv/secure/play-service-account.json
+        echo "play key written to /srv/secure/play-service-account.json"
+      else
+        echo "SUPPLY_JSON_KEY_DATA not set - nothing written for Play"
+      fi
+    - sudo ls -l /srv/secure/
     - 'shred -u .secure_files/android_release.keystore 2>/dev/null || true'
     # The Play key is optional here: it is only needed when the deploy job runs.
-    - 'if [ -f .secure_files/play-service-account.json ]; then sudo install -m 600 -o root -g root .secure_files/play-service-account.json /srv/secure/play-service-account.json; shred -u .secure_files/play-service-account.json; fi'
+    - 'if [ -f .secure_files/play-service-account.json ]; then sudo install -m 640 -o root -g saif .secure_files/play-service-account.json /srv/secure/play-service-account.json; shred -u .secure_files/play-service-account.json; fi'
     - sudo ls -l /srv/secure/
   # allow_failure: a *blocking* manual job holds its whole stage, so nothing after it starts
   # until someone presses it — which silently stalled the first bare pipeline at "created".

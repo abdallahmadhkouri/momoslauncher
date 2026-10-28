@@ -24,38 +24,78 @@ qt_add_executable(${targetName}
 )
 
 if(ANDROID)
-    function(generate_version_code outVar)
-        # Get the number of git commits
+    # ---------------------------------------------------------------------
+    # Version identity — two independent identities, on purpose.
+    #
+    #   RELEASE  a tag vX.Y.Z sits exactly on HEAD.
+    #            versionName = X.Y.Z
+    #            versionCode = X*10000 + Y*100 + Z
+    #            This is the ONLY kind of build Google Play ever sees. The
+    #            code comes from the tag, never from git history, so a rebase
+    #            or a squash merge can never make it go backwards (Play
+    #            refuses a code it has already seen, permanently).
+    #
+    #   DEV      everything else (branches, the box, the emulator).
+    #            versionName = X.Y.(Z+1)-dev.N+g<hash>.<date>
+    #            versionCode = 100000 + total commits
+    #            Never uploaded, so it only has to read well: which release
+    #            it sits after, how many commits since, which commit, which day.
+    #
+    # A tag that does not parse as vX.Y.Z fails the configure in two seconds
+    # instead of producing an un-uploadable bundle.
+    # ---------------------------------------------------------------------
+    function(git_out outVar)
         execute_process(
-            COMMAND git rev-list HEAD --count
+            COMMAND git ${ARGN}
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-            OUTPUT_VARIABLE commit_count
+            OUTPUT_VARIABLE _out
+            ERROR_QUIET
             OUTPUT_STRIP_TRAILING_WHITESPACE
+            RESULT_VARIABLE _rc
         )
-    # Convert the commit count to an integer and add 1
-    math(EXPR version_code "${commit_count}+1")
-    # Set the output variable
-    set(${outVar} ${version_code} PARENT_SCOPE)
+        if(NOT _rc EQUAL 0)
+            set(_out "")
+        endif()
+        set(${outVar} "${_out}" PARENT_SCOPE)
     endfunction()
 
-    generate_version_code(VERSION_CODE)
+    git_out(GIT_HASH rev-parse --short HEAD)
+    git_out(TOTAL_COMMITS rev-list HEAD --count)
+    git_out(RELEASE_TAG describe --tags --exact-match --match "v[0-9]*")
+    string(TIMESTAMP BUILD_STAMP "%Y%m%d" UTC)
 
-    function(generate_version_name outVar)
-        # Get the current git commit hash
-        execute_process(
-            COMMAND git rev-parse --short HEAD
-            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-            OUTPUT_VARIABLE commit_hash
-            OUTPUT_STRIP_TRAILING_WHITESPACE
-        )
-        # Get the current timestamp
-        string(TIMESTAMP current_timestamp "%Y%m%d-%H%M%S" UTC)
-        # Combine the version name
-        set(version_name "0.0.${VERSION_CODE}-dev-${commit_hash}-${current_timestamp}")
-        set(${outVar} ${version_name} PARENT_SCOPE)
-    endfunction()
+    set(IS_RELEASE FALSE)
+    if(RELEASE_TAG MATCHES "^v([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
+        set(IS_RELEASE TRUE)
+        math(EXPR VERSION_CODE "${CMAKE_MATCH_1}*10000 + ${CMAKE_MATCH_2}*100 + ${CMAKE_MATCH_3}")
+        set(VERSION_NAME "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${CMAKE_MATCH_3}")
+    else()
+        git_out(LAST_TAG describe --tags --abbrev=0 --match "v[0-9]*")
+        if(LAST_TAG MATCHES "^v([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
+            math(EXPR NEXT_PATCH "${CMAKE_MATCH_3}+1")
+            set(_base "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${NEXT_PATCH}")
+            git_out(SINCE_TAG rev-list --count "${LAST_TAG}..HEAD")
+        else()
+            set(_base "0.0.1")
+            set(SINCE_TAG "")
+        endif()
+        if("${SINCE_TAG}" STREQUAL "")
+            set(SINCE_TAG "${TOTAL_COMMITS}")
+        endif()
+        if("${TOTAL_COMMITS}" STREQUAL "")
+            set(TOTAL_COMMITS 0)
+        endif()
+        math(EXPR VERSION_CODE "100000 + ${TOTAL_COMMITS}")
+        set(VERSION_NAME "${_base}-dev.${SINCE_TAG}+g${GIT_HASH}.${BUILD_STAMP}")
+    endif()
 
-    generate_version_name(VERSION_NAME)
+    if(DEFINED ENV{CI_COMMIT_TAG} AND NOT "$ENV{CI_COMMIT_TAG}" STREQUAL "" AND NOT IS_RELEASE)
+        message(FATAL_ERROR
+            "CI_COMMIT_TAG='$ENV{CI_COMMIT_TAG}' is not a release tag. "
+            "A Play release needs a tag of the form vX.Y.Z (for example v0.1.0).")
+    endif()
+
+    message(STATUS "Version: ${VERSION_NAME} (code ${VERSION_CODE})${IS_RELEASE}")
 
     set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
