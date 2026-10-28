@@ -120,6 +120,7 @@ stages:
     - version_name=$(printf '%s' "$raw_version" | cut -d' ' -f1)
     - version_code=$(printf '%s' "$raw_version" | sed -n 's/.*code \([0-9]*\)).*/\1/p')
     - 'test -n "$version_name" || { echo "FATAL: could not read the version from the configure output"; exit 1; }'
+    - 'printf "%s" "$version_name" | grep -qE "^[0-9]+\.[0-9]+" || { echo "FATAL: version name $version_name does not look like X.Y.Z"; exit 1; }'
     - 'echo "version: $version_name (code $version_code)"'
     # Fixed debug key. Gradle generates a NEW debug keystore whenever ~/.android lacks one,
     # so without this the box needed uninstall+install (data wiped) on every pipeline.
@@ -294,6 +295,8 @@ stages:
         cmake --build build-$ABI --target aab;
         cp build-$ABI/android-build/build/outputs/bundle/release/android-build-release.aab momoslauncher_$ABI-unsigned.aab;
       done
+    - 'printf "%s" "$version_name" | grep -qE "^[0-9]+\.[0-9]+" || { echo "FATAL: version name $version_name does not look like X.Y.Z"; exit 1; }'
+    - 'printf "%s" "$version_code" | grep -qE "^[0-9]+$" || { echo "FATAL: version code $version_code is not a number"; exit 1; }'
     - printf '%s %s\n' "$version_name" "$version_code" > version_name_release.txt
     - 'echo "version: $version_name (code $version_code)"'
     # A release that is not an ancestor of the default branch still ships (a hotfix branch is

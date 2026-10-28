@@ -95,7 +95,7 @@ if(ANDROID)
             "A Play release needs a tag of the form vX.Y.Z (for example v0.1.0).")
     endif()
 
-    message(STATUS "Version: ${VERSION_NAME} (code ${VERSION_CODE})${IS_RELEASE}")
+    message(STATUS "Version ${VERSION_NAME} (code ${VERSION_CODE})${IS_RELEASE}")
 
     set(android_package_dir ${CMAKE_CURRENT_SOURCE_DIR}/android)
     set_property(TARGET ${targetName} PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${android_package_dir}")
