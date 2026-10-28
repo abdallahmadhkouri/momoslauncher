@@ -501,6 +501,37 @@ stages:
       when: never
     - when: manual
 
+# ── AI explainer: turns a red pipeline into three sentences ──────────────────
+# Never a gate: it only reads what the failed jobs produced and writes a note. Skipped
+# entirely when AI_EXPLAIN_KEY is not set, so it can never break a pipeline.
+# Config: AI_EXPLAIN_KEY (masked), optional AI_EXPLAIN_URL (OpenAI-compatible chat endpoint),
+# optional AI_EXPLAIN_MODEL. Comments on the merge request when RELEASE_BOT_TOKEN (api scope)
+# exists; otherwise the explanation lands in the job log and as an artifact.
+"Explain the failure (AI)":
+  stage: deploy
+  timeout: 10 minutes
+  allow_failure: true
+  script:
+    # Everything lives in ci/explain-failure.py so it can be run and tested by hand:
+    #   AI_EXPLAIN_KEY=... CI_API_V4_URL=... CI_PROJECT_ID=... CI_PIPELINE_ID=... \
+    #   CI_JOB_TOKEN=... python3 ci/explain-failure.py
+    # The script exits 0 on every failure path: an explainer that can break a pipeline is
+    # worse than no explainer.
+    - python3 ci/explain-failure.py
+  artifacts:
+    when: always
+    expire_in: 1 month
+    paths:
+      - failure-explanation.md
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: on_failure
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: on_failure
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: on_failure
+    - when: never
+
 "Deploy to Google Play (internal)":
   stage: deploy
   needs:
