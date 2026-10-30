@@ -1,20 +1,36 @@
-# MomosLauncher — regression tests (run locally on the Mac)
+# MomosLauncher — regression tests
 
-> The single how-to for the testing system. A fresh AI session or a human:
-> read this file, run the launcher you need. Design background lives in the vault:
-> `PRJTS/MomosLauncher/TESTING-STRATEGY-2026-10-11.md` (the plan) and
-> `PRJTS/MomosLauncher/TESTING-SYSTEM-V2-2026-10-10.md` (the trigger model).
+> The single how-to for the testing system. A fresh AI session or a human: read this file, then
+> the four documents below. Design background lives in the vault:
+> `PRJTS/MomosLauncher/TESTING-STRATEGY-2026-10-28.md` (the four pillars) and
+> `TESTING-STRATEGY-2026-10-11.md`.
+
+**Start here — the four documents that decide things:**
+
+| file | answers |
+|---|---|
+| `CONTRACTS.md` | what the app promises, and where each promise is checked (read before a rewrite) |
+| `COVERAGE.md` | what is watched today, and the honest gaps |
+| `BUGS.md` | suspects, evidence, and the owner's verdict — **no fix before a verdict** |
+| `NEW-FEATURE.md` | the five-minute habit for extending the suite when a feature lands |
+| `accepted-behaviour.json` | behaviours the owner has declared correct; the suites read it so a decision made once stays made |
+
+**Current behaviour is not the reference.** This app has known bugs, so a failing test and a wrong
+app are different claims. To prove a bug, record it (`ci/bug-demo.sh --repeat 3`), send the clip,
+and wait for the verdict.
 
 ## The suites
 
 | suite | where | when | launcher |
 |---|---|---|---|
-| **emulator** (Android 34, arm64) | Mac — warm headless AVD | every code change (default) | `tests/run-emulator.sh` |
-| **unit** (prayer times) | Mac + GitLab CI | whenever prayer-times code moves | see "Unit tests" below |
-| **unit-app** (app QML) | Mac + GitLab CI | whenever `launcher/` or other tested QML logic moves | `tests/run-unit-app.sh` |
+| **emulator** (Android TV, API 36, x86_64) | the VM `asus-qt` — resident `momos_tv` AVD | every code change (default) | `tests/run-emulator.sh` |
+| **navigation graph** | the same emulator | nightly / when screens change | `tests/nav/explore.py` |
+| **resilience** | the same emulator | nightly / before a release | `tests/resilience/run-resilience.sh` |
+| **unit** (prayer times) | VM + GitLab CI | whenever prayer-times code moves | `tests/run-unit.sh` |
+| **unit-app** (app QML) | VM + GitLab CI | whenever `launcher/` or other tested QML logic moves | `tests/run-unit-app.sh` |
 
-The **TV box** is covered in CI: nightly install → perf → a11y dump
-(never touch it from here, and never during the day — it is Saif's TV).
+The **TV box** is covered in CI: nightly install → perf → a11y dump, and the perf ratchet compares
+it against `ci/perf-baseline.json`.
 
 ## Run
 

@@ -1,0 +1,77 @@
+{
+  "_what": "Behaviours the owner has looked at and declared correct. The suites read this file so that a decision made once stays made: without it, every agent re-litigates the same 'failure' and the suite slowly drifts towards whatever the app currently does. Each entry says WHAT is accepted, WHERE it applies, and WHO decided.",
+  "_rules": [
+    "Only the owner adds an entry. An agent may propose one by writing a row with confirmed=false and asking.",
+    "An entry must name the check it silences - a blanket 'ignore diffs' is not an entry.",
+    "When a behaviour changes on purpose, delete the entry in the same MR that changes the code; a stale entry hides a real regression."
+  ],
+
+  "entries": [
+    {
+      "id": "A-001",
+      "behaviour": "The clock and the date are live and will differ between any two runs.",
+      "applies_to": "pixel comparison, top band of every scene",
+      "implementation": "masks.json: [0, 0, 1, 0.215] (clock+date sit at y=165..219 of 1080)",
+      "confirmed": true,
+      "decided_by": "owner",
+      "date": "2026-10-27",
+      "note": "0.16 was not enough; the date line leaked ~40 px."
+    },
+    {
+      "id": "A-002",
+      "behaviour": "The build stamp ('Application version 0.0.<n>-dev-<sha>-<timestamp>') is different on every build.",
+      "applies_to": "pixel comparison, the settings panel and the accessibility popup",
+      "implementation": "masks.json: [0.58, 0.63, 1.0, 0.79]",
+      "confirmed": true,
+      "decided_by": "owner",
+      "date": "2026-10-28"
+    },
+    {
+      "id": "A-003",
+      "behaviour": "The home app row is filled from whatever is installed on the device (first three launcher apps, HashMap order). It is data, not layout.",
+      "applies_to": "pixel comparison (row masked) and every assert.json (row asserted by text: 'Add app')",
+      "implementation": "masks.json: [0, 0.80, 1, 1]; assert.json must_contain includes 'Add app'",
+      "confirmed": true,
+      "decided_by": "owner",
+      "date": "2026-10-28",
+      "note": "The *app* seeding an unstable row is a separate question - see BUGS B-005."
+    },
+    {
+      "id": "A-004",
+      "behaviour": "The on-screen keyboard's suggestion strip is populated from what the user typed and the device's dictionary.",
+      "applies_to": "pixel comparison, scenes with a text field (05-settings-city)",
+      "implementation": "masks.json: [0, 0.55, 1, 1] on 05-settings-city",
+      "confirmed": true,
+      "decided_by": "owner",
+      "date": "2026-10-28"
+    },
+    {
+      "id": "A-005",
+      "behaviour": "Cold start on the emulator is ~4.5 s because it renders with SwiftShader and no GPU. The TV box is the performance target, and it is measured nightly.",
+      "applies_to": "tests/resilience/run-resilience.sh baseline budget",
+      "implementation": "BUDGET_MS=5000 (was 2000); the box job measures the real number",
+      "confirmed": true,
+      "decided_by": "owner",
+      "date": "2026-10-29"
+    },
+    {
+      "id": "A-006",
+      "behaviour": "The emulator is not our HOME app: `cmd package set-home-activity` is refused on this image, so HOME goes to Google TV's launcher.",
+      "applies_to": "resilience scenarios home-role / force-stop / cold-boot - reported, not fixed in code",
+      "implementation": "run-resilience.sh prints the failure with the command to try; it is not silenced",
+      "confirmed": true,
+      "decided_by": "owner",
+      "date": "2026-10-29",
+      "note": "Not silenced on purpose: on a real TV the app must actually be home."
+    }
+  ],
+
+  "pending": [
+    {
+      "id": "P-001",
+      "question": "From a fresh launch, UP sometimes does nothing and sometimes opens the Play Store sign-in page. Which of those is correct, and should UP ever leave the launcher?",
+      "evidence": "BUGS B-003",
+      "confirmed": false
+    }
+  ]
+}

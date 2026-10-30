@@ -188,6 +188,8 @@ def main():
     ap.add_argument("--depth", type=int, default=6)
     ap.add_argument("--out", default=None)
     ap.add_argument("--no-checks", action="store_true")
+    ap.add_argument("--accept", default=os.path.join("tests", "accepted-behaviour.json"),
+                    help="behaviours the owner has declared correct; entries may carry nav_ignore prefixes")
     a = ap.parse_args()
 
     if not shutil.which("adb"):
@@ -234,6 +236,25 @@ def main():
     fails += check_determinism(a.serial, states, edges)
     fails += check_stranded(a.serial, states, home_sig)
 
+    # The owner's decisions, applied. An entry in tests/accepted-behaviour.json may carry
+    # "nav_ignore": ["asymmetry:", ...] - prefixes of warnings that are correct behaviour. Without
+    # this the same argument gets had every session; with it, a decision made once stays made.
+    suppressed = []
+    try:
+        accepted = json.load(open(a.accept))
+        patterns = [p for e in accepted.get("entries", [])
+                    if e.get("confirmed") for p in e.get("nav_ignore", [])]
+        if patterns:
+            kept = []
+            for w in warns:
+                if any(w.startswith(p) for p in patterns):
+                    suppressed.append(w)
+                else:
+                    kept.append(w)
+            warns = kept
+    except (OSError, json.JSONDecodeError):
+        pass
+
     print("\n== navigation graph")
     print(f"   states : {len(states)}")
     print(f"   edges  : {len(edges)}")
@@ -241,6 +262,8 @@ def main():
         print(f"   WARN  {w}")
     for f in fails[:10]:
         print(f"   FAIL  {f}")
+    if suppressed:
+        print(f"   ({len(suppressed)} warning(s) suppressed by tests/accepted-behaviour.json)")
     print(f"   graph  : {a.out}/nav-graph.mmd")
 
     if fails:
