@@ -638,6 +638,9 @@ stages:
   stage: deploy
   timeout: 45 minutes
   allow_failure: true
+  # It builds everything from source itself, so it owes nothing to the earlier stages. Without
+  # this, pressing the button meant waiting for three emulator jobs to finish first.
+  needs: []
   script:
     - 'test -s android/debug.keystore || { echo "FATAL: android/debug.keystore is missing - a rotating key would wipe every tester on the next install"; exit 1; }'
     - mkdir -p ~/.android && cp android/debug.keystore ~/.android/debug.keystore
