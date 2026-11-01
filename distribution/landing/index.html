@@ -9,22 +9,25 @@
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--fg);
          font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-  main { max-width:640px; margin:0 auto; padding:48px 22px 80px; }
-  h1 { font-size:2rem; margin:0 0 .2em; letter-spacing:-.02em; }
-  .sub { color:var(--dim); margin:0 0 2em; }
+  main { max-width:640px; margin:0 auto; padding:44px 22px 80px; }
+  h1 { font-size:2rem; margin:0 0 .15em; letter-spacing:-.02em; }
+  .sub { color:var(--dim); margin:0 0 1.6em; }
   .btn { display:block; text-align:center; background:var(--accent); color:#04121b;
-         text-decoration:none; font-weight:700; font-size:1.15rem;
-         padding:18px; border-radius:14px; margin:1.6em 0 .6em; }
+         text-decoration:none; font-weight:700; font-size:1.05rem;
+         padding:16px; border-radius:14px; margin:.5em 0; }
+  .btn.alt { background:#1d2b38; color:var(--fg); }
   .btn[aria-disabled="true"] { background:#22303d; color:var(--dim); pointer-events:none; }
-  .meta { text-align:center; color:var(--dim); font-size:.88rem; font-variant-numeric:tabular-nums; }
-  .card { background:var(--card); border-radius:14px; padding:20px 22px; margin:2em 0; }
-  h2 { font-size:1.02rem; text-transform:uppercase; letter-spacing:.08em; color:var(--dim);
-       margin:2.2em 0 .7em; }
-  ol { padding-left:1.2em; } li { margin:.5em 0; }
-  code, .hash { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82rem;
+  .btn .size { font-weight:500; opacity:.75; font-size:.85rem; }
+  .meta { color:var(--dim); font-size:.88rem; text-align:center; font-variant-numeric:tabular-nums; }
+  .card { background:var(--card); border-radius:14px; padding:18px 20px; margin:1.6em 0; }
+  h2 { font-size:.95rem; text-transform:uppercase; letter-spacing:.08em; color:var(--dim);
+       margin:2em 0 .6em; }
+  ol { padding-left:1.2em; } li { margin:.45em 0; }
+  code, .hash { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.8rem;
                 word-break:break-all; color:var(--dim); }
-  .beta { border-left:3px solid var(--accent); padding:.6em 0 .6em 14px; color:var(--dim); }
+  .beta { border-left:3px solid var(--accent); padding:.55em 0 .55em 14px; color:var(--dim); }
   a { color:var(--accent); }
+  footer { margin-top:3em; color:var(--dim); font-size:.85rem; }
 </style>
 </head>
 <body>
@@ -32,53 +35,71 @@
   <h1>MomosLauncher</h1>
   <p class="sub">A fast, quiet launcher for Android&nbsp;TV. Beta.</p>
 
-  <p class="beta">This is an early beta for testers. Expect rough edges, and please tell me what
-  breaks — every report shapes the next build.</p>
+  <p class="beta">Early beta for testers. Expect rough edges — and please tell me what breaks.
+  Every report shapes the next build.</p>
 
-  <a class="btn" id="dl" aria-disabled="true" href="#">Download the beta APK</a>
+  <a class="btn" id="dl-armv7" aria-disabled="true" href="#">Download — 32-bit <span class="size">for older boxes</span></a>
+  <a class="btn alt" id="dl-arm64" aria-disabled="true" href="#">Download — 64-bit <span class="size">for newer devices</span></a>
   <p class="meta" id="ver">checking the latest build…</p>
+
+  <h2>Which file do I need?</h2>
+  <p><strong>32-bit (armv7)</strong> — Mi Box S, most Amlogic boxes, older Sony/Philips TVs.<br>
+     <strong>64-bit (arm64)</strong> — newer Google TV / Android TV devices.</p>
+  <p class="meta">Not sure? Try 64-bit first. If it installs but will not start, install the
+     32-bit one instead.</p>
 
   <h2>Install on your TV</h2>
   <ol>
     <li>Install <strong>Downloader</strong> (by AFTVnews) from the Play Store on your TV —
-        or use your existing file transfer app.</li>
-    <li>Open Downloader, type the address of this page, and let it download the APK.</li>
-    <li>Accept the prompt to install from unknown sources, then open MomosLauncher.</li>
+        or use any file-transfer app you already have.</li>
+    <li>Open Downloader, type the address of this page, and pick a download above.</li>
+    <li>Accept the prompt to install from unknown sources, then press Home and pick
+        MomosLauncher.</li>
   </ol>
-  <p class="meta">On many Android&nbsp;TV boxes you can also install over ADB:
-     <code>adb install -r momoslauncher.apk</code></p>
+  <p class="meta">On a box with ADB enabled: <code>adb install -r momoslauncher.apk</code></p>
 
   <div class="card">
-    <h2 style="margin-top:0">Which file</h2>
-    <p><strong>armv7</strong> — older 32-bit boxes (Mi Box S, many Amlogic boxes).<br>
-       <strong>arm64</strong> — newer Google TV / Android TV devices.</p>
-    <p class="meta">If the app installs but will not start, you picked the wrong architecture —
-       try the other one.</p>
+    <h2 style="margin-top:0">Verify the download</h2>
+    <p class="meta" style="text-align:left">Every build is listed with its SHA-256. Comparing it
+       is the only way to know the file arrived intact — worth doing for a launcher.</p>
+    <p class="hash" id="sha">—</p>
   </div>
-
-  <h2>Verify the download</h2>
-  <p>Every build is listed with its SHA-256. Compare it before installing if you care — you
-     should, for a launcher.</p>
-  <p class="hash" id="sha">—</p>
 
   <h2>Feedback</h2>
   <p id="feedback">A feedback channel will be listed here before the first public link.</p>
 
-  <h2>What it does</h2>
-  <p>App drawer, home widgets, a settings surface designed for a remote, and no ads, no accounts,
-     no telemetry. It is a launcher: it asks for the permissions a launcher needs, and the
-     privacy policy will say exactly what each one is used for.</p>
+  <h2>Privacy</h2>
+  <p>No ads, no accounts, no analytics, no telemetry. Every permission it asks for — and why —
+     is written out in the <a href="privacy.html">privacy policy</a>.</p>
+
+  <footer>
+    <p>MomosLauncher is a home-screen replacement. It asks for the permissions a launcher
+       needs: listing your apps, remote-control key events, and knowing when you uninstall
+       something.</p>
+  </footer>
 </main>
 <script>
-// Fill the page from version.json when it exists next to the APK. Everything degrades to the
-// static text above, so the page is readable before the first release too.
+// Fill the page from version.json, which sits next to the APKs. Everything degrades to the
+// static text above, so the page reads correctly before the first release and if the fetch fails.
+const human = n => (n / 1048576).toFixed(1) + ' MB';
 fetch('version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
   if (!v) return;
-  const btn = document.getElementById('dl');
-  if (v.url) { btn.href = v.url; btn.removeAttribute('aria-disabled'); }
   document.getElementById('ver').textContent =
     `v${v.version} · build ${v.code}` + (v.date ? ` · ${v.date}` : '');
-  if (v.sha256) document.getElementById('sha').textContent = v.sha256;
+  const files = v.files || [];
+  const fill = (id, abi) => {
+    const f = files.find(x => x.abi === abi);
+    const el = document.getElementById(id);
+    if (!f) return;
+    el.href = f.url || f.name;
+    el.removeAttribute('aria-disabled');
+    const s = el.querySelector('.size');
+    if (s && f.size) s.textContent += ` · ${human(f.size)}`;
+  };
+  fill('dl-armv7', 'armv7');
+  fill('dl-arm64', 'arm64_v8a');
+  const armv7 = files.find(x => x.abi === 'armv7');
+  if (armv7 && armv7.sha256) document.getElementById('sha').textContent = 'armv7: ' + armv7.sha256;
   if (v.feedback) {
     const f = document.getElementById('feedback');
     f.innerHTML = '';

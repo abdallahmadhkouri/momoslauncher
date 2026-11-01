@@ -628,10 +628,11 @@ stages:
       when: on_failure
     - when: never
 
-# ── testers build: everything needed to hand the app to a stranger, in one artifact ─────────
-# Deliberately does NOT publish anything. It builds the two ABIs a TV box can need, hashes
-# them, and assembles the landing page + version.json into `dist/` so the whole thing can be
-# dropped on any host (GitLab Pages, Cloudflare Pages, a cheap VPS) in one move.
+# ── testers build + Pages: everything needed to hand the app to a stranger, in one job ──────
+# The repository stays PRIVATE. This job publishes `public/` to GitLab Pages, whose visibility
+# is a project setting: "Only project members" today (the site exists but nobody outside can
+# open it), "Everyone" the day a link is shared. Verified in the GitLab docs: a private project
+# can serve Pages to logged-out visitors; a private project's *releases* cannot.
 # Manual only: nothing here runs unless someone presses it.
 "Testers build (APK + landing page)":
   stage: deploy
@@ -640,7 +641,7 @@ stages:
   script:
     - 'test -s android/debug.keystore || { echo "FATAL: android/debug.keystore is missing - a rotating key would wipe every tester on the next install"; exit 1; }'
     - mkdir -p ~/.android && cp android/debug.keystore ~/.android/debug.keystore
-    - rm -rf dist build-armv7 build-arm64_v8a && mkdir -p dist
+    - rm -rf public build-armv7 build-arm64_v8a && mkdir -p public
     - |
       for ABI in armv7 arm64_v8a; do
         output=$(BUILD_ARCH=$ABI qt-cmake . -G Ninja -B build-$ABI -DCMAKE_BUILD_TYPE=Debug \
@@ -649,21 +650,25 @@ stages:
         version_name=$(printf '%s' "$raw_version" | cut -d' ' -f1);
         version_code=$(printf '%s' "$raw_version" | sed -n 's/.*code \([0-9]*\)).*/\1/p');
         cmake --build build-$ABI;
-        cp build-$ABI/android-build/build/outputs/apk/debug/android-build-debug.apk "dist/momoslauncher-$ABI.apk";
+        cp build-$ABI/android-build/build/outputs/apk/debug/android-build-debug.apk "public/momoslauncher-$ABI.apk";
       done
       printf 'version %s code %s\n' "$version_name" "$version_code"
-    - cp distribution/landing/index.html dist/index.html
+    - cp distribution/landing/index.html public/index.html
     # version.json is what the landing page reads, and what an in-app updater would read later.
     # The url is left empty on purpose: filling it is the act of publishing.
     - |
-      python3 - "$version_name" "$version_code" <<'PY' > dist/version.json
-      import hashlib, json, sys, datetime, pathlib
+      python3 - "$version_name" "$version_code" <<'PY' > public/version.json
+      import hashlib, json, os, sys, datetime, pathlib
       version, code = sys.argv[1], sys.argv[2]
+      base = os.environ.get("CI_PAGES_URL", "").rstrip("/")
       files = []
-      for p in sorted(pathlib.Path("dist").glob("momoslauncher-*.apk")):
+      for p in sorted(pathlib.Path("public").glob("momoslauncher-*.apk")):
           files.append({
               "abi": p.stem.split("-", 1)[1],
               "name": p.name,
+              # absolute url: the landing page uses it as-is, and the in-app updater needs a
+              # url that works from a TV with no page context.
+              "url": f"{base}/{p.name}" if base else p.name,
               "size": p.stat().st_size,
               "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
           })
@@ -671,19 +676,38 @@ stages:
           "version": version,
           "code": int(code),
           "date": datetime.date.today().isoformat(),
-          "url": "",
+          "base": base,
+          "url": next((f["url"] for f in files if f["abi"] == "armv7"), ""),
           "sha256": next((f["sha256"] for f in files if f["abi"] == "armv7"), ""),
           "feedback": "",
           "files": files,
       }, indent=2))
       PY
-    - cat dist/version.json
-    - ls -l dist/
+    # Downloader (the app every Android TV owner sideloads with) can import a list of favourites
+    # from one URL. One line per entry: URL, then an optional name.
+    - |
+      if [ -n "${CI_PAGES_URL:-}" ]; then
+        : > public/favorites.txt
+        for ABI in armv7 arm64_v8a; do
+          label="MomosLauncher beta (32-bit)"
+          [ "$ABI" = "arm64_v8a" ] && label="MomosLauncher beta (64-bit)"
+          printf '%s/momoslauncher-%s.apk %s\n' "${CI_PAGES_URL%/}" "$ABI" "$label" >> public/favorites.txt
+        done
+        cat public/favorites.txt
+      fi
+    # The privacy policy, rendered from the one markdown source, so the landing page can link it.
+    - python3 ci/md-to-html.py distribution/PRIVACY.md > public/privacy.html
+    - 'test -s public/privacy.html || { echo "FATAL: the privacy page came out empty"; exit 1; }'
+    - cat public/version.json
+    - ls -l public/
+  # Pages publishes `public/` on every run of this job. The site's visibility is decided in
+  # Settings > General > Visibility (Pages), not here.
+  pages: true
   artifacts:
     name: "testers-$CI_COMMIT_SHORT_SHA"
     expire_in: 1 month
     paths:
-      - dist/
+      - public/
   rules:
     - if: $CI_COMMIT_TAG
       when: never
@@ -699,14 +723,16 @@ stages:
     - 'test -s /srv/secure/play-service-account.json || { echo "FATAL: /srv/secure/play-service-account.json is missing on the runner"; exit 1; }'
     - 'test -n "${SUPPLY_PACKAGE_NAME:-}" || { echo "FATAL: SUPPLY_PACKAGE_NAME is not set"; exit 1; }'
     - fastlane supply --track internal --aab momoslauncher_arm64_v8a.aab --json_key /srv/secure/play-service-account.json --package_name "$SUPPLY_PACKAGE_NAME"
-  # Creating a vX.Y.Z tag IS the release: build, sign and upload run without a second press.
-  # The internal track is the only target while the app is pre-production, so a bad build
-  # costs one burned version code - the next tag takes the next one. PLAY_STOP=1 is the
-  # kill switch for a tag you do not want published.
+  # PLAY IS PARKED (Saif, 2026-11-01): the developer account was closed for inactivity, so every
+  # upload returns 403 and an automatic job would paint every tag red for a reason nobody can
+  # fix from here. A tag still builds and signs the AABs; publishing to Play is now a deliberate
+  # press, and it becomes automatic again the day a working account exists.
+  allow_failure: true
   rules:
     - if: '$PLAY_STOP == "1"'
       when: never
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+      when: manual
 
 # One-time migration: pull the release keystore and the Play service-account JSON out of
 # GitLab secure files and park them on the runner, root-only. Run it once by hand, then
