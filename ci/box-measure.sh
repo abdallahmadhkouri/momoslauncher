@@ -37,6 +37,11 @@ write_result() {   # write_result <measured: yes|no> <median> <min> <uptime> <no
 }
 
 connect() {
+  # Drop any stale entry first. The runner's adb server outlives a job, and a device that rebooted
+  # stays listed as `offline`: `adb connect` then answers "already connected" without retrying, so
+  # a healthy box looks dead (measured 2026-11-01: the interactive session could reach it while
+  # the runner could not).
+  adb disconnect "$ADDR" >/dev/null 2>&1 || true
   timeout 15 adb connect "$ADDR" >/dev/null 2>&1 || true
   timeout 20 ads get-state 2>/dev/null | grep -q device
 }
@@ -53,13 +58,15 @@ if [ "$REBOOT" = "1" ]; then
   # A TCP adb connection does not survive a reboot; drop it and re-establish until the device is
   # back and finished booting.
   adb disconnect "$ADDR" >/dev/null 2>&1 || true
-  sleep 15
+  # Measured 2026-11-01: this box needs ~4-5 minutes after `reboot` before it answers adb again,
+  # so a 3-minute window reports a healthy box as dead. Give it ten.
+  sleep 20
   BOOTED=0
-  for _ in $(seq 1 60); do
+  for _ in $(seq 1 120); do
     if connect && [ "$(ads shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
       BOOTED=1; break
     fi
-    sleep 3
+    sleep 5
   done
   if [ "$BOOTED" != "1" ]; then
     log "FATAL: the box did not come back after the reboot"
