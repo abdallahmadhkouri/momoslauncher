@@ -6,11 +6,19 @@ claims, and only the owner can settle which one it is.
 
 The rule, in order:
 
-1. **Record** the suspect with the exact steps that show it.
-2. **Prove it reproduces** — `ci/bug-demo.sh --repeat 3` must end on the same screen three times.
-   A clip that happens once is a rumour, not a bug report.
-3. **Show it** — send the GIF to the owner. No fixing before the answer.
-4. **Record the answer.** `confirmed` → fix it and point the row at the test that now guards it.
+1. **Record** the suspect with the exact steps that show it, as a **video** (`.mp4`) — a still image
+   cannot show a sequence, and the owner must see the behaviour, not a frame of it.
+2. **Prove it reproduces** — `ci/record-bug.sh --repeat 3` must end on the same *screen* three times
+   (labels only: clock and build stamp stripped, or every run would "differ").
+3. **Prove the clip has a "before"** — the tool refuses to continue if the screen changed between
+   the readiness check and the first frame, and refuses an empty tree (a sleeping emulator looks
+   exactly like an app that renders nothing).
+4. **Look at it before sending** — open the first, middle and last still and describe exactly what
+   is on them. A clip was once sent that started on the Play Store with no "before": it proved
+   nothing and cost an hour.
+5. **Show it**, say what the expected behaviour is, and ask for a verdict. No fixing before the
+   answer.
+6. **Record the answer.** `confirmed` → fix it and point the row at the test that now guards it.
    `expected` → the row moves to `ACCEPTED-BEHAVIOUR.md` and the check stops flagging it. That
    second move is the important one: the suite must learn, not just the agent.
 

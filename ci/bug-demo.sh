@@ -29,7 +29,7 @@ SERIAL="${ANDROID_SERIAL:-emulator-5554}"
 PKG="com.momoslab.momosLauncher"
 ACT="com.momosLab.momosLauncher.Launcher"
 
-TITLE=""; KEYS=""; SCRIPT=""; OUT=""
+TITLE=""; KEYS=""; SCRIPT=""; OUT=""; KEEP_FRAMES=""
 GAP=1.2; HOLD=2.0; WIDTH=960; SECONDS_CAP=20
 # A clip that does not reproduce is not evidence. With --repeat N the same steps run N times and
 # the final screen must hash the same every time; if it does not, this exits 1 instead of handing
@@ -48,6 +48,7 @@ while [ $# -gt 0 ]; do
     --width)   WIDTH="$2"; shift 2 ;;
     --seconds) SECONDS_CAP="$2"; shift 2 ;;
     --repeat)  REPEAT="$2"; shift 2 ;;
+    --keep-frames) KEEP_FRAMES="$2"; shift 2 ;;
     *) echo "usage: $0 --title TEXT (--keys \"UP UP\" | --script FILE) [options]" >&2; exit 2 ;;
   esac
 done
@@ -67,6 +68,10 @@ command -v python3 >/dev/null || { echo "bug-demo: python3 missing (frames-to-gi
 
 # --- bring the app up exactly as the walk does, or the clip shows the wrong thing ------------
 front() { adbs shell dumpsys window 2>/dev/null | grep -m1 'mCurrentFocus'; }
+# The emulator sleeps. A sleeping device answers a11y with an empty tree and screenshots with
+# black, which looks exactly like "the app renders nothing" - measured 2026-11-01.
+adbs shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+sleep 0.8
 adbs shell input keyevent BACK >/dev/null 2>&1
 adbs shell am force-stop "$PKG" >/dev/null 2>&1
 sleep 0.6
@@ -100,6 +105,39 @@ DIR="$(mktemp -d)"
 STOP="$DIR/.stop"
 log "capturing frames into $DIR"
 
+# What the screen looked like before any key: the clip is only evidence if it starts here and
+# ends somewhere else. Dumped with the same noise filter the repeat check uses, because the raw
+# XML carries the clock.
+home_labels() {
+  adbs shell uiautomator dump /sdcard/start.xml >/dev/null 2>&1
+  adbs shell cat /sdcard/start.xml 2>/dev/null > "$DIR/start.xml"
+  python3 - "$DIR/start.xml" <<'PY'
+import hashlib, re, sys
+xml = open(sys.argv[1], errors="replace").read()
+noise = [re.compile(r"\d{1,2}:\d{2}"), re.compile(r"^\d+$"),
+         re.compile(r"0\.0\.\d+-dev-[0-9a-f]+-\d+"),
+         re.compile(r"^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b.*", re.I)]
+labels = sorted({v.strip() for v in re.findall(r'(?:text|content-desc)="([^"]*)"', xml)
+                 if v.strip() and not any(p.search(v) for p in noise)})
+print(hashlib.sha256("|".join(labels).encode()).hexdigest()[:12])
+PY
+}
+START_STATE=""
+for _ in 1 2 3; do
+  START_STATE="$(home_labels)"
+  # e3b0c442... is sha256 of the EMPTY string: an empty tree, not a real screen. The header tile
+  # must be in it, or the device is asleep / the app is not drawn and there is nothing to record.
+  if [ -n "$START_STATE" ] && [ "$START_STATE" != "e3b0c44298fc" ]; then break; fi
+  log "empty accessibility tree - waking the device and relaunching"
+  adbs shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1; sleep 1
+  adbs shell am start -n "$PKG/$ACT" >/dev/null 2>&1; sleep 2
+done
+[ -n "$START_STATE" ] && [ "$START_STATE" != "e3b0c44298fc" ] || {
+  echo "bug-demo: FAIL - the screen is blank (device asleep or the app is not drawn)." >&2
+  echo "            Wake the emulator and try again; do not send a clip of a blank screen." >&2
+  exit 1; }
+log "starting state: $START_STATE"
+
 (
   i=0
   : > "$DIR/timings.txt"
@@ -120,6 +158,16 @@ log "capturing frames into $DIR"
 CAP_PID=$!
 
 sleep 1.0
+# The screen must still be the one we recorded a moment ago. If a system dialog or another app
+# took over between the check and the first frame, the clip has no "before" and is not evidence -
+# this is exactly how a clip ends up starting on the Play Store with nobody noticing.
+NOW_STATE="$(home_labels)"
+if [ "$NOW_STATE" != "$START_STATE" ]; then
+  echo "bug-demo: FAIL - the screen changed before the first key ($START_STATE -> $NOW_STATE)." >&2
+  echo "            Something else took the screen; relaunch and try again." >&2
+  touch "$STOP"; wait "$CAP_PID" 2>/dev/null || true
+  exit 1
+fi
 # every press is timestamped: the assembler prints the key on the frames it affects, so a clip of
 # a screen that never changes still shows that we *did* press something
 : > "$DIR/keys.txt"
@@ -165,8 +213,15 @@ json.dump(out, open(os.path.join(d, "timings.json"), "w"))
 print(f"bug-demo: {len(out)} frames captured")
 PY
 
-python3 "$HERE/frames-to-gif.py" --dir "$DIR" --title "$TITLE" --out "$OUT" --width "$WIDTH" \
-  --keys-file "$DIR/keys.txt" --max-seconds "$SECONDS_CAP" || { echo "bug-demo: assembly failed (frames left in $DIR)" >&2; exit 1; }
+if [ -n "$KEEP_FRAMES" ]; then
+  # hand the raw material to whatever will encode it (the encoder lives where ffmpeg does)
+  rm -rf "$KEEP_FRAMES"
+  cp -r "$DIR" "$KEEP_FRAMES"
+  echo "bug-demo: frames kept in $KEEP_FRAMES"
+else
+  python3 "$HERE/frames-to-gif.py" --dir "$DIR" --title "$TITLE" --out "$OUT" --width "$WIDTH" \
+    --keys-file "$DIR/keys.txt" --max-seconds "$SECONDS_CAP" || { echo "bug-demo: assembly failed (frames left in $DIR)" >&2; exit 1; }
+fi
 
 rm -rf "$DIR"
 
@@ -175,6 +230,7 @@ rm -rf "$DIR"
 # is a rumour: this is what stops me handing over a clip and calling it a bug.
 if [ "$REPEAT" -gt 1 ]; then
   first=""
+  REPDIR="$(mktemp -d)"
   for n in $(seq 1 "$REPEAT"); do
     adbs shell am force-stop "$PKG" >/dev/null 2>&1; sleep 0.6
     adbs shell am start -n "$PKG/$ACT" >/dev/null 2>&1; sleep 3
@@ -187,14 +243,32 @@ if [ "$REPEAT" -gt 1 ]; then
     fi
     sleep 1
     adbs shell uiautomator dump /sdcard/rep.xml >/dev/null 2>&1
-    h=$(adbs shell cat /sdcard/rep.xml 2>/dev/null | sha256sum | cut -d' ' -f1)
+    adbs shell cat /sdcard/rep.xml 2>/dev/null > "$REPDIR/rep-$n.xml"
+    # Compare the *screen*, not the raw XML: the tree carries the clock, the date and the build
+    # stamp, so hashing it reports "not reproducible" for two runs that look identical (measured
+    # 2026-11-01: three runs of UP,OK all ended on Play Protect, three different XML hashes).
+    h=$(python3 - "$REPDIR/rep-$n.xml" <<'PY'
+import hashlib, re, sys
+xml = open(sys.argv[1], errors="replace").read()
+noise = [re.compile(r"\d{1,2}:\d{2}"), re.compile(r"^\d+$"),
+         re.compile(r"0\.0\.\d+-dev-[0-9a-f]+-\d+"),
+         re.compile(r"^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b.*", re.I)]
+labels = sorted({v.strip() for v in re.findall(r'(?:text|content-desc)="([^"]*)"', xml)
+                 if v.strip() and not any(p.search(v) for p in noise)})
+print(hashlib.sha256("|".join(labels).encode()).hexdigest()[:12])
+PY
+)
     printf 'bug-demo: run %s ended on %s\n' "$n" "${h:0:12}"
+    # An empty hash is not "reproducible", it is "we could not look" - and a check that passes on
+    # an empty value is worse than no check.
+    [ -n "$h" ] || { echo "bug-demo: FAIL - could not read the screen after run $n" >&2; rm -rf "$REPDIR"; exit 1; }
     [ -z "$first" ] && first="$h"
     if [ "$h" != "$first" ]; then
       echo "bug-demo: NOT REPRODUCIBLE - the final screen differs between runs; do not call this a bug yet" >&2
       exit 1
     fi
   done
+  rm -rf "$REPDIR"
   echo "bug-demo: reproduces ($REPEAT/$REPEAT identical final screens)"
 fi
 
