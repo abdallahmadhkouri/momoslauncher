@@ -191,21 +191,29 @@ Drawer {
                             }
                         }
                         onTextEdited: {
-                            if (cityTextField.length === 0)
+                            if (cityTextField.length === 0) {
+                                cityDebounce.stop();
                                 dataModel.cityModel.clear();
-                            else {
-                                pane2.busy = dataModel.autocompleteLoading;
+                            } else {
                                 pane2.finished = false;
-                                //                        dataModel.fetchAutocomplete(cityTextField.text)
-                                Qt.callLater(dataModel.fetchAutocomplete, text);
+                                cityDebounce.restart();
                             }
                         }
+                    }
+                    // One request per pause, not one per keystroke.
+                    Timer {
+                        id: cityDebounce
+
+                        interval: 300
+                        repeat: false
+
+                        onTriggered: dataModel.fetchAutocomplete(cityTextField.text)
                     }
                     Loader {
                         id: popupLdr
 
                         anchors.horizontalCenter: parent.horizontalCenter
-                        sourceComponent: pane2.busy ? busy_component : lv_component
+                        sourceComponent: dataModel.autocompleteLoading ? busy_component : lv_component
                     }
                     Component {
                         id: busy_component
@@ -235,7 +243,7 @@ Drawer {
 
                                 // Accessibility (2026-10-10, P1)
                                 Accessible.role: Accessible.ListItem
-                                Accessible.name: model.city
+                                Accessible.name: model.label
                                 Accessible.focusable: true
 
                                 color: "transparent"
@@ -249,7 +257,7 @@ Drawer {
                                     color: textColor
                                     font.pixelSize: 15
                                     leftPadding: 18
-                                    text: model.city
+                                    text: model.label
                                     verticalAlignment: Text.AlignVCenter
                                     wrapMode: Text.Wrap
                                 }
@@ -260,11 +268,13 @@ Drawer {
 
                             Keys.onPressed: function (event) {
                                 if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
-                                    dataModel.cityLat = "";
-                                    dataModel.cityLng = "";
-                                    cityTextField.text = dataModel.cityModel.get(citiesListView.currentIndex).city; //citiesListView.currentItem.txt.text
-                                    dataModel.city = dataModel.cityModel.get(citiesListView.currentIndex).city;// citiesListView.currentItem.txt.text
-                                    dataModel.getPlaceDetails(dataModel.cityModel.get(citiesListView.currentIndex).placeId);
+                                    if (citiesListView.currentIndex < 0 || citiesListView.currentIndex >= dataModel.cityModel.count)
+                                        return;
+                                    // The geocoder already returned the coordinates: one
+                                    // lookup, no follow-up request, no empty lat/lng.
+                                    var chosen = dataModel.cityModel.get(citiesListView.currentIndex);
+                                    dataModel.selectCity(citiesListView.currentIndex);
+                                    cityTextField.text = chosen.city;
                                     pane2.finished = true;
                                     event.accepted = true;
                                 } else if (event.key === TeleCommande.up) {
