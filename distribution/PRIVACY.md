@@ -37,7 +37,8 @@ hosts and nothing else:
 |---|---|---|
 | `geocoding-api.open-meteo.com` | turning the city you type in Settings into a name and coordinates | the text you type in the city field |
 | `ipwho.is` | guessing your country and city on first run, so the widgets are not empty | the IP address the request comes from; nothing of ours is added |
-| `api.openweathermap.org` | the weather widget | the city name you chose, plus a fixed app key shared by every install |
+| `api.openweathermap.org` | the weather widget | the coordinates of the city you chose (or its name, if no coordinates are known), plus a fixed app key shared by every install |
+| `api.aladhan.com` | the prayer-times widget | the coordinates of the city you chose, and the date |
 
 No account, cookie, advertising or analytics identifier is attached to any of these requests. The app
 asks for **no location permission** and never reads the device's own location service: the first-run
