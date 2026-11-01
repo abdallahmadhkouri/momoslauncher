@@ -1,6 +1,6 @@
 # MomosLauncher — privacy policy
 
-_Last updated: 2026-10-30 · applies to the beta builds distributed outside Google Play_
+_Last updated: 2026-11-01 · applies to the beta builds distributed outside Google Play_
 
 MomosLauncher is a home screen for Android TV. It has no accounts, no advertising, no analytics
 and no crash reporting. This page lists every permission it asks for, and what each one is used
@@ -29,18 +29,30 @@ staying behind as a dead tile.
 
 ## Network
 
-The current beta declares **no** `INTERNET` permission: it cannot reach the network at all. All
-widgets and settings are computed and stored on the device.
+The build **does** declare `INTERNET`: the Qt Android toolchain adds it at build time, not a line in
+the manifest, which is why an earlier version of this page could say otherwise. It is used for these
+hosts and nothing else:
+
+| Host | Used for | What leaves the device |
+|---|---|---|
+| `geocoding-api.open-meteo.com` | turning the city you type in Settings into a name and coordinates | the text you type in the city field |
+| `ipwho.is` | guessing your country and city on first run, so the widgets are not empty | the IP address the request comes from; nothing of ours is added |
+| `api.openweathermap.org` | the weather widget | the city name you chose, plus a fixed app key shared by every install |
+
+No account, cookie, advertising or analytics identifier is attached to any of these requests. The app
+asks for **no location permission** and never reads the device's own location service: the first-run
+guess comes from the public IP address alone, and it is skipped for good as soon as you pick a
+country or a city yourself. That choice is stored on the device and is never sent anywhere — only the
+city name is, to the weather host above.
 
 Two things are planned, and this policy will be updated **before** either ships:
 
 - **Background images.** The source already contains a list of optional background images hosted on
-  a Firebase Realtime Database. It cannot be reached in the current build (no `INTERNET`
-  permission). If it is enabled, the app will download only images, and only from that one host —
-  no account, no identifier, no upload.
-- **In-app updates.** The app will request `INTERNET` to fetch a small version file and, if you
-  choose to update, an APK. That request carries no identifier beyond what any HTTP request carries,
-  and the update is only downloaded when you tap it.
+  a Firebase Realtime Database. If it is enabled, the app will download only images, and only from
+  that one host — no account, no identifier, no upload.
+- **In-app updates.** The app will fetch a small version file and, if you choose to update, an APK.
+  That request carries no identifier beyond what any HTTP request carries, and the update is only
+  downloaded when you tap it.
 
 ## What is stored, and where
 
