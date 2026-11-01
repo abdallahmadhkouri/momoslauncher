@@ -658,13 +658,17 @@ stages:
     # The url is left empty on purpose: filling it is the act of publishing.
     - |
       python3 - "$version_name" "$version_code" <<'PY' > public/version.json
-      import hashlib, json, sys, datetime, pathlib
+      import hashlib, json, os, sys, datetime, pathlib
       version, code = sys.argv[1], sys.argv[2]
+      base = os.environ.get("CI_PAGES_URL", "").rstrip("/")
       files = []
       for p in sorted(pathlib.Path("public").glob("momoslauncher-*.apk")):
           files.append({
               "abi": p.stem.split("-", 1)[1],
               "name": p.name,
+              # absolute url: the landing page uses it as-is, and the in-app updater needs a
+              # url that works from a TV with no page context.
+              "url": f"{base}/{p.name}" if base else p.name,
               "size": p.stat().st_size,
               "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
           })
@@ -672,12 +676,28 @@ stages:
           "version": version,
           "code": int(code),
           "date": datetime.date.today().isoformat(),
-          "url": "",
+          "base": base,
+          "url": next((f["url"] for f in files if f["abi"] == "armv7"), ""),
           "sha256": next((f["sha256"] for f in files if f["abi"] == "armv7"), ""),
           "feedback": "",
           "files": files,
       }, indent=2))
       PY
+    # Downloader (the app every Android TV owner sideloads with) can import a list of favourites
+    # from one URL. One line per entry: URL, then an optional name.
+    - |
+      if [ -n "${CI_PAGES_URL:-}" ]; then
+        : > public/favorites.txt
+        for ABI in armv7 arm64_v8a; do
+          label="MomosLauncher beta (32-bit)"
+          [ "$ABI" = "arm64_v8a" ] && label="MomosLauncher beta (64-bit)"
+          printf '%s/momoslauncher-%s.apk %s\n' "${CI_PAGES_URL%/}" "$ABI" "$label" >> public/favorites.txt
+        done
+        cat public/favorites.txt
+      fi
+    # The privacy policy, rendered from the one markdown source, so the landing page can link it.
+    - python3 ci/md-to-html.py distribution/PRIVACY.md > public/privacy.html
+    - 'test -s public/privacy.html || { echo "FATAL: the privacy page came out empty"; exit 1; }'
     - cat public/version.json
     - ls -l public/
   # Pages publishes `public/` on every run of this job. The site's visibility is decided in
