@@ -138,6 +138,10 @@ Drawer {
                             dataModel.selectedCountry = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).name;
                             dataModel.selectedCountryIndex = currentIndex;
                             dataModel.selectedCountryCode = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).countryCode;
+                            // A city in the country we just left is not a location any more:
+                            // clear it rather than showing Tunisian prayer times in France.
+                            if (dataModel.cityCountryCode !== "" && dataModel.cityCountryCode !== dataModel.selectedCountryCode)
+                                dataModel.clearCity();
                         }
                         firstModelLoad = false;
                     }
