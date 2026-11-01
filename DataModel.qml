@@ -12,6 +12,8 @@ Item {
     property string city: ""
     property string cityLat: ""
     property string cityLng: ""
+    // The country the chosen city belongs to, so changing the country can clear it.
+    property string cityCountryCode
     property alias cityModel: cityModel
     property bool firstLaunch: true
     property alias gradColor1: mainSettings.gradColor1
@@ -186,8 +188,17 @@ Item {
         modelData.city = place.city;
         modelData.cityLat = place.lat;
         modelData.cityLng = place.lng;
+        modelData.cityCountryCode = place.countryCode || modelData.selectedCountryCode;
         // A chosen city outranks IP geolocation, and must survive a reboot.
         modelData.manualCountry = true;
+    }
+    function clearCity() {
+        // Called when the country changes: the widgets must show nothing rather than
+        // the weather and the prayer times of a city in the country we just left.
+        modelData.city = "";
+        modelData.cityLat = "";
+        modelData.cityLng = "";
+        modelData.cityCountryCode = "";
     }
 
     Settings {
@@ -195,6 +206,7 @@ Item {
 
         property int backgroundType
         property alias city: modelData.city
+        property alias cityCountryCode: modelData.cityCountryCode
         property alias cityLat: modelData.cityLat
         property alias cityLng: modelData.cityLng
         property alias firstLaunch: modelData.firstLaunch
