@@ -176,6 +176,30 @@ stages:
       - qmllint.log
 
 # ─────────────────────────────────────────────────────────────────────────────
+# EXTERNAL ENDPOINTS — the services the location settings and both widgets use
+#
+# Every one of them has died once already and none of those failures was visible
+# anywhere: the emulator has no network, so the walk cannot see a dead provider,
+# and on a TV it looks like an empty list nobody is watching. This job probes the
+# same URLs the app builds (read out of the sources, not retyped) and turns a
+# provider change into a red job — the failure mode that cost days twice.
+#
+# allow_failure: true is deliberate. Third-party uptime must not block a merge,
+# but the night before a release is exactly when nobody wants to discover that
+# the geocoder changed shape.
+# ─────────────────────────────────────────────────────────────────────────────
+"External endpoints (live)":
+  stage: test
+  timeout: 10 minutes
+  allow_failure: true
+  script:
+    - python3 ci/check-endpoints.py
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - when: manual
+
+# ─────────────────────────────────────────────────────────────────────────────
 # MAINTENANCE — weekly, opt-in by variable, never on a normal push
 # ─────────────────────────────────────────────────────────────────────────────
 
