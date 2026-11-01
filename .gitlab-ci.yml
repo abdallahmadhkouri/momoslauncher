@@ -622,10 +622,11 @@ stages:
       when: on_failure
     - when: never
 
-# ── testers build: everything needed to hand the app to a stranger, in one artifact ─────────
-# Deliberately does NOT publish anything. It builds the two ABIs a TV box can need, hashes
-# them, and assembles the landing page + version.json into `dist/` so the whole thing can be
-# dropped on any host (GitLab Pages, Cloudflare Pages, a cheap VPS) in one move.
+# ── testers build + Pages: everything needed to hand the app to a stranger, in one job ──────
+# The repository stays PRIVATE. This job publishes `public/` to GitLab Pages, whose visibility
+# is a project setting: "Only project members" today (the site exists but nobody outside can
+# open it), "Everyone" the day a link is shared. Verified in the GitLab docs: a private project
+# can serve Pages to logged-out visitors; a private project's *releases* cannot.
 # Manual only: nothing here runs unless someone presses it.
 "Testers build (APK + landing page)":
   stage: deploy
@@ -634,7 +635,7 @@ stages:
   script:
     - 'test -s android/debug.keystore || { echo "FATAL: android/debug.keystore is missing - a rotating key would wipe every tester on the next install"; exit 1; }'
     - mkdir -p ~/.android && cp android/debug.keystore ~/.android/debug.keystore
-    - rm -rf dist build-armv7 build-arm64_v8a && mkdir -p dist
+    - rm -rf public build-armv7 build-arm64_v8a && mkdir -p public
     - |
       for ABI in armv7 arm64_v8a; do
         output=$(BUILD_ARCH=$ABI qt-cmake . -G Ninja -B build-$ABI -DCMAKE_BUILD_TYPE=Debug \
@@ -643,18 +644,18 @@ stages:
         version_name=$(printf '%s' "$raw_version" | cut -d' ' -f1);
         version_code=$(printf '%s' "$raw_version" | sed -n 's/.*code \([0-9]*\)).*/\1/p');
         cmake --build build-$ABI;
-        cp build-$ABI/android-build/build/outputs/apk/debug/android-build-debug.apk "dist/momoslauncher-$ABI.apk";
+        cp build-$ABI/android-build/build/outputs/apk/debug/android-build-debug.apk "public/momoslauncher-$ABI.apk";
       done
       printf 'version %s code %s\n' "$version_name" "$version_code"
-    - cp distribution/landing/index.html dist/index.html
+    - cp distribution/landing/index.html public/index.html
     # version.json is what the landing page reads, and what an in-app updater would read later.
     # The url is left empty on purpose: filling it is the act of publishing.
     - |
-      python3 - "$version_name" "$version_code" <<'PY' > dist/version.json
+      python3 - "$version_name" "$version_code" <<'PY' > public/version.json
       import hashlib, json, sys, datetime, pathlib
       version, code = sys.argv[1], sys.argv[2]
       files = []
-      for p in sorted(pathlib.Path("dist").glob("momoslauncher-*.apk")):
+      for p in sorted(pathlib.Path("public").glob("momoslauncher-*.apk")):
           files.append({
               "abi": p.stem.split("-", 1)[1],
               "name": p.name,
@@ -671,13 +672,16 @@ stages:
           "files": files,
       }, indent=2))
       PY
-    - cat dist/version.json
-    - ls -l dist/
+    - cat public/version.json
+    - ls -l public/
+  # Pages publishes `public/` on every run of this job. The site's visibility is decided in
+  # Settings > General > Visibility (Pages), not here.
+  pages: true
   artifacts:
     name: "testers-$CI_COMMIT_SHORT_SHA"
     expire_in: 1 month
     paths:
-      - dist/
+      - public/
   rules:
     - if: $CI_COMMIT_TAG
       when: never
