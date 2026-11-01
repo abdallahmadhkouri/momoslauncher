@@ -20,6 +20,23 @@ Practical reading: a direct APK works normally today in France and Tunisia, and 
 later only with developer verification or the advanced flow. This does not block the first
 wave — it decides that the wave must be small, deliberate and personal.
 
+## How it is served today: GitLab Pages, code private
+
+The repository stays **private**. The `Testers build` job publishes its `public/` folder to
+GitLab Pages, and the site's visibility is a project setting, not a repository setting:
+
+| `pages_access_level` | Anonymous visitor |
+|---|---|
+| `private` (today) | `302` to a GitLab login — the site exists, nobody outside can open it |
+| `public` | `200` — page, `version.json`, `favorites.txt`, `privacy.html` and both APKs |
+
+Verified end to end on 2026-11-02: the downloaded APK's SHA-256 matched the one published in
+`version.json` byte for byte, `favorites.txt` listed both ABIs, and `privacy.html` rendered from
+`PRIVACY.md`. The switch was then set back to `private`, so nothing is public at rest.
+
+That site is also what an in-app updater will read (`version.json`), which is why it beats
+Obtainium on a TV: no third app, no URL typed twice.
+
 ## Channels, in the order that actually gets installs
 
 | Channel | What the tester does | Update path | What it needs from us | Reality |
