@@ -43,7 +43,10 @@ connect() {
   # the runner could not).
   adb disconnect "$ADDR" >/dev/null 2>&1 || true
   timeout 15 adb connect "$ADDR" >/dev/null 2>&1 || true
-  timeout 20 ads get-state 2>/dev/null | grep -q device
+  # `timeout` runs a BINARY, not a shell function: `timeout 20 ads get-state` silently failed
+  # ("No such file or directory", stderr swallowed) and made every healthy box look dead for
+  # three runs on 2026-11-01. Call adb directly here.
+  timeout 20 adb -s "$ADDR" get-state 2>/dev/null | grep -q device
 }
 
 # A box that is mid-boot answers nothing, exactly like a box that is off. Retry before deciding,
@@ -90,8 +93,14 @@ UPTIME="$(ads shell cat /proc/uptime 2>/dev/null | awk '{print int($1)}')"
 log "uptime at measurement: ${UPTIME:-?}s"
 
 chmod +x ./launchTimeCalculator.sh 2>/dev/null || true
+# The calculator takes host and port separately and appends `:PORT` itself, so handing it
+# "192.168.8.195:5555" produces "192.168.8.195:5555:5555" and it waits for a device that cannot
+# exist (measured 2026-11-01 23:27).
+HOST_ONLY="${ADDR%%:*}"
+PORT_ONLY="${ADDR##*:}"
+[ "$PORT_ONLY" = "$ADDR" ] && PORT_ONLY=5555
 set -o pipefail
-./launchTimeCalculator.sh "$ADDR" 2>&1 | tee -a launchTimeStats.txt
+./launchTimeCalculator.sh "$HOST_ONLY" "$PORT_ONLY" 2>&1 | tee -a launchTimeStats.txt
 RC=$?
 
 MEDIAN=$(cat median_time.txt 2>/dev/null || true)
