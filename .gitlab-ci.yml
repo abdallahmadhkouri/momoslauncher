@@ -699,14 +699,16 @@ stages:
     - 'test -s /srv/secure/play-service-account.json || { echo "FATAL: /srv/secure/play-service-account.json is missing on the runner"; exit 1; }'
     - 'test -n "${SUPPLY_PACKAGE_NAME:-}" || { echo "FATAL: SUPPLY_PACKAGE_NAME is not set"; exit 1; }'
     - fastlane supply --track internal --aab momoslauncher_arm64_v8a.aab --json_key /srv/secure/play-service-account.json --package_name "$SUPPLY_PACKAGE_NAME"
-  # Creating a vX.Y.Z tag IS the release: build, sign and upload run without a second press.
-  # The internal track is the only target while the app is pre-production, so a bad build
-  # costs one burned version code - the next tag takes the next one. PLAY_STOP=1 is the
-  # kill switch for a tag you do not want published.
+  # PLAY IS PARKED (Saif, 2026-11-01): the developer account was closed for inactivity, so every
+  # upload returns 403 and an automatic job would paint every tag red for a reason nobody can
+  # fix from here. A tag still builds and signs the AABs; publishing to Play is now a deliberate
+  # press, and it becomes automatic again the day a working account exists.
+  allow_failure: true
   rules:
     - if: '$PLAY_STOP == "1"'
       when: never
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+      when: manual
 
 # One-time migration: pull the release keystore and the Play service-account JSON out of
 # GitLab secure files and park them on the runner, root-only. Run it once by hand, then
