@@ -386,35 +386,41 @@ stages:
     - 'test -n "$TV_BOX_ADDR" || { echo "FATAL: TV_BOX_ADDR is not set"; exit 1; }'
     - VERSION_NM=$(cat version_name.txt)
     - 'echo "$VERSION_NM"'
-    # A box that is simply switched off must be a note, not a red pipeline (Saif, 2026-10-28).
-    # Reachability is therefore probed BEFORE the calculator: if the box does not answer, this
-    # job says so and exits green. Everything that happens WITH the box reachable - a failed
-    # install, a crash, no measurement - still fails, because that is a real problem.
-    - 'timeout 15 adb connect "$TV_BOX_ADDR" >/dev/null 2>&1 || true'
+    # A box that is simply switched off must be a note, not a red pipeline (Saif, 2026-10-28):
+    # ci/box-measure.sh probes first and exits 3, which this job turns into a green run with a
+    # perf_result.txt that says "measured: no" - a gap in the history, not a fast night.
+    # Everything that happens WITH the box reachable - a failed install, a crash, no numbers -
+    # still fails, because that is a real problem.
+    # Measurement conditions, pinned (Saif, 2026-11-01): the box is rebooted, settles, and only
+    # then is the app relaunched 25 times. Without that, a number taken on an uptime of three days
+    # and one taken ten minutes after boot are not comparable, which makes a ratchet meaningless.
+    # ci/box-measure.sh writes median, min and the uptime into perf_result.txt.
+    - 'echo "$VERSION_NM" > launchTimeStats.txt'
+    - 'chmod +x ci/box-measure.sh'
     - |
-      if ! timeout 20 adb -s "$TV_BOX_ADDR" get-state >/dev/null 2>&1; then
-        echo "box unreachable at $TV_BOX_ADDR - it is off or off the LAN; nothing measured tonight"
+      set +e
+      ci/box-measure.sh "$TV_BOX_ADDR" "$VERSION_NM" 2>&1 | tee -a launchTimeStats.txt
+      RC=${PIPESTATUS[0]}
+      set -e
+      echo "box-measure exit: $RC"
+      if [ "$RC" = "3" ]; then
+        echo "box unreachable - noted in perf_result.txt, not a red pipeline (owner's rule)"
         exit 0
       fi
-    - echo "$VERSION_NM" > launchTimeStats.txt
-    - APK_SIZE=$(ls -l momoslauncher_armv7.apk | awk '{print $5}')
-    - echo "$APK_SIZE bytes" | tee -a launchTimeStats.txt
-    - chmod +x ./launchTimeCalculator.sh
-    # tee, not '>>': install result, warnings and measurements must be visible in the log
-    # while the artifact keeps the whole run. pipefail stops tee from masking a failure.
-    - 'set -o pipefail; ./launchTimeCalculator.sh "$TV_BOX_ADDR" 2>&1 | tee -a launchTimeStats.txt'
-    - MEDIAN=$(cat median_time.txt)
-    - MINIMUM=$(cat min_time.txt)
-    - echo "Median is $MEDIAN ms"
-    - echo "Minimum is $MINIMUM ms"
-    # Written to an artifact BEFORE reporting: a failed report can never lose a run.
-    # Publishing is the VPS reporter's job (issue #9), so no token lives on this runner.
-    - 'echo "$VERSION_NM | $APK_SIZE b | Median : $MEDIAN ms | Minimum: $MINIMUM ms | commit: $CI_COMMIT_SHORT_SHA" > perf_result.txt'
-    # Compare against the accepted baseline instead of only printing the number. Report-only for
-    # now: a brand-new red gate on a nightly is noise, not information.
-    - 'python3 ci/perf-ratchet.py --box --current perf_result.txt || true'
-    - 'python3 ci/perf_history.py --append perf_result.txt --csv ci/perf-history.csv || true'
-    - 'python3 ci/perf_history.py --report --csv ci/perf-history.csv || true'
+      if [ "$RC" != "0" ]; then
+        echo "measurement failed with the box reachable - that is a real failure"
+        exit 1
+      fi
+    - 'echo "--- perf_result.txt:"; cat perf_result.txt'
+    # Ratchet and history only when something was really measured; a gap stays a gap.
+    - |
+      if grep -q "measured: yes" perf_result.txt 2>/dev/null; then
+        python3 ci/perf-ratchet.py --box --current perf_result.txt || true
+        python3 ci/perf_history.py --append perf_result.txt --csv ci/perf-history.csv || true
+        python3 ci/perf_history.py --report --csv ci/perf-history.csv || true
+      else
+        echo "no measurement this run - nothing to compare, nothing to record"
+      fi
 
   artifacts:
     paths:

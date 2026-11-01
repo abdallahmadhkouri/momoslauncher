@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Measure launch time on the real TV box — always from the same starting point.
+#
+# Why the reboot: the calculator relaunches the app 25 times on a box that may have been up for
+# days. RAM pressure, background services and caches drift with uptime, so a number taken today
+# and a number taken next week measure the device's mood as much as the app. Rebooting first, then
+# settling, makes every run comparable to every other one — which is the only way a perf ratchet
+# can mean anything. The uptime is written into the result so a future comparison can refuse two
+# numbers that were not taken under the same conditions.
+#
+# The owner's rule still holds: a box that is switched off is a NOTE, not a red pipeline. In that
+# case this exits 3 with a result file that says MEASURED: no, so a gap in the history is visible
+# instead of looking like a fast night.
+#
+# usage:  ci/box-measure.sh <addr[:port]> <version> [--no-reboot] [--settle 60]
+# exit:   0 = measured, 1 = reachable but the measurement failed, 3 = box unreachable
+set -uo pipefail
+
+ADDR="${1:?usage: box-measure.sh <addr> <version> [--no-reboot] [--settle N]}"
+VERSION="${2:?usage: box-measure.sh <addr> <version> [--no-reboot] [--settle N]}"
+REBOOT=1
+SETTLE=60
+shift 2
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-reboot) REBOOT=0; shift ;;
+    --settle)    SETTLE="$2"; shift 2 ;;
+    *) echo "box-measure: unknown option $1" >&2; exit 2 ;;
+  esac
+done
+
+log() { echo "[box-measure $(date +%H:%M:%S)] $*"; }
+ads() { adb -s "$ADDR" "$@" </dev/null; }
+
+write_result() {   # write_result <measured: yes|no> <median> <min> <uptime> <note>
+  echo "$VERSION | $(ls -l momoslauncher_armv7.apk 2>/dev/null | awk '{print $5}') b | Median : $2 ms | Minimum: $3 ms | commit: ${CI_COMMIT_SHORT_SHA:-local} | measured: $1 | uptime_s: $4 | $5" > perf_result.txt
+}
+
+connect() {
+  timeout 15 adb connect "$ADDR" >/dev/null 2>&1 || true
+  timeout 20 ads get-state 2>/dev/null | grep -q device
+}
+
+if ! connect; then
+  log "box unreachable at $ADDR - it is off or off the LAN; nothing measured this run"
+  write_result no "" "" "" "unreachable"
+  exit 3
+fi
+
+if [ "$REBOOT" = "1" ]; then
+  log "rebooting the box so the measurement starts from the same state every time"
+  ads reboot >/dev/null 2>&1 || true
+  # A TCP adb connection does not survive a reboot; drop it and re-establish until the device is
+  # back and finished booting.
+  adb disconnect "$ADDR" >/dev/null 2>&1 || true
+  sleep 15
+  BOOTED=0
+  for _ in $(seq 1 60); do
+    if connect && [ "$(ads shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+      BOOTED=1; break
+    fi
+    sleep 3
+  done
+  if [ "$BOOTED" != "1" ]; then
+    log "FATAL: the box did not come back after the reboot"
+    write_result no "" "" "" "no-boot-after-reboot"
+    exit 1
+  fi
+  log "booted; settling ${SETTLE}s (the launcher and the system services need to stop churning)"
+  sleep "$SETTLE"
+else
+  log "--no-reboot: measuring on the current state (uptime will say what that was)"
+fi
+
+UPTIME="$(ads shell cat /proc/uptime 2>/dev/null | awk '{print int($1)}')"
+log "uptime at measurement: ${UPTIME:-?}s"
+
+chmod +x ./launchTimeCalculator.sh 2>/dev/null || true
+set -o pipefail
+./launchTimeCalculator.sh "$ADDR" 2>&1 | tee -a launchTimeStats.txt
+RC=$?
+
+MEDIAN=$(cat median_time.txt 2>/dev/null || true)
+MINIMUM=$(cat min_time.txt 2>/dev/null || true)
+if [ -z "$MEDIAN" ] || [ -z "$MINIMUM" ]; then
+  log "FATAL: the box answered but produced no measurement (calculator rc=$RC) - that is a real failure"
+  write_result no "" "" "${UPTIME:-}" "no-numbers"
+  exit 1
+fi
+
+log "Median is $MEDIAN ms | Minimum is $MINIMUM ms | uptime ${UPTIME}s"
+write_result yes "$MEDIAN" "$MINIMUM" "${UPTIME:-}" "ok"
+exit 0
