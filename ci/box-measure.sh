@@ -46,8 +46,15 @@ connect() {
   timeout 20 ads get-state 2>/dev/null | grep -q device
 }
 
-if ! connect; then
-  log "box unreachable at $ADDR - it is off or off the LAN; nothing measured this run"
+# A box that is mid-boot answers nothing, exactly like a box that is off. Retry before deciding,
+# or every measurement taken shortly after a reboot is thrown away (measured 2026-11-01 23:12).
+CONNECTED=0
+for _ in $(seq 1 8); do
+  if connect; then CONNECTED=1; break; fi
+  sleep 5
+done
+if [ "$CONNECTED" != "1" ]; then
+  log "box unreachable at $ADDR - it is off, off the LAN, or still booting; nothing measured this run"
   write_result no "" "" "" "unreachable"
   exit 3
 fi
