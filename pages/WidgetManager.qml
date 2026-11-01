@@ -94,6 +94,10 @@ Item {
 
         SimpleWeather {
             city: dataModel.city
+            // Coordinates win: OpenWeatherMap resolves any point, but not every name
+            // the geocoder returns exists in its city table.
+            latitude: dataModel.cityLat
+            longitude: dataModel.cityLng
         }
     }
     Component {
