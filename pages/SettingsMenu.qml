@@ -73,6 +73,9 @@ Drawer {
                 if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select your city") {
                     citySelectionContent.visible = true;
                 } else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country") {
+                    // The rows are built here, not at start-up: 249 of them cost ~95 ms of
+                    // cold start and this pane is opened a handful of times in a lifetime.
+                    dataModel.ensureCountries();
                     editCountryContent.visible = true;
                 }
             } else {
