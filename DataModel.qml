@@ -55,12 +55,15 @@ Item {
     // Bumped on every keystroke so a slow answer to an old query cannot overwrite
     // the results of a newer one.
     property int cityRequestSeq: 0
+    // Temporary: what the last city search did, shown in the city pane while debugging.
+    property string citySearchDebug: ""
 
     function fetchAutocomplete(city) {
         var query = (city || "").trim();
         if (query.length < 2) {
             cityModel.clear();
             modelData.autocompleteLoading = false;
+            modelData.citySearchDebug = "query too short: '" + query + "'";
             return;
         }
 
@@ -71,6 +74,7 @@ Item {
         if (modelData.selectedCountryCode !== "")
             url += "&countryCode=" + encodeURIComponent(modelData.selectedCountryCode);
 
+        modelData.citySearchDebug = "GET " + url;
         var xhr = new XMLHttpRequest();
         xhr.open("GET", url);
         xhr.onreadystatechange = function () {
@@ -78,6 +82,7 @@ Item {
                 return;
             modelData.autocompleteLoading = false;
             if (xhr.status !== 200) {
+                modelData.citySearchDebug = "HTTP " + xhr.status + " | " + String(xhr.responseText).substring(0, 80);
                 console.log("City search failed: HTTP " + xhr.status);
                 return;
             }
@@ -85,6 +90,7 @@ Item {
             try {
                 results = JSON.parse(xhr.responseText).results || [];
             } catch (e) {
+                modelData.citySearchDebug = "unparseable: " + String(xhr.responseText).substring(0, 80);
                 console.log("City search: unreadable response");
                 return;
             }
@@ -107,6 +113,7 @@ Item {
                         "countryCode": r.country_code || ""
                     });
             }
+            modelData.citySearchDebug = cityModel.count + " result(s)";
         };
         xhr.send();
     }

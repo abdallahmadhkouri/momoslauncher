@@ -219,6 +219,15 @@ Drawer {
 
                         onTriggered: dataModel.fetchAutocomplete(cityTextField.text)
                     }
+                    Text {
+                        // Temporary debugging line: what the last city search did.
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: "#80FF80"
+                        font.pixelSize: 11
+                        text: dataModel.citySearchDebug
+                        width: parent.width * 0.9
+                        wrapMode: Text.Wrap
+                    }
                     Loader {
                         id: popupLdr
 
