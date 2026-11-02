@@ -15,6 +15,13 @@ Item {
     property string imgAuthor
     property string imgSource
 
+    // Living scene (backgroundType 3) — the procedural landscape. Coordinates come from the
+    // launcher's chosen city, so sunset is the user's sunset, not the server's.
+    property real sceneLat: 35.0
+    property real sceneLon: 9.0
+    property string sceneConditions: "clear"
+    property int sceneQuality: 1
+
     //    onGradColor1Changed: imgfadeInAnim.start()
     onGradColor2Changed: imgfadeInAnim.start()
     onImgSourceChanged: imgfadeInAnim.start()
@@ -23,7 +30,11 @@ Item {
         id: backgroundLoader
 
         anchors.fill: parent
-        sourceComponent: surface.backgroundType === 0 ? colorComponent : surface.backgroundType === 1 ? imageComponent : surface.backgroundType === 2 ? shaderComponent : colorComponent
+        sourceComponent: surface.backgroundType === 0 ? colorComponent
+                       : surface.backgroundType === 1 ? imageComponent
+                       : surface.backgroundType === 2 ? shaderComponent
+                       : surface.backgroundType === 3 ? livingComponent
+                       : colorComponent
     }
 
     // Color component
@@ -76,6 +87,19 @@ Item {
             }
         }
     }
+    // Living landscape
+    Component {
+        id: livingComponent
+
+        LivingScene {
+            anchors.fill: parent
+            conditions: surface.sceneConditions
+            lat: surface.sceneLat
+            lon: surface.sceneLon
+            quality: surface.sceneQuality
+        }
+    }
+
     NumberAnimation {
         id: imgfadeInAnim
 
