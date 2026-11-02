@@ -1,0 +1,13 @@
+{
+  "description": "Location: Choose City. Type a name, take the first suggestion, return home and let the widgets fetch.",
+  "steps": [
+    { "keys": ["UP", "OK", "DOWN", "DOWN", "OK"] },
+    { "capture": "city-open.png" },
+    { "keys": ["Tunis"] },
+    { "capture": "city-typed.png" },
+    { "keys": ["DOWN", "OK"] },
+    { "capture": "city-picked.png" },
+    { "keys": ["BACK", "BACK"] },
+    { "capture": "home-after.png" }
+  ]
+}

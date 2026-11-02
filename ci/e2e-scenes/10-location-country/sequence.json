@@ -1,0 +1,9 @@
+{
+  "description": "Location: Select Country. The pane must render the list and jump to the current country.",
+  "steps": [
+    { "keys": ["UP", "OK", "DOWN"] },
+    { "capture": "country-pane.png" },
+    { "keys": ["DOWN", "UP", "BACK"] },
+    { "capture": "country-closed.png" }
+  ]
+}
