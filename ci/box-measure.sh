@@ -18,6 +18,10 @@ set -uo pipefail
 
 ADDR="${1:?usage: box-measure.sh <addr> <version> [--no-reboot] [--settle N]}"
 VERSION="${2:?usage: box-measure.sh <addr> <version> [--no-reboot] [--settle N]}"
+# The CI variable is a bare IP (`TV_BOX_ADDR=192.168.8.195`). `adb connect` then registers the
+# device as "192.168.8.195:5555", so `adb -s 192.168.8.195` matches nothing and a healthy box is
+# reported unreachable - which is exactly what happened on the 01:07 nightly, 2026-11-02.
+case "$ADDR" in *:*) : ;; *) ADDR="$ADDR:5555" ;; esac
 REBOOT=1
 SETTLE=60
 shift 2
