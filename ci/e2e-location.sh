@@ -19,7 +19,7 @@ mkdir -p "$OUT"
 FAIL=0
 
 say() { printf '\n── %s ──\n' "$*"; }
-row() { printf '  %-48s %s\n' "$1" "$2"; }
+row() { printf '  %-48s %s\n' "$1" "${2:-}"; }
 bad() { row "$1" "FAIL ($2)"; FAIL=$((FAIL + 1)); }
 ok() { row "$1" "OK${2:+ ($2)}"; }
 cr() { printf '%s' "$1" | tr -d '\r'; }
@@ -52,18 +52,19 @@ sed 's/^/    /' "$OUT/replay/replay.log" 2>/dev/null | tail -12
 dump_texts() { grep -o 'text="[^"]*"' "$1" 2>/dev/null | sed 's/text=//' | tr '\n' ' '; }
 
 say "Select Country"
-CP="$OUT/replay/10-location-country/country-pane.png.xml"
+CP="$OUT/replay/10-location-country/country-pane.xml"
 ROWS=$(grep -o '<node[^>]*text="[^"]\+"' "$CP" 2>/dev/null | wc -l)
 if [ "$ROWS" -ge 8 ]; then ok "country rows rendered" "$ROWS visible text nodes"; else bad "country list" "only $ROWS text nodes (an empty pane renders none)"; fi
 if grep -qi 'Tunisia' "$CP" 2>/dev/null; then ok "list jumped to the current country (Tunisia visible)"; else row "list jumped to the current country" "no - the IP guess did not resolve a country"; fi
 
 say "Choose City: type-ahead"
-CT="$OUT/replay/11-location-city/city-typed.png.xml"
+CT="$OUT/replay/11-location-city/city-typed.xml"
 if grep -qi 'Tunis' "$CT" 2>/dev/null; then ok "typing produced suggestions"; else bad "city autocomplete" "no suggestion in the dump"; fi
 row "city pane text" "$(dump_texts "$CT" | cut -c1-160)"
 
-say "the app's own settings file"
-FILES="$(cr "$(adb -s "$SERIAL" shell "run-as $PKG find . -type f 2>/dev/null" | head -20)")"
+say "the app's own files (raw, unfiltered)"
+adb -s "$SERIAL" shell "run-as $PKG ls -laR . 2>&1" | head -40 | sed 's/^/  /'
+FILES="$(cr "$(adb -s "$SERIAL" shell "run-as $PKG find . -type f 2>/dev/null" | head -30)")"
 printf '%s\n' "$FILES" | sed 's/^/  /'
 collect_settings() {
   local acc="" f
@@ -90,16 +91,27 @@ adb -s "$SERIAL" shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1
 sleep 10
 SETTINGS_AFTER="$(collect_settings)"
 printf '%s\n' "$SETTINGS_AFTER" > "$OUT/settings-after.txt"
-if [ "$SETTINGS_BEFORE" = "$SETTINGS_AFTER" ]; then ok "settings identical after a force-stop"; else bad "settings changed by a force-stop" "diff ci-out/e2e-location/settings-*.txt"; fi
+if [ -z "$SETTINGS_BEFORE" ]; then
+  bad "settings file" "the app wrote no file at all - nothing to survive a reboot"
+elif [ "$SETTINGS_BEFORE" = "$SETTINGS_AFTER" ]; then ok "settings identical after a force-stop"; else bad "settings changed by a force-stop" "diff ci-out/e2e-location/settings-*.txt"; fi
 for key in city cityLat cityLng; do
   if grep -qi "$key" "$OUT/settings-after.txt"; then ok "survived restart: $key"; else bad "lost on restart: $key"; fi
 done
 
-say "what the app said while it worked"
-adb -s "$SERIAL" logcat -d | grep -E "weather:|prayer times:|City search|Automatic location|qml:" | tail -25 | sed 's/^/  /' > "$OUT/logcat.txt"
-cat "$OUT/logcat.txt"
+say "what the app logged (raw logcat, app lines only)"
+adb -s "$SERIAL" logcat -d -v brief > "$OUT/logcat-all.txt" 2>&1
+grep -iE "momoslab|momosLab|qml: |weather:|prayer times:|City search|Automatic location" "$OUT/logcat-all.txt" | tail -40 > "$OUT/logcat.txt"
+sed 's/^/  /' "$OUT/logcat.txt"
+say "TLS / DNS failures (the usual silent killer for https on Android)"
+grep -iE "ssl|tls|certificate|handshake|unknownhost|econnrefused|ENETUNREACH|SslHandshake" "$OUT/logcat-all.txt" | tail -15 | sed 's/^/  /'
 
 say "screenshots (look at them, do not trust the assertions alone)"
+# The app is on the home screen when scene 11 ends: capture the live state and its dump,
+# so the widget text can be read even when a per-capture dump came back empty.
+adb -s "$SERIAL" exec-out screencap -p > "$OUT/home-live.png" 2>/dev/null
+adb -s "$SERIAL" shell uiautomator dump /sdcard/live.xml >/dev/null 2>&1
+adb -s "$SERIAL" exec-out cat /sdcard/live.xml > "$OUT/home-live.xml" 2>/dev/null
+row "home, live text" "$(dump_texts "$OUT/home-live.xml" | cut -c1-160)"
 ls "$OUT"/replay/*/*.png 2>/dev/null | sed 's/^/  /'
 
 say "verdict"
