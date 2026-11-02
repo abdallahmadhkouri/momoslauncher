@@ -78,6 +78,8 @@ Drawer {
                     dataModel.cityModel.clear();
                     cityTextField.clear();
                     citySelectionContent.visible = true;
+                    // The remote drives our own keyboard: the system IME never opened here.
+                    Qt.callLater(cityKeyboard.activate);
                 } else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country") {
                     // The rows are built here, not at start-up: 249 of them cost ~95 ms of
                     // cold start and this pane is opened a handful of times in a lifetime.
@@ -188,19 +190,19 @@ Drawer {
                         color: textColor
                         placeholderText: dataModel.city
                         placeholderTextColor: textColor
+                        // Left editable on purpose: on a device whose system keyboard does
+                        // open, it works; on the Mi Box it does not open at all, and the
+                        // TvKeyboard below is what types.
                         width: parent.width * 0.9
 
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.down && cityTextField.length > 0) {
+                            if (event.key === TeleCommande.down && cityTextField.text.length > 0) {
                                 popupLdr.forceActiveFocus();
                                 event.accepted = true;
                             } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                                 dataModel.cityModel.clear();
                                 pane2.visible = false;
                                 Qt.callLater(lst.forceActiveFocus);
-                            } else if (event.key === 16777217 && cityTextField.length > 0) {
-                                Qt.callLater(popupLdr.forceActiveFocus);
-                                event.accepted = true;
                             }
                         }
                         // onTextChanged, not onTextEdited: on a TV the text arrives through the
@@ -227,20 +229,32 @@ Drawer {
 
                         onTriggered: dataModel.fetchAutocomplete(cityTextField.text)
                     }
-                    Text {
-                        // Temporary debugging line: what the last city search did.
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        color: "#80FF80"
-                        font.pixelSize: 11
-                        text: dataModel.citySearchDebug
-                        width: parent.width * 0.9
-                        wrapMode: Text.Wrap
-                    }
                     Loader {
                         id: popupLdr
 
                         anchors.horizontalCenter: parent.horizontalCenter
                         sourceComponent: dataModel.autocompleteLoading ? busy_component : lv_component
+                    }
+                    TvKeyboard {
+                        id: cityKeyboard
+
+                        width: parent.width
+                        hint: dataModel.citySearchDebug
+
+                        onDone: if (dataModel.cityModel.count > 0)
+                            popupLdr.forceActiveFocus()
+
+                        onTyped: function (key) {
+                            var text = cityTextField.text;
+                            if (key === "DEL")
+                                cityTextField.text = text.substring(0, Math.max(0, text.length - 1));
+                            else if (key === "CLEAR")
+                                cityTextField.text = "";
+                            else if (key === "SPACE")
+                                cityTextField.text = text + " ";
+                            else
+                                cityTextField.text = text + key;
+                        }
                     }
                     Component {
                         id: busy_component
@@ -258,7 +272,7 @@ Drawer {
                             signal focusRequested
 
                             focus: true
-                            height: pane2Column.height
+                            height: Math.max(140, pane2Column.height - 330)
                             model: dataModel.cityModel
                             spacing: 10
                             width: pane2Column.width
@@ -308,7 +322,7 @@ Drawer {
                                     event.accepted = true;
                                 } else if (event.key === TeleCommande.up) {
                                     if (currentIndex < 1)
-                                        cityTextField.forceActiveFocus();
+                                        cityKeyboard.activate();
                                 } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                                     cityTextField.clear();
                                     dataModel.cityModel.clear();
