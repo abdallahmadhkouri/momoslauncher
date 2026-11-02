@@ -618,13 +618,28 @@ Item {
         ctx.fill();
 
         // --- lake ------------------------------------------------------------
-        var lakeTop = hz + H * 0.010, lakeBot = H * 0.800;
+        var lakeTop = hz + H * 0.010, lakeBot = H * 0.735;
         var lg = ctx.createLinearGradient(0, lakeTop, 0, lakeBot);
         lg.addColorStop(0, css(mixC(skyHorizon, ink, 0.22)));
         lg.addColorStop(0.35, css(mixC(skyHorizon, ink, 0.55)));
         lg.addColorStop(1, css(mixC(ink, hexToColor("#000000"), 0.10)));
         ctx.fillStyle = lg;
-        ctx.fillRect(0, lakeTop, W, lakeBot - lakeTop);
+        // a wavy shore, never a ruler-straight edge: a hard horizontal line behind the cabin
+        // reads as a stray line painted across the facade
+        ctx.beginPath();
+        ctx.moveTo(0, lakeBot);
+        for (var sh = 0; sh <= W; sh += 6)
+            ctx.lineTo(sh, lakeTop + Math.sin(sh / W * 7.3) * H * 0.007 + Math.sin(sh / W * 17.0) * H * 0.003);
+        ctx.lineTo(W, lakeBot);
+        ctx.closePath();
+        ctx.fill();
+        // haze on the far shore so the transition is atmospheric, not a seam
+        var shg = ctx.createLinearGradient(0, lakeTop - H * 0.030, 0, lakeTop + H * 0.030);
+        shg.addColorStop(0, rgbOf(skyHorizon, 0.28));
+        shg.addColorStop(0.5, rgbOf(skyHorizon, 0.10));
+        shg.addColorStop(1, rgbOf(skyHorizon, 0));
+        ctx.fillStyle = shg;
+        ctx.fillRect(0, lakeTop - H * 0.030, W, H * 0.060);
 
         // soft sun path on the water
         var sx = sunScreenX();
@@ -661,9 +676,9 @@ Item {
         // --- foreground bank --------------------------------------------------
         ctx.beginPath();
         ctx.moveTo(0, H);
-        ctx.lineTo(0, H * 0.795);
+        ctx.lineTo(0, H * 0.730);
         for (var x3 = 0; x3 <= W; x3 += 6) {
-            var y3 = H * 0.795 - Math.sin(x3 / W * 2.2 + 0.6) * H * 0.018 - Math.sin(x3 / W * 5.5) * H * 0.007;
+            var y3 = H * 0.730 - Math.sin(x3 / W * 2.2 + 0.6) * H * 0.016 - Math.sin(x3 / W * 5.5) * H * 0.006;
             ctx.lineTo(x3, y3);
         }
         ctx.lineTo(W, H);
@@ -824,7 +839,7 @@ Item {
         width: bw
         height: bw * 0.95
         x: root.width * 0.560 + Math.sin(root.anim * 0.05) * root.width * 0.008
-        y: root.height * 0.640 + Math.sin(root.anim * 0.35) * 2
+        y: root.height * 0.652 + Math.sin(root.anim * 0.35) * 2
         rotation: Math.sin(root.anim * 0.35) * 1.4
 
         Canvas {
@@ -941,9 +956,9 @@ Item {
         // chimney sits BEHIND the roof body, so its base is hidden inside the roof volume
         Rectangle {
             x: parent.width * 0.60
-            y: parent.height * 0.10
+            y: parent.height * 0.012
             width: parent.width * 0.085
-            height: parent.height * 0.22
+            height: parent.height * 0.30
             color: root.mixC(root.hexToColor("#5a4636"), root.ink, 0.28)
 
             Rectangle {
@@ -969,16 +984,27 @@ Item {
             }
         }
 
-        // log lines on the facade
+        // plank joints: two verticals and two low horizontals, clear of the windows
         Repeater {
-            model: 5
+            model: 2
             delegate: Rectangle {
-                x: cabin.width * 0.08
-                y: cabin.height * (0.46 + index * 0.105)
-                width: cabin.width * 0.84
-                height: Math.max(1, cabin.height * 0.005)
+                x: cabin.width * (index === 0 ? 0.335 : 0.665)
+                y: cabin.height * 0.43
+                width: Math.max(1, cabin.width * 0.008)
+                height: cabin.height * 0.55
                 color: root.mixC(root.hexToColor("#000000"), root.ink, 0.25)
-                opacity: 0.28
+                opacity: 0.16
+            }
+        }
+        Repeater {
+            model: 2
+            delegate: Rectangle {
+                x: cabin.width * 0.11
+                y: cabin.height * (index === 0 ? 0.905 : 0.955)
+                width: cabin.width * 0.78
+                height: Math.max(1, cabin.height * 0.004)
+                color: root.mixC(root.hexToColor("#000000"), root.ink, 0.25)
+                opacity: 0.16
             }
         }
 
@@ -1055,12 +1081,13 @@ Item {
                 ctx.lineTo(W * 0.5, apex);
                 ctx.lineTo(W + over, eaveY);
                 ctx.stroke();
-                ctx.strokeStyle = root.css(root.mixC(root.hexToColor("#241812"), root.ink, 0.2));
-                ctx.lineWidth = Math.max(1, H * 0.008);
-                ctx.beginPath();
-                ctx.moveTo(-over, eaveY + thick);
-                ctx.lineTo(W + over, eaveY + thick);
-                ctx.stroke();
+                // eave shadow, drawn as a soft gradient inside the wall — not a hard stroke that
+                // runs past the roof line (a crisp line there reads as a render artefact)
+                var sg = ctx.createLinearGradient(0, eaveY + thick, 0, eaveY + thick + H * 0.05);
+                sg.addColorStop(0, root.css(root.mixC(root.hexToColor("#000000"), root.ink, 0.2)));
+                sg.addColorStop(1, "rgba(0,0,0,0)");
+                ctx.fillStyle = sg;
+                ctx.fillRect(W * 0.06, eaveY + thick, W * 0.88, H * 0.05);
             }
         }
 
@@ -1173,11 +1200,11 @@ Item {
             color: root.mixC(root.hexToColor("#4a4a40"), root.ink, 0.30)
         }
 
-        // porch lantern
+        // porch lantern — hung low, clear of the window and the door frame
         Item {
-            x: parent.width * 0.345
-            y: parent.height * 0.60
-            width: parent.width * 0.055
+            x: parent.width * 0.383
+            y: parent.height * 0.700
+            width: parent.width * 0.045
             height: width * 1.35
 
             Rectangle {
@@ -1200,7 +1227,7 @@ Item {
             anchors.centerIn: parent
             width: cabin.width * 3.6
             height: cabin.height * 3.2
-            opacity: root.lights * 0.85
+            opacity: root.lights * 0.55
             onPaint: {
                 var ctx = getContext("2d");
                 ctx.reset();
@@ -1223,10 +1250,11 @@ Item {
                 id: plume
 
                 readonly property real ph: index
-                width: cabin.width * (0.55 + 0.12 * index)
-                height: cabin.height * (0.62 + 0.10 * index)
+                readonly property real baseY: -height * 0.98
+                width: cabin.width * (0.40 + 0.10 * index)
+                height: cabin.height * (0.46 + 0.08 * index)
                 x: cabin.width * 0.6425 - width * 0.42
-                y: cabin.height * 0.06
+                y: baseY
                 opacity: 0
 
                 Canvas {
@@ -1239,7 +1267,7 @@ Item {
                         for (var i = 0; i < 9; i++) {
                             var t = i / 8;
                             var cx = W * (0.44 + t * 0.26 + Math.sin(i * 1.7) * 0.05);
-                            var cy = H * (0.94 - t * 0.86);
+                            var cy = H * (0.96 - t * 0.88);
                             var r = W * (0.10 + t * 0.20);
                             var g = ctx.createRadialGradient(cx, cy, r * 0.05, cx, cy, r);
                             g.addColorStop(0, root.rgbOf(tint, 0.26 * (1 - t * 0.55)));
@@ -1259,8 +1287,8 @@ Item {
                     PauseAnimation { duration: plume.ph * 2400 }
                     NumberAnimation { target: plume; property: "opacity"; from: 0; to: 1; duration: 900 }
                     ParallelAnimation {
-                        NumberAnimation { target: plume; property: "y"; from: cabin.height * 0.06; to: cabin.height * -0.30; duration: 7200; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: plume; property: "x"; from: cabin.width * 0.6425 - plume.width * 0.42; to: cabin.width * 0.6425 - plume.width * 0.30; duration: 7200 }
+                        NumberAnimation { target: plume; property: "y"; from: plume.baseY; to: plume.baseY - cabin.height * 0.26; duration: 7200; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: plume; property: "x"; from: cabin.width * 0.6425 - plume.width * 0.42; to: cabin.width * 0.6425 - plume.width * 0.18; duration: 7200 }
                     }
                     NumberAnimation { target: plume; property: "opacity"; to: 0; duration: 900 }
                     PauseAnimation { duration: 0 }
@@ -1460,7 +1488,7 @@ Item {
             width: dw
             height: dw * 0.62
             x: root.width * (0.545 + index * 0.070) + Math.sin(root.anim * 0.20 + index) * root.width * 0.006
-            y: root.height * 0.720 + Math.sin(root.anim * 0.5 + index * 1.4) * 2
+            y: root.height * 0.700 + Math.sin(root.anim * 0.5 + index * 1.4) * 2
             rotation: Math.sin(root.anim * 0.5 + index * 1.4) * 3
 
             Canvas {
@@ -1535,7 +1563,7 @@ Item {
     Repeater {
         model: 2
         delegate: Rectangle {
-            y: root.horizonY + root.height * (index === 0 ? 0.02 : 0.10)
+            y: root.horizonY + root.height * (index === 0 ? 0.055 : 0.115)
             width: root.width * 1.6
             height: root.height * 0.10
             gradient: Gradient {
