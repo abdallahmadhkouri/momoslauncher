@@ -741,7 +741,7 @@ stages:
 # GitLab secure files and park them on the runner, root-only. Run it once by hand, then
 # delete it together with the secure files in the project settings. Nothing in the normal
 # pipeline needs GitLab to hold a secret once this has run.
-"Setup: move secrets onto the runner":
+"Restore secrets onto the runner (one-time)":
   stage: build
   timeout: 15 minutes
   script:
@@ -783,32 +783,39 @@ stages:
 # metered 400 min/month — so it only exists when FALLBACK_SHARED=1 is set on a manual
 # pipeline, and it is manual even then. Never for tests: one nightly test run could eat the
 # whole month's quota, a single build cannot.
-"Fallback: build APK (shared runner)":
-  stage: build
-  tags:
-    - saas-linux-medium-amd64
-  timeout: 45 minutes
-  rules:
-    - if: '$FALLBACK_SHARED == "1" && $CI_COMMIT_TAG == null'
-      when: manual
-      allow_failure: true
-    - when: never
+# ── the publishing switch: the page is public only when this is pressed ─────
+# The Pages site exists and is deployed by every "Testers build" run, but stays visible to
+# project members only. Flipping the visibility is the act of publishing, so it gets a button
+# and its own undo — no settings page, no forgetting which state it is in.
+"Publish testers page (manual)":
+  stage: deploy
+  timeout: 5 minutes
+  allow_failure: true
+  needs: []
+  variables:
+    PAGES_URL: https://company31.gitlab.io/momoslauncher
   script:
-    # Deliberately minimal: install Qt, build one ABI, stop. The point is an installable APK
-    # in minutes, not a replacement for the VM.
-    - sudo apt-get update -qq
-    - sudo apt-get install -y -qq ninja-build ccache openjdk-21-jdk-headless python3-pip
-    - pip install --quiet --break-system-packages aqtinstall
-    - aqt install-qt linux android 6.12.0 android_armv7 -O "$HOME/Qt"
-    - aqt install-qt linux desktop 6.12.0 linux_gcc_64 -O "$HOME/Qt"
-    - export QT_HOST_PATH="$HOME/Qt/6.12.0/gcc_64"
-    - export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
-    - export ANDROID_NDK_ROOT="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
-    - BUILD_ARCH=armv7 "$HOME/Qt/6.12.0/android_armv7/bin/qt-cmake" . -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug
-    - cmake --build build
-    - cp build/android-build/build/outputs/apk/debug/android-build-debug.apk momoslauncher_armv7.apk
-    - ls -l momoslauncher_armv7.apk
-  artifacts:
-    expire_in: 1 month
-    paths:
-      - momoslauncher_armv7.apk
+    - 'test -n "${RELEASE_BOT_TOKEN:-}" || { echo "FATAL: RELEASE_BOT_TOKEN is not set (api scope)"; exit 1; }'
+    - 'curl -sf --request PUT --header "PRIVATE-TOKEN: $RELEASE_BOT_TOKEN" "$CI_API_V4_URL/projects/$CI_PROJECT_ID?pages_access_level=public" >/dev/null || { echo "FATAL: could not change the Pages visibility"; exit 1; }'
+    # Prove it, do not assume it: the page must answer without a login.
+    - 'sleep 5; CODE=$(curl -s -o /dev/null -w "%{http_code}" "$PAGES_URL/version.json"); echo "anonymous version.json -> $CODE"'
+    - 'test "$CODE" = "200" || { echo "FATAL: the page is still not public (got $CODE)"; exit 1; }'
+    - 'echo "published: $PAGES_URL"'
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+
+"Unpublish testers page (manual)":
+  stage: deploy
+  timeout: 5 minutes
+  allow_failure: true
+  needs: []
+  variables:
+    PAGES_URL: https://company31.gitlab.io/momoslauncher
+  script:
+    - 'test -n "${RELEASE_BOT_TOKEN:-}" || { echo "FATAL: RELEASE_BOT_TOKEN is not set (api scope)"; exit 1; }'
+    - 'curl -sf --request PUT --header "PRIVATE-TOKEN: $RELEASE_BOT_TOKEN" "$CI_API_V4_URL/projects/$CI_PROJECT_ID?pages_access_level=private" >/dev/null || { echo "FATAL: could not change the Pages visibility"; exit 1; }'
+    - 'sleep 5; CODE=$(curl -s -o /dev/null -w "%{http_code}" "$PAGES_URL/version.json"); echo "anonymous version.json -> $CODE (302 means private again)"'
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
