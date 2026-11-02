@@ -13,6 +13,9 @@ Drawer {
     property color highlighterColor1: "#404244"
     property color highlighterColor2: "#343537"
     property color textColor: "#D1D1D1"
+    // true while the pane itself writes the city into the field, so that write does not
+    // start another search.
+    property bool settingCityText: false
 
     edge: Qt.RightEdge
 
@@ -200,8 +203,13 @@ Drawer {
                                 event.accepted = true;
                             }
                         }
-                        onTextEdited: {
-                            if (cityTextField.length === 0) {
+                        // onTextChanged, not onTextEdited: on a TV the text arrives through the
+                        // on-screen keyboard as an input-method event, which does not raise
+                        // textEdited - the search never fired. Guard the programmatic set below.
+                        onTextChanged: {
+                            if (settingsMenu.settingCityText)
+                                return;
+                            if (cityTextField.text.length === 0) {
                                 cityDebounce.stop();
                                 dataModel.cityModel.clear();
                             } else {
@@ -293,7 +301,9 @@ Drawer {
                                     // lookup, no follow-up request, no empty lat/lng.
                                     var chosen = dataModel.cityModel.get(citiesListView.currentIndex);
                                     dataModel.selectCity(citiesListView.currentIndex);
+                                    settingsMenu.settingCityText = true;
                                     cityTextField.text = chosen.city;
+                                    settingsMenu.settingCityText = false;
                                     pane2.finished = true;
                                     event.accepted = true;
                                 } else if (event.key === TeleCommande.up) {
