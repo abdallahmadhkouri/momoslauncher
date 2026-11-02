@@ -71,6 +71,9 @@ Drawer {
             }
             onVisibleChanged: if (visible) {
                 if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select your city") {
+                    // A list from the last time the pane was open is not this session's search.
+                    dataModel.cityModel.clear();
+                    cityTextField.clear();
                     citySelectionContent.visible = true;
                 } else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country") {
                     // The rows are built here, not at start-up: 249 of them cost ~95 ms of

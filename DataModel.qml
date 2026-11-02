@@ -115,6 +115,11 @@ Item {
     // 483 ms on main -> 578 ms with the rows built eagerly), so the rows are built on
     // first use and the IP/country lookup reads the packed table instead.
     function fetchData() {
+        // The country name has to be on screen before the pane is ever opened, so it is
+        // restored from the saved country code without building the 249 rows.
+        var savedName = modelData.countryNameForCode(modelData.selectedCountryCode);
+        if (savedName !== "")
+            modelData.selectedCountry = savedName;
         getIpLocation();
     }
     function countryTableEntries() {

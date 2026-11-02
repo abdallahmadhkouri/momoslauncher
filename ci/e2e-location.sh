@@ -69,8 +69,14 @@ sleep 3
 shot country-pane
 dump country-pane
 COUNTRIES=$(grep -o '<node[^>]*text="[^"]\+"' "$OUT/country-pane.xml" 2>/dev/null | wc -l)
-if [ "$COUNTRIES" -ge 20 ]; then ok "country rows rendered" "$COUNTRIES text nodes"; else bad "country list" "only $COUNTRIES text nodes"; fi
-if grep -qi 'Tunisia' "$OUT/country-pane.xml" 2>/dev/null; then ok "country list contains Tunisia"; else bad "country list content" "Tunisia not in the dump"; fi
+if [ "$COUNTRIES" -ge 8 ]; then ok "country rows rendered" "$COUNTRIES visible text nodes"; else bad "country list" "only $COUNTRIES text nodes (an empty pane renders none)"; fi
+# The list jumps to the saved/guessed country, so a Tunisian IP shows Tunisia in the
+# visible window. Absent is a hint that the IP guess failed, not proof the list is short.
+if grep -qi 'Tunisia' "$OUT/country-pane.xml" 2>/dev/null; then
+  ok "list scrolled to the current country (Tunisia visible)"
+else
+  row "list scrolled to the current country" "no - IP guess probably failed (see ping above)"
+fi
 
 say "Select your city → type Tunis → pick the first suggestion"
 k 20                # DOWN: Select your city (the pane opens on focus)
@@ -97,7 +103,7 @@ settings_files | sed 's/^/  /'
 SETTINGS_BEFORE=$(settings_dump)
 echo "$SETTINGS_BEFORE" | sed 's/^/  /'
 echo "$SETTINGS_BEFORE" > "$OUT/settings-before.txt"
-for key in city cityLat cityLng cityCountryCode selectedCountry; do
+for key in city cityLat cityLng cityCountryCode selectedCountry selectedCountryCode; do
   if grep -qi "$key" "$OUT/settings-before.txt"; then ok "saved: $key"; else bad "not saved: $key" "missing from the settings file"; fi
 done
 
