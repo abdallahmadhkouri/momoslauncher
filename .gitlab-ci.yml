@@ -200,6 +200,35 @@ stages:
     - when: manual
 
 # ─────────────────────────────────────────────────────────────────────────────
+# E2E: LOCATION & WIDGETS — the only test that sees the network from a device
+#
+# The walk cannot cover this: the emulator has no network, so a working geocoder and
+# a dead one look the same there. This job drives the real app with real keys: opens
+# the country pane (must not be empty), types a city, picks a suggestion, reads the
+# app's own settings file, greps the app's log lines, screenshots the home screen with
+# the widgets, then force-stops and relaunches to prove the choice survived.
+#
+# Manual on purpose: it owns the emulator for ~4 minutes and it is a diagnostic.
+# ─────────────────────────────────────────────────────────────────────────────
+"E2E: location & widgets":
+  stage: test
+  resource_group: emulator
+  timeout: 25 minutes
+  allow_failure: true
+  variables:
+    QT_ANDROID: /srv/qt/6.12.0/android_x86_64
+    QT_ANDROID_ABIS: x86_64
+  script:
+    - bash ci/e2e-location.sh
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - ci-out/
+  rules:
+    - when: manual
+
+# ─────────────────────────────────────────────────────────────────────────────
 # MAINTENANCE — weekly, opt-in by variable, never on a normal push
 # ─────────────────────────────────────────────────────────────────────────────
 
