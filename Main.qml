@@ -379,6 +379,9 @@ Window {
             imageUrl: dataModel.imageUrl
             imgAuthor: dataModel.imgAuthor
             imgSource: dataModel.imgSource
+            // Living scene: the user's own coordinates, so dusk is their dusk.
+            sceneLat: dataModel.cityLat ? Number(dataModel.cityLat) : 35.0
+            sceneLon: dataModel.cityLng ? Number(dataModel.cityLng) : 9.0
             //            effect.visible: false
         }
         BackgroundManager {
