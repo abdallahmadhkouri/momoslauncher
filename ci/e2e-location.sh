@@ -74,13 +74,14 @@ FILES="$(cr "$(adb -s "$SERIAL" shell "run-as $PKG find files -type f 2>/dev/nul
 printf '%s\n' "$FILES" | sed 's/^/  /'
 collect_settings() {
   local acc="" f
-  for f in $FILES; do
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
     case "$f" in
       *.conf|*.xml|*.ini|*.json) acc="$acc
 # $f
 $(cr "$(adb -s "$SERIAL" exec-out run-as "$PKG" cat "$f" 2>/dev/null)")" ;;
     esac
-  done
+  done <<< "$FILES"
   printf '%s' "$acc"
 }
 SETTINGS_BEFORE="$(collect_settings)"

@@ -25,13 +25,28 @@ FocusScope {
     // Down on the last row leaves the keyboard (the host moves to the suggestion list).
     signal done()
 
+    // The key that opened this pane is still in flight when the keyboard takes focus;
+    // without this guard it types its own character (measured: the opening OK typed a Q).
+    property bool armed: false
+
     implicitHeight: column.implicitHeight + 12
     activeFocusOnTab: true
 
     function activate() {
         cursorRow = 0;
         cursorCol = 0;
+        armed = false;
         forceActiveFocus();
+        armTimer.restart();
+    }
+
+    Timer {
+        id: armTimer
+
+        interval: 220
+        repeat: false
+
+        onTriggered: keyboard.armed = true
     }
 
     Column {
@@ -44,41 +59,43 @@ FocusScope {
             model: keyboard.rows.length
 
             Row {
+                id: keyRow
+
+                // Captured here: inside the inner delegate `index` is the key, not the row.
+                property int rowIndex: index
+                property var labels: keyboard.rows[rowIndex]
+
                 spacing: 6
 
                 Repeater {
-                    model: keyboard.rows[index].length
+                    model: keyRow.labels.length
 
                     Rectangle {
                         id: keycap
 
-                        property bool current: keyboard.cursorRow === index && keyboard.cursorCol === model.index
+                        property string label: keyRow.labels[model.index]
+                        property bool current: keyboard.cursorRow === keyRow.rowIndex && keyboard.cursorCol === model.index
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: label
+                        Accessible.focusable: true
 
                         color: current ? "#3F6E8C" : "#2A2C2E"
                         height: 40
                         radius: 4
-                        width: keyboard.rows[index][model.index] === "ESPACE" ? 190
-                             : keyboard.rows[index][model.index] === "EFFACER" ? 110
-                             : keyboard.rows[index][model.index] === "VIDER" ? 90 : 56
-
-                        Accessible.role: Accessible.Button
-                        Accessible.name: keyboard.rows[index][model.index]
-                        Accessible.focusable: true
+                        width: label === "ESPACE" ? 190 : label === "EFFACER" ? 110 : label === "VIDER" ? 90 : 56
 
                         Text {
                             anchors.centerIn: parent
                             color: "white"
                             font.pixelSize: 16
-                            text: keyboard.rows[index][model.index]
-
-                            // The host reads this in the a11y dump to type a name.
-                            opacity: 1
+                            text: keycap.label
                         }
                         Rectangle {
                             anchors.fill: parent
-                            color: "transparent"
-                            border.color: current && keyboard.activeFocus ? "white" : "transparent"
+                            border.color: keycap.current && keyboard.activeFocus ? "white" : "transparent"
                             border.width: 2
+                            color: "transparent"
                             radius: 4
                         }
                     }
@@ -94,6 +111,11 @@ FocusScope {
     }
 
     Keys.onPressed: function (event) {
+        if (!armed) {
+            // Swallow the key that opened the pane instead of typing it.
+            event.accepted = true;
+            return;
+        }
         var row = rows[cursorRow];
         if (event.key === Qt.Key_Left) {
             cursorCol = Math.max(0, cursorCol - 1);
