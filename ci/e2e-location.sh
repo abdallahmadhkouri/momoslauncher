@@ -39,6 +39,11 @@ if [ $? -eq 0 ]; then ok "APK installed"; else bad "APK install" "see ci-out/e2e
 APK="$(find "$HERE/build-android" -name '*.apk' -path '*outputs/apk*' 2>/dev/null | head -1)"
 [ -f "$APK" ] || { bad "APK path" "none under build-android"; exit 1; }
 
+say "does this build even carry TLS?"
+ls /srv/qt/6.12.0/android_x86_64/plugins/tls/ 2>&1 | sed 's/^/  qt plugin: /'
+unzip -l "$APK" 2>/dev/null | grep -iE "libssl|libcrypto|tls_" | sed 's/^/  apk: /'
+adb -s "$SERIAL" shell "dumpsys package $PKG | grep -iE 'debuggable|versionName'" | tr -d '\r' | sed 's/^/  /'
+
 say "first run: wipe the app so the IP guess has to do the work"
 adb -s "$SERIAL" shell pm clear "$PKG" >/dev/null 2>&1
 adb -s "$SERIAL" logcat -c
@@ -64,7 +69,8 @@ row "city pane text" "$(dump_texts "$CT" | cut -c1-160)"
 
 say "the app's own files (raw, unfiltered)"
 adb -s "$SERIAL" shell "run-as $PKG ls -laR . 2>&1" | head -40 | sed 's/^/  /'
-FILES="$(cr "$(adb -s "$SERIAL" shell "run-as $PKG find . -type f 2>/dev/null" | head -30)")"
+adb -s "$SERIAL" shell "run-as $PKG ls -la files files/settings 2>&1" | head -20 | sed 's/^/  /'
+FILES="$(cr "$(adb -s "$SERIAL" shell "run-as $PKG find files -type f 2>/dev/null" | head -30)")"
 printf '%s\n' "$FILES" | sed 's/^/  /'
 collect_settings() {
   local acc="" f
