@@ -343,7 +343,7 @@ Popup {
                 border.color: livingCard.activeFocus ? "white" : "#666"
                 border.width: livingCard.activeFocus ? 3 : 1
                 color: "#101418"
-                focus: true
+                focus: false
                 height: Math.min(parent.height * 0.86, width * 9 / 16)
                 radius: 10
                 width: Math.min(parent.width * 0.46, height * 16 / 9)
