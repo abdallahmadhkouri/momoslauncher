@@ -75,6 +75,7 @@ Item {
             url += "&countryCode=" + encodeURIComponent(modelData.selectedCountryCode);
 
         modelData.citySearchDebug = "GET " + url;
+        console.log("city search: " + url);
         var xhr = new XMLHttpRequest();
         xhr.open("GET", url);
         xhr.onreadystatechange = function () {
@@ -83,6 +84,7 @@ Item {
             modelData.autocompleteLoading = false;
             if (xhr.status !== 200) {
                 modelData.citySearchDebug = "HTTP " + xhr.status + " | " + String(xhr.responseText).substring(0, 80);
+                console.log("city search: " + modelData.citySearchDebug);
                 console.log("City search failed: HTTP " + xhr.status);
                 return;
             }
@@ -114,6 +116,7 @@ Item {
                     });
             }
             modelData.citySearchDebug = cityModel.count + " result(s)";
+            console.log("city search: " + modelData.citySearchDebug);
         };
         xhr.send();
     }
