@@ -17,6 +17,20 @@ Drawer {
     // start another search.
     property bool settingCityText: false
 
+    // The country is saved when the user presses OK on it, never while scrolling.
+    function commitCountry() {
+        if (allCountriesListView.currentIndex < 0 || allCountriesListView.currentIndex >= dataModel.allCountriesModel.count)
+            return;
+        var row = dataModel.allCountriesModel.get(allCountriesListView.currentIndex);
+        dataModel.manualCountry = true;
+        dataModel.selectedCountry = row.name;
+        dataModel.selectedCountryCode = row.countryCode;
+        dataModel.selectedCountryIndex = allCountriesListView.currentIndex;
+        // A city in the country we just left is not a location any more.
+        if (dataModel.cityCountryCode !== "" && dataModel.cityCountryCode !== dataModel.selectedCountryCode)
+            dataModel.clearCity();
+    }
+
     edge: Qt.RightEdge
 
     Overlay.modal: Rectangle {
@@ -140,20 +154,17 @@ Drawer {
                         if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                             pane2.visible = false;
                             lst.forceActiveFocus();
+                        } else if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                            commitCountry();
+                            event.accepted = true;
                         }
                     }
                     onCurrentItemChanged: {
-                        //at the first time this signal is triggered we shouldn't use currentIndex coz it is 0
-                        if (!firstModelLoad) {
-                            dataModel.manualCountry = true;
-                            dataModel.selectedCountry = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).name;
-                            dataModel.selectedCountryIndex = currentIndex;
-                            dataModel.selectedCountryCode = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).countryCode;
-                            // A city in the country we just left is not a location any more:
-                            // clear it rather than showing Tunisian prayer times in France.
-                            if (dataModel.cityCountryCode !== "" && dataModel.cityCountryCode !== dataModel.selectedCountryCode)
-                                dataModel.clearCity();
-                        }
+                        // Browsing is not choosing. This used to write the country on every
+                        // move of the D-pad - on a 249-row list that silently rewrote the saved
+                        // country as you scrolled (measured on the box: it landed on Tuvalu) and
+                        // could wipe the city through the "city in another country" rule.
+                        // The choice is committed on OK only (see commitCountry).
                         firstModelLoad = false;
                     }
                     onFocusChanged: {
