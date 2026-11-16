@@ -37,6 +37,10 @@ public slots:
     // stop the startup trace from qml
     void stopFullStartuptrace();
 
+    // raise / dismiss the system keyboard (the Android IME, e.g. Gboard)
+    void showKeyboard();
+    void hideKeyboard();
+
 public:
 
     // singleton, so we can propagate notifications from java

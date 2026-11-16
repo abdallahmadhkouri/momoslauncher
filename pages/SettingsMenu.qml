@@ -92,8 +92,12 @@ Drawer {
                     dataModel.cityModel.clear();
                     cityTextField.clear();
                     citySelectionContent.visible = true;
-                    // The remote drives our own keyboard: the system IME never opened here.
-                    Qt.callLater(cityKeyboard.activate);
+                    // The field takes the focus and asks Android for its keyboard. Nothing
+                    // raises the IME on its own on a TV: no tap, and the remote can't.
+                    Qt.callLater(function () {
+                        cityTextField.forceActiveFocus();
+                        __platform.showKeyboard();
+                    });
                 } else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country") {
                     // The rows are built here, not at start-up: 249 of them cost ~95 ms of
                     // cold start and this pane is opened a handful of times in a lifetime.
@@ -103,6 +107,7 @@ Drawer {
             } else {
                 citySelectionContent.visible = false;
                 editCountryContent.visible = false;
+                __platform.hideKeyboard();
                 finished = true;
                 busy = false;
             }
@@ -201,11 +206,12 @@ Drawer {
                         color: textColor
                         placeholderText: dataModel.city
                         placeholderTextColor: textColor
-                        // Left editable on purpose: on a device whose system keyboard does
-                        // open, it works; on the Mi Box it does not open at all, and the
-                        // TvKeyboard below is what types.
+                        // Editable, and the system keyboard (Gboard) is what types here:
+                        // the field raises it when it takes focus - see onActiveFocusChanged.
                         width: parent.width * 0.9
 
+                        // The system keyboard follows the field's focus in both directions.
+                        onActiveFocusChanged: if (activeFocus) __platform.showKeyboard(); else __platform.hideKeyboard()
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.down && cityTextField.text.length > 0) {
                                 popupLdr.forceActiveFocus();
@@ -246,27 +252,9 @@ Drawer {
                         anchors.horizontalCenter: parent.horizontalCenter
                         sourceComponent: dataModel.autocompleteLoading ? busy_component : lv_component
                     }
-                    TvKeyboard {
-                        id: cityKeyboard
-
-                        width: parent.width
-                        hint: dataModel.citySearchDebug
-
-                        onDone: if (dataModel.cityModel.count > 0)
-                            popupLdr.forceActiveFocus()
-
-                        onTyped: function (key) {
-                            var text = cityTextField.text;
-                            if (key === "DEL")
-                                cityTextField.text = text.substring(0, Math.max(0, text.length - 1));
-                            else if (key === "CLEAR")
-                                cityTextField.text = "";
-                            else if (key === "SPACE")
-                                cityTextField.text = text + " ";
-                            else
-                                cityTextField.text = text + key;
-                        }
-                    }
+                    // The system keyboard (Gboard) is what types here, raised by the field
+                    // itself. controls/TvKeyboard.qml is kept as the fallback for a device
+                    // with no IME at all, but the city pane does not show it.
                     Component {
                         id: busy_component
 
@@ -332,8 +320,10 @@ Drawer {
                                     pane2.finished = true;
                                     event.accepted = true;
                                 } else if (event.key === TeleCommande.up) {
-                                    if (currentIndex < 1)
-                                        cityKeyboard.activate();
+                                    if (currentIndex < 1) {
+                                        cityTextField.forceActiveFocus();
+                                        __platform.showKeyboard();
+                                    }
                                 } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                                     cityTextField.clear();
                                     dataModel.cityModel.clear();

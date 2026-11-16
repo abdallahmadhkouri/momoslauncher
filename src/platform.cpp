@@ -1,6 +1,8 @@
 #include <QImage>
 #include "platform.h"
 #include <QCoreApplication>
+#include <QGuiApplication>
+#include <QInputMethod>
 #ifdef Q_OS_ANDROID
 #include <qnativeinterface.h>
 #include <QJniObject>
@@ -164,5 +166,28 @@ void platform::stopFullStartuptrace()
 #ifdef Q_OS_ANDROID
     QJniObject activity = QNativeInterface::QAndroidApplication::context();
     activity.callMethod<void>("stopFullStartuptrace");
+#endif
+}
+
+// The system keyboard. On a TV nothing raises the IME by itself: there is no tap to
+// bring it up, and a remote cannot summon it, so a focused TextField sat empty with no
+// way to type. The city field asks for it when it takes focus.
+void platform::showKeyboard()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("showKeyboard");
+#else
+    QGuiApplication::inputMethod()->show();
+#endif
+}
+
+void platform::hideKeyboard()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("hideKeyboard");
+#else
+    QGuiApplication::inputMethod()->hide();
 #endif
 }

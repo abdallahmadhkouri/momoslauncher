@@ -182,6 +182,32 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         startActivityForResult(new Intent(android.provider.Settings.ACTION_SETTINGS), 0);
     }
 
+    // The system keyboard does not come up by itself on a TV: there is no tap to raise
+    // it and the remote cannot summon it, so a focused text field sat there with no way
+    // to type. The city field calls these when it takes focus.
+    public void showKeyboard()
+    {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                imm.showSoftInput(getWindow().getDecorView(),
+                                  android.view.inputmethod.InputMethodManager.SHOW_FORCED);
+            }
+        });
+    }
+
+    public void hideKeyboard()
+    {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                imm.hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(), 0);
+            }
+        });
+    }
+
     // launch system settings
     public void launchAccessibilitySettings()
     {
