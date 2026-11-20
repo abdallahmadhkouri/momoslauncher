@@ -189,11 +189,11 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     {
         runOnUiThread(new Runnable() {
             public void run() {
-                // ADJUST_NOTHING on purpose: adjusting resizes the Qt surface, and the
-                // window came back black with the landscape shrunk to a thumbnail. The IME
-                // may sit on top of the bottom of the screen - the city field is at the top.
+                // PAN, not RESIZE: resizing the Qt surface blacked the window out (the
+                // keyboard drew, the app did not). NOTHING kept the app but never drew the
+                // IME. PAN pans the window instead of resizing it.
                 getWindow().setSoftInputMode(
-                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
                     | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
                 android.view.inputmethod.InputMethodManager imm =
                     (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
