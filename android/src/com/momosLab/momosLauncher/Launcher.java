@@ -189,10 +189,18 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     {
         runOnUiThread(new Runnable() {
             public void run() {
+                // The window has to be willing to make room for the IME, otherwise the input
+                // method decides there is nothing to show.
+                getWindow().setSoftInputMode(
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
                 android.view.inputmethod.InputMethodManager imm =
                     (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                imm.showSoftInput(getWindow().getDecorView(),
-                                  android.view.inputmethod.InputMethodManager.SHOW_FORCED);
+                android.view.View view = getWindow().getDecorView();
+                imm.showSoftInput(view, android.view.inputmethod.InputMethodManager.SHOW_FORCED);
+                // Belt and braces: on a TV the IME ignores a plain show when it thinks the
+                // device has a physical keyboard.
+                imm.toggleSoftInput(android.view.inputmethod.InputMethodManager.SHOW_FORCED, 0);
             }
         });
     }

@@ -41,6 +41,10 @@ public slots:
     void showKeyboard();
     void hideKeyboard();
 
+    // second attempt: ask Android itself to display the IME, once Qt owns the
+    // input connection (it does nothing on its own - measured on the Mi Box)
+    void forceSystemKeyboard();
+
 public:
 
     // singleton, so we can propagate notifications from java

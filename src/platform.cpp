@@ -185,3 +185,11 @@ void platform::hideKeyboard()
 {
     QGuiApplication::inputMethod()->hide();
 }
+
+void platform::forceSystemKeyboard()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("showKeyboard");
+#endif
+}

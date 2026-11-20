@@ -252,8 +252,10 @@ Drawer {
                             // while there is nothing to choose from.
                             if (!cityTextField.activeFocus && dataModel.cityModel.count === 0)
                                 cityTextField.forceActiveFocus();
-                            if (cityTextField.activeFocus)
+                            if (cityTextField.activeFocus) {
                                 __platform.showKeyboard();
+                                __platform.forceSystemKeyboard();
+                            }
                         }
                     }
                     // One request per pause, not one per keystroke.
