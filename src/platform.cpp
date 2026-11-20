@@ -174,20 +174,14 @@ void platform::stopFullStartuptrace()
 // way to type. The city field asks for it when it takes focus.
 void platform::showKeyboard()
 {
-#ifdef Q_OS_ANDROID
-    QJniObject activity = QNativeInterface::QAndroidApplication::context();
-    activity.callMethod<void>("showKeyboard");
-#else
+    // Qt's own input-method call, on every platform. On Android it is what creates the
+    // InputConnection the IME needs and then raises it; asking Android directly does
+    // nothing here, because a Qt window is not a text editor and showSoftInput has no
+    // connection to attach to (measured on the Mi Box: the IME never appeared).
     QGuiApplication::inputMethod()->show();
-#endif
 }
 
 void platform::hideKeyboard()
 {
-#ifdef Q_OS_ANDROID
-    QJniObject activity = QNativeInterface::QAndroidApplication::context();
-    activity.callMethod<void>("hideKeyboard");
-#else
     QGuiApplication::inputMethod()->hide();
-#endif
 }

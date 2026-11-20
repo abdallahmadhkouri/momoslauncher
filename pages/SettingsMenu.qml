@@ -97,6 +97,7 @@ Drawer {
                     Qt.callLater(function () {
                         cityTextField.forceActiveFocus();
                         __platform.showKeyboard();
+                        imeRetry.restart();
                     });
                 } else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country") {
                     // The rows are built here, not at start-up: 249 of them cost ~95 ms of
@@ -237,6 +238,17 @@ Drawer {
                             }
                         }
                     }
+                    // The input connection may not exist the instant the field takes focus,
+                    // so the request is repeated once, half a second later.
+                    Timer {
+                        id: imeRetry
+
+                        interval: 500
+                        repeat: false
+
+                        onTriggered: if (cityTextField.activeFocus)
+                            __platform.showKeyboard()
+                    }
                     // One request per pause, not one per keystroke.
                     Timer {
                         id: cityDebounce
@@ -323,6 +335,7 @@ Drawer {
                                     if (currentIndex < 1) {
                                         cityTextField.forceActiveFocus();
                                         __platform.showKeyboard();
+                                        imeRetry.restart();
                                     }
                                 } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                                     cityTextField.clear();
