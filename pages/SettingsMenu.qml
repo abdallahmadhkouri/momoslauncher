@@ -214,8 +214,9 @@ Drawer {
                         // The system keyboard follows the field's focus in both directions.
                         onActiveFocusChanged: if (activeFocus) __platform.showKeyboard(); else __platform.hideKeyboard()
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.down && cityTextField.text.length > 0) {
-                                popupLdr.forceActiveFocus();
+                            if (event.key === TeleCommande.down && cityTextField.text.length > 0 && dataModel.cityModel.count > 0) {
+                                citiesListView.forceActiveFocus();
+                                __platform.hideKeyboard();
                                 event.accepted = true;
                             } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                                 dataModel.cityModel.clear();
@@ -246,8 +247,14 @@ Drawer {
                         interval: 500
                         repeat: false
 
-                        onTriggered: if (cityTextField.activeFocus)
-                            __platform.showKeyboard()
+                        onTriggered: {
+                            // The list may have taken the focus by being created; take it back
+                            // while there is nothing to choose from.
+                            if (!cityTextField.activeFocus && dataModel.cityModel.count === 0)
+                                cityTextField.forceActiveFocus();
+                            if (cityTextField.activeFocus)
+                                __platform.showKeyboard();
+                        }
                     }
                     // One request per pause, not one per keystroke.
                     Timer {
@@ -282,7 +289,12 @@ Drawer {
 
                             signal focusRequested
 
-                            focus: true
+                            // NOT focus:true. A focusable ListView inside a Loader takes the
+                            // active focus the moment it is created, which is at once: the
+                            // city field then never holds focus, so the IME never opened and
+                            // typed characters went nowhere. The field keeps the focus; the
+                            // list is focused explicitly when the remote moves down into it.
+                            focus: false
                             height: Math.max(140, pane2Column.height - 330)
                             model: dataModel.cityModel
                             spacing: 10
