@@ -95,9 +95,14 @@ Drawer {
                     // The field takes the focus and asks Android for its keyboard. Nothing
                     // raises the IME on its own on a TV: no tap, and the remote can't.
                     Qt.callLater(function () {
-                        cityTextField.forceActiveFocus();
-                        __platform.showKeyboard();
-                        imeRetry.restart();
+                        // The real editor is an Android EditText (see Launcher.java): Qt's
+                        // own field never gets a usable EditorInfo, so the IME draws nothing.
+                        var win = cityTextField.Window.window;
+                        var p = cityTextField.mapToItem(null, 0, 0);
+                        __platform.openCityInput(cityTextField.text,
+                                                 p.x / win.width, p.y / win.height,
+                                                 cityTextField.width / win.width,
+                                                 cityTextField.height / win.height);
                     });
                 } else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country") {
                     // The rows are built here, not at start-up: 249 of them cost ~95 ms of
@@ -108,7 +113,7 @@ Drawer {
             } else {
                 citySelectionContent.visible = false;
                 editCountryContent.visible = false;
-                __platform.hideKeyboard();
+                __platform.closeCityInput();
                 finished = true;
                 busy = false;
             }
@@ -215,8 +220,6 @@ Drawer {
                         // the field raises it when it takes focus - see onActiveFocusChanged.
                         width: parent.width * 0.9
 
-                        // The system keyboard follows the field's focus in both directions.
-                        onActiveFocusChanged: if (activeFocus) __platform.showKeyboard(); else __platform.hideKeyboard()
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.down && cityTextField.text.length > 0 && dataModel.cityModel.count > 0) {
                                 citiesListView.forceActiveFocus();
@@ -243,23 +246,24 @@ Drawer {
                             }
                         }
                     }
-                    // The input connection may not exist the instant the field takes focus,
-                    // so the request is repeated once, half a second later.
-                    Timer {
-                        id: imeRetry
+                    // The native field is the keyboard's target; its text and its DOWN/OK
+                    // arrive here.
+                    Connections {
+                        target: __platform
 
-                        interval: 500
-                        repeat: false
+                        function onCityTextChanged(text) {
+                            settingsMenu.settingCityText = true;
+                            cityTextField.text = text;
+                            settingsMenu.settingCityText = false;
+                            cityDebounce.restart();
+                        }
 
-                        onTriggered: {
-                            // The list may have taken the focus by being created; take it back
-                            // while there is nothing to choose from.
-                            if (!cityTextField.activeFocus && dataModel.cityModel.count === 0)
+                        function onCityInputDone() {
+                            __platform.closeCityInput();
+                            if (dataModel.cityModel.count > 0)
+                                citiesListView.forceActiveFocus();
+                            else
                                 cityTextField.forceActiveFocus();
-                            if (cityTextField.activeFocus) {
-                                __platform.showKeyboard();
-                                __platform.forceSystemKeyboard();
-                            }
                         }
                     }
                     // One request per pause, not one per keystroke.
@@ -351,9 +355,13 @@ Drawer {
                                     event.accepted = true;
                                 } else if (event.key === TeleCommande.up) {
                                     if (currentIndex < 1) {
-                                        cityTextField.forceActiveFocus();
-                                        __platform.showKeyboard();
-                                        imeRetry.restart();
+                                        // Back to typing: reopen the native editor.
+                                        var win = cityTextField.Window.window;
+                                        var p = cityTextField.mapToItem(null, 0, 0);
+                                        __platform.openCityInput(cityTextField.text,
+                                                                 p.x / win.width, p.y / win.height,
+                                                                 cityTextField.width / win.width,
+                                                                 cityTextField.height / win.height);
                                     }
                                 } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                                     cityTextField.clear();

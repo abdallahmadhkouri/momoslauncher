@@ -23,6 +23,21 @@ bool platform::isAccessEnabled()
 
 #ifdef Q_OS_ANDROID
 // Add JNIEnv* and jobject parameters to match the JNI function signature
+// Java -> C++: the native city field changed on every keystroke.
+void onCityTextChanged(JNIEnv *env, jobject /* this */, jstring text)
+{
+    const char *nativeString = env->GetStringUTFChars(text, 0);
+    QString t = QString::fromUtf8(nativeString);
+    env->ReleaseStringUTFChars(text, nativeString);
+    QMetaObject::invokeMethod(&platform::instance(), "cityTextChanged", Qt::AutoConnection, Q_ARG(QString, t));
+}
+
+// Java -> C++: DOWN/OK pressed on the native field.
+void onCityInputDone(JNIEnv * /*env*/, jobject /* this */)
+{
+    QMetaObject::invokeMethod(&platform::instance(), "cityInputDone", Qt::AutoConnection);
+}
+
 void onPackagesChanged(JNIEnv *env, jobject /* this */, jstring packageName)
 {
     // Convert jstring to QString
@@ -46,6 +61,14 @@ jint JNICALL JNI_OnLoad(JavaVM* vm, void*)
     };
 
     env.registerNativeMethods("com/momosLab/momosLauncher/PackagesChangedReceiver", methods, std::size(methods));
+
+    // the native city field lives in the activity, so its callbacks register there
+    const JNINativeMethod cityMethods[] {
+        { "onCityTextChanged", "(Ljava/lang/String;)V", reinterpret_cast<void *>(onCityTextChanged) },
+        { "onCityInputDone", "()V", reinterpret_cast<void *>(onCityInputDone) }
+    };
+
+    env.registerNativeMethods("com/momosLab/momosLauncher/Launcher", cityMethods, std::size(cityMethods));
 
     return JNI_VERSION_1_6;
 }
@@ -196,5 +219,30 @@ void platform::forceSystemKeyboard()
 #ifdef Q_OS_ANDROID
     QJniObject activity = QNativeInterface::QAndroidApplication::context();
     activity.callMethod<void>("showKeyboard");
+#endif
+}
+
+void platform::openCityInput(const QString &initial, double x, double y, double w, double h)
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("openCityInput",
+                              "(Ljava/lang/String;FFFF)V",
+                              QJniObject::fromString(initial).object<jstring>(),
+                              (jfloat)x, (jfloat)y, (jfloat)w, (jfloat)h);
+#else
+    Q_UNUSED(initial)
+    Q_UNUSED(x)
+    Q_UNUSED(y)
+    Q_UNUSED(w)
+    Q_UNUSED(h)
+#endif
+}
+
+void platform::closeCityInput()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("closeCityInput");
 #endif
 }
