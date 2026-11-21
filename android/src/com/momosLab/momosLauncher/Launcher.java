@@ -189,10 +189,10 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     {
         runOnUiThread(new Runnable() {
             public void run() {
-                // The window keeps its size (PAN): resizing the Qt surface left the app
-                // black behind the keyboard.
+                // RESIZE: on this box the IME only draws in this mode. PAN and NOTHING keep
+                // the app but never draw Gboard.
                 getWindow().setSoftInputMode(
-                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                     | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
                 android.view.inputmethod.InputMethodManager imm =
                     (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
