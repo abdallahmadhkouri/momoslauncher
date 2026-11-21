@@ -6,12 +6,17 @@
         "UP",
         "OK",
         "DOWN",
-        "DOWN",
-        "OK"
+        "RIGHT",
+        "DOWN"
       ]
     },
     {
       "capture": "city-search.png"
+    },
+    {
+      "keys": [
+        "Tunis"
+      ]
     },
     {
       "capture": "city-typed.png"
