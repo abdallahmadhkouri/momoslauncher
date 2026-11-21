@@ -184,6 +184,11 @@ void platform::showKeyboard()
 void platform::hideKeyboard()
 {
     QGuiApplication::inputMethod()->hide();
+#ifdef Q_OS_ANDROID
+    // The IME was toggled in by forceSystemKeyboard; Qt's hide does not always close it.
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("hideKeyboard");
+#endif
 }
 
 void platform::forceSystemKeyboard()
