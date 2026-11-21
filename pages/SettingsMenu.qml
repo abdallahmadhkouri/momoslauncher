@@ -124,6 +124,10 @@ Drawer {
                     // cold start and this pane is opened a handful of times in a lifetime.
                     dataModel.ensureCountries();
                     editCountryContent.visible = true;
+                    // The focus has to move into the list, or the remote keeps driving the
+                    // settings rows: the pane opened, nothing was highlighted, DOWN walked
+                    // the menu instead of the countries and OK committed nothing.
+                    Qt.callLater(allCountriesListView.forceActiveFocus);
                 }
             } else {
                 citySelectionContent.visible = false;
