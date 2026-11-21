@@ -70,7 +70,14 @@ if ! connect; then
   exit 3
 fi
 
-LOCAL_MD5="$(md5sum "$APK" | awk '{print $1}')"
+LOCAL_MD5="$(md5sum "$APK" 2>/dev/null | awk '{print $1}')"
+# A missing or empty APK must say so: md5sum returns nothing, and the earlier version then
+# reported "push failed — the link dropped", sending the reader to the box's WiFi for a typo in
+# a path (measured 2026-11-21 by calling the wrapper with a path that does not exist).
+if [ ! -s "$APK" ] || [ -z "$LOCAL_MD5" ]; then
+  log "FATAL: no APK at '$APK' (missing or empty) — nothing to install"
+  exit 2
+fi
 log "apk: $APK ($LOCAL_MD5, $(du -h "$APK" | cut -f1))"
 
 if ! ADS_T=180 ads push "$APK" /data/local/tmp/momos-deliver.apk >/dev/null 2>&1; then
