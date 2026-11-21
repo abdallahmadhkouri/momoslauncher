@@ -260,10 +260,25 @@ Drawer {
 
                         function onCityInputDone() {
                             __platform.closeCityInput();
-                            if (dataModel.cityModel.count > 0)
+                            // The native view still holds Android's focus for a moment; a
+                            // focus request made now is overridden when the Activity takes
+                            // it back, and every key keeps landing on the hidden EditText.
+                            cityFocusTimer.restart();
+                        }
+                    }
+                    Timer {
+                        id: cityFocusTimer
+
+                        interval: 220
+                        repeat: false
+
+                        onTriggered: {
+                            if (dataModel.cityModel.count > 0) {
+                                citiesListView.currentIndex = 0;
                                 citiesListView.forceActiveFocus();
-                            else
+                            } else {
                                 cityTextField.forceActiveFocus();
+                            }
                         }
                     }
                     // One request per pause, not one per keystroke.
