@@ -171,6 +171,7 @@ qt_add_qml_module(${targetName}
     pages/WidgetManager.qml
     pages/BackgroundManager.qml
     pages/BackgroundSurface.qml
+    pages/LivingScene.qml
     pages/SettingsMenu.qml
     pages/HeaderController.qml
     pages/UITour.qml

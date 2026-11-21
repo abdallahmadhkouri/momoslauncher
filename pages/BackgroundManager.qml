@@ -70,6 +70,11 @@ Popup {
         TabButton {
             text: qsTr("Colors")
         }
+        TabButton {
+            id: tab3
+
+            text: qsTr("Living")
+        }
     }
     StackLayout {
         id: beackgroundStack
@@ -319,6 +324,70 @@ Popup {
                         Color1: "#00008b"
                         Color2: "#0000cd"
                         name: "Dark Blue"
+                    }
+                }
+            }
+        }
+        Item {
+            id: livingTab
+
+            function up() {
+                livingCard.forceActiveFocus();
+            }
+
+            Rectangle {
+                id: livingCard
+
+                // 16:9 card, centred — the scene is the product, so it gets a real preview
+                anchors.centerIn: parent
+                border.color: livingCard.activeFocus ? "white" : "#666"
+                border.width: livingCard.activeFocus ? 3 : 1
+                color: "#101418"
+                focus: false
+                height: Math.min(parent.height * 0.86, width * 9 / 16)
+                radius: 10
+                width: Math.min(parent.width * 0.46, height * 16 / 9)
+
+                Accessible.focusable: true
+                Accessible.name: qsTr("Living landscape background")
+                Accessible.role: Accessible.ListItem
+
+                Keys.onPressed: function (event) {
+                    if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth
+                            || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
+                        backgroundType = 3;
+                        event.accepted = true;
+                    } else if (event.key === TeleCommande.up) {
+                        bar.forceActiveFocus();
+                        event.accepted = true;
+                    }
+                }
+
+                LivingScene {
+                    id: livingPreview
+
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    clip: true
+                    quality: 0
+                }
+
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.margins: 10
+                    color: "#99000000"
+                    height: 34
+                    radius: 6
+                    width: livingLabel.width + 20
+
+                    Text {
+                        id: livingLabel
+
+                        anchors.centerIn: parent
+                        color: "white"
+                        font.pixelSize: 16
+                        text: qsTr("Living landscape — follows the sun")
                     }
                 }
             }

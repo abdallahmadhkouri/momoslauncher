@@ -396,6 +396,20 @@ stages:
     # and one taken ten minutes after boot are not comparable, which makes a ratchet meaningless.
     # ci/box-measure.sh writes median, min and the uptime into perf_result.txt.
     - 'echo "$VERSION_NM" > launchTimeStats.txt'
+    # INSTALL, then measure. Until 2026-11-20 this job only measured: it printed the
+    # pipeline's version name beside numbers taken from whatever build the box happened to
+    # hold, and every install silently dropped the accessibility grant that makes the
+    # launcher the home screen. ci/box-deliver.sh installs, proves the bytes on the device
+    # are the bytes just built, and restores the grant.
+    - 'chmod +x ci/box-deliver.sh'
+    - |
+      set +e
+      ci/box-deliver.sh "$TV_BOX_ADDR" momoslauncher_armv7.apk --home-check
+      DR=$?
+      set -e
+      echo "box-deliver exit: $DR"
+      if [ "$DR" = "3" ]; then echo "box unreachable - noted, nothing measured tonight"; exit 0; fi
+      if [ "$DR" != "0" ]; then echo "delivery failed with the box reachable - that is a real failure"; exit 1; fi
     - 'chmod +x ci/box-measure.sh'
     - |
       set +e
@@ -569,13 +583,50 @@ stages:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
 
+# ── deliver a merge-request build: the box always holds the newest open MR ─────
+# Saif, 2026-11-20: "in my box I need always the last version — if there is a merge request
+# that is not merged yet, I need the last version of the last updated MR so I can test it."
+# ci/mr-is-newest.py keeps the rule honest when several MRs are open: a retried or queued
+# pipeline from an older MR must not overwrite a newer build on the one physical box.
+"Deliver the newest MR build to the box":
+  stage: deploy
+  tags:
+    - dietpi
+  resource_group: tvbox
+  timeout: 25 minutes
+  allow_failure: true
+  needs:
+    - job: "Build APK (armv7)"
+      artifacts: true
+  script:
+    - 'if [ "$BOX_PAUSED" = "1" ]; then echo "box paused by owner (BOX_PAUSED=1) - nothing delivered"; exit 0; fi'
+    - 'test -n "$TV_BOX_ADDR" || { echo "FATAL: TV_BOX_ADDR is not set"; exit 1; }'
+    - 'chmod +x ci/box-deliver.sh'
+    - |
+      set +e
+      python3 ci/mr-is-newest.py
+      MR=$?
+      set -e
+      if [ "$MR" = "10" ]; then echo "this is not the newest MR build - the newer one owns the box"; exit 0; fi
+    - |
+      set +e
+      ci/box-deliver.sh "$TV_BOX_ADDR" momoslauncher_armv7.apk --home-check
+      RC=$?
+      set -e
+      if [ "$RC" = "3" ]; then echo "box unreachable - noted, not a red pipeline (owner's rule)"; exit 0; fi
+      exit "$RC"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: on_success
+    - when: never
+
 # ── the button: put this exact build on the TV box, right now ─────────────────
 "Install on the TV box (manual)":
   stage: deploy
   tags:
     - dietpi
   resource_group: tvbox
-  timeout: 15 minutes
+  timeout: 25 minutes
   allow_failure: true
   needs:
     - job: "Build APK (armv7)"
@@ -583,15 +634,16 @@ stages:
   script:
     - 'if [ "$BOX_PAUSED" = "1" ]; then echo "box paused by owner (BOX_PAUSED=1) - nothing installed"; exit 0; fi'
     - 'test -n "$TV_BOX_ADDR" || { echo "FATAL: TV_BOX_ADDR is not set"; exit 1; }'
-    - 'timeout 30 adb connect "$TV_BOX_ADDR" || { echo "FATAL: the TV box did not answer at $TV_BOX_ADDR (off or off the LAN)"; exit 1; }'
-    - 'timeout 60 adb -s "$TV_BOX_ADDR" wait-for-device'
-    - PKG=$(grep -m1 -o 'package="[^"]*"' android/AndroidManifest.xml | cut -d'"' -f2)
-    - VERSION_NM=$(cat version_name.txt)
-    - 'echo "installing $VERSION_NM on $PKG"'
-    # -r keeps the app data, -d allows a lower versionCode (dev builds are not strictly ordered).
-    - 'timeout 180 adb -s "$TV_BOX_ADDR" install -r -d momoslauncher_armv7.apk'
-    - adb -s "$TV_BOX_ADDR" shell dumpsys package "$PKG" | grep -m2 -E 'versionName|versionCode'
-    - 'adb -s "$TV_BOX_ADDR" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 || true'
+    # Same path as every other delivery: push + pm install (a streamed `adb install` of a
+    # 22 MB APK dies at ~40 % on this box), md5 identity, accessibility grant restored.
+    - 'chmod +x ci/box-deliver.sh'
+    - |
+      set +e
+      ci/box-deliver.sh "$TV_BOX_ADDR" momoslauncher_armv7.apk --home-check
+      RC=$?
+      set -e
+      if [ "$RC" = "3" ]; then echo "box unreachable - noted, not a red pipeline (owner's rule)"; exit 0; fi
+      exit "$RC"
   rules:
     - if: $CI_COMMIT_TAG
       when: never
