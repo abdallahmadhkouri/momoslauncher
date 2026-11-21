@@ -50,10 +50,17 @@ connect() {
   # it races and reports an idle-but-healthy box as unreachable (seen 2026-11-20).
   # The state is captured, never piped into `grep -q`: with `set -o pipefail`, grep's early
   # exit gives the writer SIGPIPE and the pipeline reports failure on a healthy device.
-  for _ in $(seq 1 15); do
-    ST="$(ads get-state 2>/dev/null || true)"
-    [ "$ST" = "device" ] && return 0
-    sleep 2
+  # Three rounds, ~2 minutes in total: this box's adb-over-WiFi flaps for a few seconds at a
+  # time, and a single 30 s window reported a healthy box as off (measured 2026-11-21 01:50,
+  # job 18240010254 — the same box answered two minutes later).
+  for round in 1 2 3; do
+    [ "$round" = "1" ] || { sleep 10; adb connect "$ADDR" >/dev/null 2>&1 || true; }
+    for _ in $(seq 1 15); do
+      ST="$(ads get-state 2>/dev/null || true)"
+      [ "$ST" = "device" ] && return 0
+      sleep 2
+    done
+    log "connect round $round/3 did not settle — retrying"
   done
   return 1
 }
