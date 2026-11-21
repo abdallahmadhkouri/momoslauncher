@@ -72,6 +72,15 @@ Drawer {
             // when results arrive, which drops any focus set before that moment
             property bool listMode: false
 
+            // The suggestion list is the Loader's item (its id lives inside a Component, so
+            // it is not addressable from here - that raised ReferenceError at runtime).
+            function focusCityList() {
+                if (popupLdr.item === null)
+                    return;
+                popupLdr.item.currentIndex = 0;
+                popupLdr.item.forceActiveFocus();
+            }
+
             Layout.fillHeight: true
             Layout.preferredWidth: pane1.width * 0.6 //200
             color: "#1B1C1E"
@@ -230,8 +239,7 @@ Drawer {
                             if (event.key === TeleCommande.down && cityTextField.text.length > 0 && dataModel.cityModel.count > 0) {
                                 pane2.listMode = true;
                                 __platform.closeCityInput();
-                                citiesListView.currentIndex = 0;
-                                citiesListView.forceActiveFocus();
+                                pane2.focusCityList();
                                 event.accepted = true;
                             } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                                 dataModel.cityModel.clear();
@@ -283,10 +291,8 @@ Drawer {
                         repeat: false
 
                         onTriggered: {
-                            if (pane2.listMode && dataModel.cityModel.count > 0) {
-                                citiesListView.currentIndex = 0;
-                                citiesListView.forceActiveFocus();
-                            }
+                            if (pane2.listMode && dataModel.cityModel.count > 0)
+                                pane2.focusCityList();
                         }
                     }
                     // The Loader swaps busy -> list when the answer arrives, so the list that
@@ -295,10 +301,8 @@ Drawer {
                         target: dataModel.cityModel
 
                         function onCountChanged() {
-                            if (pane2.listMode && count > 0) {
-                                citiesListView.currentIndex = 0;
-                                citiesListView.forceActiveFocus();
-                            }
+                            if (pane2.listMode && count > 0)
+                                pane2.focusCityList();
                         }
                     }
                     // One request per pause, not one per keystroke.
