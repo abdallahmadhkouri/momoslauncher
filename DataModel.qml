@@ -209,6 +209,10 @@ Item {
                 modelData.selectedCountryIndex = idx;
             if (data.city)
                 modelData.city = data.city;
+            // The city's country, so changing the country clears it. Without this the
+            // automatic city had no country and survived a country change that made it
+            // foreign - the widgets kept showing another country's weather.
+            modelData.cityCountryCode = data.country_code || modelData.selectedCountryCode;
             if (data.latitude)
                 modelData.cityLat = String(data.latitude);
             if (data.longitude)
