@@ -243,7 +243,14 @@ case "$DN" in
 esac
 
 log "installing in place…"
-INSTALL_OUT="$(adb -s "$SERIAL" install -r -t "$APK" 2>&1)"
+# -d allows a lower versionCode on purpose. version_code is the git commit count, and branches
+# diverge: a branch cut before a merge legitimately carries a lower code than what the warm
+# emulator already holds, so a plain `adb install -r` dies with
+# INSTALL_FAILED_VERSION_DOWNGRADE and the walk never reaches its first scene (measured
+# 2026-11-20: three scenes then reported "no dump", which read like an a11y bug and was not).
+# The "never walk a stale binary" guarantee is kept by the APK identity check below, which is
+# exact: it compares the bytes on the device with the bytes just built.
+INSTALL_OUT="$(adb -s "$SERIAL" install -r -d -t "$APK" 2>&1)"
 echo "$INSTALL_OUT" | tee -a "$OUT/replay.log" | tail -2
 case "$INSTALL_OUT" in
   *Success*) : ;;
@@ -255,7 +262,7 @@ case "$INSTALL_OUT" in
     # that is a real failure.
     log "signature mismatch on the device — uninstalling $PKG, then installing"
     adb -s "$SERIAL" uninstall "$PKG" >/dev/null 2>&1
-    INSTALL_OUT="$(adb -s "$SERIAL" install -r -t "$APK" 2>&1)"
+    INSTALL_OUT="$(adb -s "$SERIAL" install -r -d -t "$APK" 2>&1)"
     echo "$INSTALL_OUT" | tee -a "$OUT/replay.log" | tail -2
     case "$INSTALL_OUT" in
       *Success*) : ;;
@@ -273,6 +280,24 @@ case "$INSTALL_OUT" in
     exit 1
     ;;
 esac
+# Identity, not version numbers: prove the bytes on the device are the bytes just built.
+# `pm path` points at the installed base.apk, and the installer copies the file verbatim —
+# so its md5 must equal the local APK's. This is the guard the versionCode used to be, and it
+# cannot misfire on divergent branches.
+DEV_APK="$(adb -s "$SERIAL" shell pm path "$PKG" 2>/dev/null | head -1 | sed -e 's/^package://' -e 's/\r//')"
+if [ -n "$DEV_APK" ]; then
+  DEV_MD5="$(adb -s "$SERIAL" shell md5sum "$DEV_APK" 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+  LOC_MD5="$(md5sum "$APK" | awk '{print $1}')"
+  if [ "$DEV_MD5" != "$LOC_MD5" ]; then
+    log "RESULT: FAIL — the device holds a different build (md5 $DEV_MD5) than the one just built ($LOC_MD5)"
+    exit 1
+  fi
+  log "identity: the device's base.apk md5 matches the built APK ($LOC_MD5)"
+else
+  log "RESULT: FAIL — $PKG is not resolvable on the device after a successful install"
+  exit 1
+fi
+
 # Callers that only need the APK on the device (the navigation and resilience jobs) stop
 # here: the install above is already verified, and a partial walk would be a lie.
 if [ "${INSTALL_ONLY:-0}" = "1" ]; then
