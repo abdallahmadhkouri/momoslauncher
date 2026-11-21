@@ -77,6 +77,11 @@ Full how-to: **`tests/README.md`** (the canonical document for this section).
 
 ## Rules that have already cost time — do not relearn them
 
+- **Never `adb install` on the TV box by hand.** On HC4 run `~/box-install.sh <apk>`; in CI the
+  path is `ci/box-deliver.sh`. A streamed install dies at ~40 % on this box, and every package
+  replace wipes the accessibility grant — which is the *only* reason the launcher behaves as the
+  home screen. Both scripts push + `pm install`, restore the grant and prove HOME comes back.
+  A cron on HC4 (`~/box-a11y-guard.sh`, every 10 min) repairs a wiped grant as a last resort.
 - **`Main.qml` keeps `visible: true`.** Deleting it hid the window on Android once.
 - **Never scp files into the Mac worktree — sync via git.** A stale HEAD builds an old
   `version_code`; the install then fails with `INSTALL_FAILED_VERSION_DOWNGRADE` (the test
