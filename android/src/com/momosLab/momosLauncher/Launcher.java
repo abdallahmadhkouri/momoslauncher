@@ -189,11 +189,11 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     {
         runOnUiThread(new Runnable() {
             public void run() {
-                // PAN, not RESIZE: resizing the Qt surface blacked the window out (the
-                // keyboard drew, the app did not). NOTHING kept the app but never drew the
-                // IME. PAN pans the window instead of resizing it.
+                // RESIZE, not PAN/NOTHING: on the Mi Box the IME only draws in this mode
+                // (measured three ways). What looked like a black window is Gboard's
+                // full-screen TV input - the app returns when the IME closes.
                 getWindow().setSoftInputMode(
-                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                     | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
                 android.view.inputmethod.InputMethodManager imm =
                     (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
