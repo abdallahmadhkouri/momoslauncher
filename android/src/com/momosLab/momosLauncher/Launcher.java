@@ -211,6 +211,15 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                             onCityTextChanged(s.toString());
                         }
                     });
+                    // Gboard's own check key ends input through the editor action, not a key
+                    // event: the IME owns the D-pad, so nothing reaches the view's listener.
+                    cityInput.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() {
+                        public boolean onEditorAction(android.widget.TextView v, int actionId, android.view.KeyEvent e) {
+                            onCityInputDone();
+                            return true;
+                        }
+                    });
+                    cityInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
                     cityInput.setOnKeyListener(new android.view.View.OnKeyListener() {
                         public boolean onKey(android.view.View v, int code, android.view.KeyEvent e) {
                             if (e.getAction() != android.view.KeyEvent.ACTION_DOWN)

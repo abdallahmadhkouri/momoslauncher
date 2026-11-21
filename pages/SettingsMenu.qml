@@ -68,6 +68,9 @@ Drawer {
 
             property bool busy: false
             property bool finished: false
+            // true while the suggestions own the remote; the Loader recreates the list
+            // when results arrive, which drops any focus set before that moment
+            property bool listMode: false
 
             Layout.fillHeight: true
             Layout.preferredWidth: pane1.width * 0.6 //200
@@ -99,6 +102,9 @@ Drawer {
                         // own field never gets a usable EditorInfo, so the IME draws nothing.
                         var win = cityTextField.Window.window;
                         var p = cityTextField.mapToItem(null, 0, 0);
+                        // The field keeps the QML focus as well: when the IME closes, the
+                        // remote's keys come back through its Keys handler.
+                        cityTextField.forceActiveFocus();
                         __platform.openCityInput(cityTextField.text,
                                                  p.x / win.width, p.y / win.height,
                                                  cityTextField.width / win.width,
@@ -222,8 +228,10 @@ Drawer {
 
                         Keys.onPressed: function (event) {
                             if (event.key === TeleCommande.down && cityTextField.text.length > 0 && dataModel.cityModel.count > 0) {
+                                pane2.listMode = true;
+                                __platform.closeCityInput();
+                                citiesListView.currentIndex = 0;
                                 citiesListView.forceActiveFocus();
-                                __platform.hideKeyboard();
                                 event.accepted = true;
                             } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                                 dataModel.cityModel.clear();
@@ -252,6 +260,7 @@ Drawer {
                         target: __platform
 
                         function onCityTextChanged(text) {
+                            pane2.listMode = false;
                             settingsMenu.settingCityText = true;
                             cityTextField.text = text;
                             settingsMenu.settingCityText = false;
@@ -259,6 +268,7 @@ Drawer {
                         }
 
                         function onCityInputDone() {
+                            pane2.listMode = true;
                             __platform.closeCityInput();
                             // The native view still holds Android's focus for a moment; a
                             // focus request made now is overridden when the Activity takes
@@ -273,11 +283,21 @@ Drawer {
                         repeat: false
 
                         onTriggered: {
-                            if (dataModel.cityModel.count > 0) {
+                            if (pane2.listMode && dataModel.cityModel.count > 0) {
                                 citiesListView.currentIndex = 0;
                                 citiesListView.forceActiveFocus();
-                            } else {
-                                cityTextField.forceActiveFocus();
+                            }
+                        }
+                    }
+                    // The Loader swaps busy -> list when the answer arrives, so the list that
+                    // exists now is not the one that got the focus a moment ago.
+                    Connections {
+                        target: dataModel.cityModel
+
+                        function onCountChanged() {
+                            if (pane2.listMode && count > 0) {
+                                citiesListView.currentIndex = 0;
+                                citiesListView.forceActiveFocus();
                             }
                         }
                     }
@@ -371,6 +391,8 @@ Drawer {
                                 } else if (event.key === TeleCommande.up) {
                                     if (currentIndex < 1) {
                                         // Back to typing: reopen the native editor.
+                                        pane2.listMode = false;
+                                        cityTextField.forceActiveFocus();
                                         var win = cityTextField.Window.window;
                                         var p = cityTextField.mapToItem(null, 0, 0);
                                         __platform.openCityInput(cityTextField.text,
