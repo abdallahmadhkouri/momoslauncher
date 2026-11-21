@@ -205,6 +205,10 @@ Drawer {
 
                         anchors.horizontalCenter: parent.horizontalCenter
                         color: textColor
+                        // Qt passes the input hints to Android's EditorInfo. With no hint the
+                        // type arrives as NULL and Gboard starts an empty input view - it
+                        // "shows" without a keyboard. A text hint gives it a real type.
+                        inputMethodHints: Qt.ImhPreferLatin | Qt.ImhNoAutoUppercase
                         placeholderText: dataModel.city
                         placeholderTextColor: textColor
                         // Editable, and the system keyboard (Gboard) is what types here:

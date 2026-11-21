@@ -196,11 +196,8 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                     | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
                 android.view.inputmethod.InputMethodManager imm =
                     (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                android.view.View view = getWindow().getDecorView();
-                // showSoftInput alone is ignored on the box; the IME only comes up when it is
-                // toggled in. Measured: this is the call that displays it.
-                imm.showSoftInput(view, android.view.inputmethod.InputMethodManager.SHOW_FORCED);
-                imm.toggleSoftInput(android.view.inputmethod.InputMethodManager.SHOW_FORCED, 0);
+                imm.showSoftInput(getWindow().getDecorView(),
+                                  android.view.inputmethod.InputMethodManager.SHOW_FORCED);
             }
         });
     }
