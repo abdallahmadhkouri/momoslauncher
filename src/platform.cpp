@@ -1,6 +1,8 @@
 #include <QImage>
 #include "platform.h"
 #include <QCoreApplication>
+#include <QGuiApplication>
+#include <QInputMethod>
 #ifdef Q_OS_ANDROID
 #include <qnativeinterface.h>
 #include <QJniObject>
@@ -21,6 +23,21 @@ bool platform::isAccessEnabled()
 
 #ifdef Q_OS_ANDROID
 // Add JNIEnv* and jobject parameters to match the JNI function signature
+// Java -> C++: the native city field changed on every keystroke.
+void onCityTextChanged(JNIEnv *env, jobject /* this */, jstring text)
+{
+    const char *nativeString = env->GetStringUTFChars(text, 0);
+    QString t = QString::fromUtf8(nativeString);
+    env->ReleaseStringUTFChars(text, nativeString);
+    QMetaObject::invokeMethod(&platform::instance(), "cityTextChanged", Qt::AutoConnection, Q_ARG(QString, t));
+}
+
+// Java -> C++: DOWN/OK pressed on the native field.
+void onCityInputDone(JNIEnv * /*env*/, jobject /* this */)
+{
+    QMetaObject::invokeMethod(&platform::instance(), "cityInputDone", Qt::AutoConnection);
+}
+
 void onPackagesChanged(JNIEnv *env, jobject /* this */, jstring packageName)
 {
     // Convert jstring to QString
@@ -44,6 +61,14 @@ jint JNICALL JNI_OnLoad(JavaVM* vm, void*)
     };
 
     env.registerNativeMethods("com/momosLab/momosLauncher/PackagesChangedReceiver", methods, std::size(methods));
+
+    // the native city field lives in the activity, so its callbacks register there
+    const JNINativeMethod cityMethods[] {
+        { "onCityTextChanged", "(Ljava/lang/String;)V", reinterpret_cast<void *>(onCityTextChanged) },
+        { "onCityInputDone", "()V", reinterpret_cast<void *>(onCityInputDone) }
+    };
+
+    env.registerNativeMethods("com/momosLab/momosLauncher/Launcher", cityMethods, std::size(cityMethods));
 
     return JNI_VERSION_1_6;
 }
@@ -164,5 +189,60 @@ void platform::stopFullStartuptrace()
 #ifdef Q_OS_ANDROID
     QJniObject activity = QNativeInterface::QAndroidApplication::context();
     activity.callMethod<void>("stopFullStartuptrace");
+#endif
+}
+
+// The system keyboard. On a TV nothing raises the IME by itself: there is no tap to
+// bring it up, and a remote cannot summon it, so a focused TextField sat empty with no
+// way to type. The city field asks for it when it takes focus.
+void platform::showKeyboard()
+{
+    // Qt's own input-method call, on every platform. On Android it is what creates the
+    // InputConnection the IME needs and then raises it; asking Android directly does
+    // nothing here, because a Qt window is not a text editor and showSoftInput has no
+    // connection to attach to (measured on the Mi Box: the IME never appeared).
+    QGuiApplication::inputMethod()->show();
+}
+
+void platform::hideKeyboard()
+{
+    QGuiApplication::inputMethod()->hide();
+#ifdef Q_OS_ANDROID
+    // The IME was toggled in by forceSystemKeyboard; Qt's hide does not always close it.
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("hideKeyboard");
+#endif
+}
+
+void platform::forceSystemKeyboard()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("showKeyboard");
+#endif
+}
+
+void platform::openCityInput(const QString &initial, double x, double y, double w, double h)
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("openCityInput",
+                              "(Ljava/lang/String;FFFF)V",
+                              QJniObject::fromString(initial).object<jstring>(),
+                              (jfloat)x, (jfloat)y, (jfloat)w, (jfloat)h);
+#else
+    Q_UNUSED(initial)
+    Q_UNUSED(x)
+    Q_UNUSED(y)
+    Q_UNUSED(w)
+    Q_UNUSED(h)
+#endif
+}
+
+void platform::closeCityInput()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("closeCityInput");
 #endif
 }

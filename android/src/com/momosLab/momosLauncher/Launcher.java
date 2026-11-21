@@ -182,6 +182,127 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         startActivityForResult(new Intent(android.provider.Settings.ACTION_SETTINGS), 0);
     }
 
+    // ── the city field's real text editor ────────────────────────────────────────────
+    // Qt gives the IME an EditorInfo with inputType NULL, so Gboard starts its input view
+    // and draws no keys (measured on the Mi Box, logcat: inputTypeString=NULL). A native
+    // EditText reports a proper type, so the IME appears; its text is forwarded to QML on
+    // every keystroke and the QML field is what the user sees.
+    private android.widget.EditText cityInput;
+    private native void onCityTextChanged(String text);
+    private native void onCityInputDone();
+
+    public void openCityInput(final String initial, final float xf, final float yf,
+                              final float wf, final float hf)
+    {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                final android.view.ViewGroup root =
+                    (android.view.ViewGroup) getWindow().getDecorView();
+                if (cityInput == null) {
+                    cityInput = new android.widget.EditText(Launcher.this);
+                    cityInput.setSingleLine(true);
+                    cityInput.setTextSize(1f);
+                    cityInput.setAlpha(0f);           // invisible: QML draws the text
+                    cityInput.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                    cityInput.addTextChangedListener(new android.text.TextWatcher() {
+                        public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                        public void afterTextChanged(android.text.Editable s) {}
+                        public void onTextChanged(CharSequence s, int a, int b, int c) {
+                            onCityTextChanged(s.toString());
+                        }
+                    });
+                    // Gboard's own check key ends input through the editor action, not a key
+                    // event: the IME owns the D-pad, so nothing reaches the view's listener.
+                    cityInput.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() {
+                        public boolean onEditorAction(android.widget.TextView v, int actionId, android.view.KeyEvent e) {
+                            onCityInputDone();
+                            return true;
+                        }
+                    });
+                    cityInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+                    cityInput.setOnKeyListener(new android.view.View.OnKeyListener() {
+                        public boolean onKey(android.view.View v, int code, android.view.KeyEvent e) {
+                            if (e.getAction() != android.view.KeyEvent.ACTION_DOWN)
+                                return false;
+                            if (code == android.view.KeyEvent.KEYCODE_DPAD_DOWN
+                                || code == android.view.KeyEvent.KEYCODE_ENTER
+                                || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                                || code == android.view.KeyEvent.KEYCODE_BACK) {
+                                onCityInputDone();
+                                return true;
+                            }
+                            return false;
+                        }
+                    });
+                    root.addView(cityInput, new android.widget.FrameLayout.LayoutParams(1, 1));
+                }
+                cityInput.post(new Runnable() {
+                    public void run() {
+                        int W = root.getWidth(), H = root.getHeight();
+                        android.widget.FrameLayout.LayoutParams lp =
+                            (android.widget.FrameLayout.LayoutParams) cityInput.getLayoutParams();
+                        lp.width = 1; lp.height = 1;
+                        lp.leftMargin = (int) (W * xf);
+                        lp.topMargin = (int) (H * yf);
+                        cityInput.setLayoutParams(lp);
+                        cityInput.setText("");
+                        cityInput.setVisibility(android.view.View.VISIBLE);
+                        cityInput.requestFocus();
+                        android.view.inputmethod.InputMethodManager imm =
+                            (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                        imm.showSoftInput(cityInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                    }
+                });
+            }
+        });
+    }
+
+    public void closeCityInput()
+    {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                if (cityInput == null)
+                    return;
+                android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                imm.hideSoftInputFromWindow(cityInput.getWindowToken(), 0);
+                cityInput.setVisibility(android.view.View.GONE);
+                cityInput.clearFocus();
+            }
+        });
+    }
+
+    // The system keyboard does not come up by itself on a TV: there is no tap to raise
+    // it and the remote cannot summon it, so a focused text field sat there with no way
+    // to type. The city field calls these when it takes focus.
+    public void showKeyboard()
+    {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                // RESIZE: on this box the IME only draws in this mode. PAN and NOTHING keep
+                // the app but never draw Gboard.
+                getWindow().setSoftInputMode(
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+                android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                imm.showSoftInput(getWindow().getDecorView(),
+                                  android.view.inputmethod.InputMethodManager.SHOW_FORCED);
+            }
+        });
+    }
+
+    public void hideKeyboard()
+    {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                imm.hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(), 0);
+            }
+        });
+    }
+
     // launch system settings
     public void launchAccessibilitySettings()
     {

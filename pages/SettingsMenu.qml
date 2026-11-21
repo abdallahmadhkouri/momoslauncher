@@ -13,6 +13,23 @@ Drawer {
     property color highlighterColor1: "#404244"
     property color highlighterColor2: "#343537"
     property color textColor: "#D1D1D1"
+    // true while the pane itself writes the city into the field, so that write does not
+    // start another search.
+    property bool settingCityText: false
+
+    // The country is saved when the user presses OK on it, never while scrolling.
+    function commitCountry() {
+        if (allCountriesListView.currentIndex < 0 || allCountriesListView.currentIndex >= dataModel.allCountriesModel.count)
+            return;
+        var row = dataModel.allCountriesModel.get(allCountriesListView.currentIndex);
+        dataModel.manualCountry = true;
+        dataModel.selectedCountry = row.name;
+        dataModel.selectedCountryCode = row.countryCode;
+        dataModel.selectedCountryIndex = allCountriesListView.currentIndex;
+        // A city in the country we just left is not a location any more.
+        if (dataModel.cityCountryCode !== "" && dataModel.cityCountryCode !== dataModel.selectedCountryCode)
+            dataModel.clearCity();
+    }
 
     edge: Qt.RightEdge
 
@@ -51,6 +68,18 @@ Drawer {
 
             property bool busy: false
             property bool finished: false
+            // true while the suggestions own the remote; the Loader recreates the list
+            // when results arrive, which drops any focus set before that moment
+            property bool listMode: false
+
+            // The suggestion list is the Loader's item (its id lives inside a Component, so
+            // it is not addressable from here - that raised ReferenceError at runtime).
+            function focusCityList() {
+                if (popupLdr.item === null)
+                    return;
+                popupLdr.item.currentIndex = 0;
+                popupLdr.item.forceActiveFocus();
+            }
 
             Layout.fillHeight: true
             Layout.preferredWidth: pane1.width * 0.6 //200
@@ -71,13 +100,39 @@ Drawer {
             }
             onVisibleChanged: if (visible) {
                 if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select your city") {
+                    // A list from the last time the pane was open is not this session's search.
+                    dataModel.cityModel.clear();
+                    cityTextField.clear();
                     citySelectionContent.visible = true;
+                    // The field takes the focus and asks Android for its keyboard. Nothing
+                    // raises the IME on its own on a TV: no tap, and the remote can't.
+                    Qt.callLater(function () {
+                        // The real editor is an Android EditText (see Launcher.java): Qt's
+                        // own field never gets a usable EditorInfo, so the IME draws nothing.
+                        var win = cityTextField.Window.window;
+                        var p = cityTextField.mapToItem(null, 0, 0);
+                        // The field keeps the QML focus as well: when the IME closes, the
+                        // remote's keys come back through its Keys handler.
+                        cityTextField.forceActiveFocus();
+                        __platform.openCityInput(cityTextField.text,
+                                                 p.x / win.width, p.y / win.height,
+                                                 cityTextField.width / win.width,
+                                                 cityTextField.height / win.height);
+                    });
                 } else if (dataModel.settingsModel.get(lst.currentIndex).txt === "Select Country") {
+                    // The rows are built here, not at start-up: 249 of them cost ~95 ms of
+                    // cold start and this pane is opened a handful of times in a lifetime.
+                    dataModel.ensureCountries();
                     editCountryContent.visible = true;
+                    // The focus has to move into the list, or the remote keeps driving the
+                    // settings rows: the pane opened, nothing was highlighted, DOWN walked
+                    // the menu instead of the countries and OK committed nothing.
+                    Qt.callLater(allCountriesListView.forceActiveFocus);
                 }
             } else {
                 citySelectionContent.visible = false;
                 editCountryContent.visible = false;
+                __platform.closeCityInput();
                 finished = true;
                 busy = false;
             }
@@ -129,16 +184,17 @@ Drawer {
                         if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                             pane2.visible = false;
                             lst.forceActiveFocus();
+                        } else if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                            commitCountry();
+                            event.accepted = true;
                         }
                     }
                     onCurrentItemChanged: {
-                        //at the first time this signal is triggered we shouldn't use currentIndex coz it is 0
-                        if (!firstModelLoad) {
-                            dataModel.manualCountry = true;
-                            dataModel.selectedCountry = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).name;
-                            dataModel.selectedCountryIndex = currentIndex;
-                            dataModel.selectedCountryCode = dataModel.allCountriesModel.get(allCountriesListView.currentIndex).countryCode;
-                        }
+                        // Browsing is not choosing. This used to write the country on every
+                        // move of the D-pad - on a 249-row list that silently rewrote the saved
+                        // country as you scrolled (measured on the box: it landed on Tuvalu) and
+                        // could wipe the city through the "city in another country" rule.
+                        // The choice is committed on OK only (see commitCountry).
                         firstModelLoad = false;
                     }
                     onFocusChanged: {
@@ -173,40 +229,104 @@ Drawer {
 
                         anchors.horizontalCenter: parent.horizontalCenter
                         color: textColor
+                        // Qt passes the input hints to Android's EditorInfo. With no hint the
+                        // type arrives as NULL and Gboard starts an empty input view - it
+                        // "shows" without a keyboard. A text hint gives it a real type.
+                        inputMethodHints: Qt.ImhPreferLatin | Qt.ImhNoAutoUppercase
                         placeholderText: dataModel.city
                         placeholderTextColor: textColor
+                        // Editable, and the system keyboard (Gboard) is what types here:
+                        // the field raises it when it takes focus - see onActiveFocusChanged.
                         width: parent.width * 0.9
 
                         Keys.onPressed: function (event) {
-                            if (event.key === TeleCommande.down && cityTextField.length > 0) {
-                                popupLdr.forceActiveFocus();
+                            if (event.key === TeleCommande.down && cityTextField.text.length > 0 && dataModel.cityModel.count > 0) {
+                                pane2.listMode = true;
+                                __platform.closeCityInput();
+                                pane2.focusCityList();
                                 event.accepted = true;
                             } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                                 dataModel.cityModel.clear();
                                 pane2.visible = false;
                                 Qt.callLater(lst.forceActiveFocus);
-                            } else if (event.key === 16777217 && cityTextField.length > 0) {
-                                Qt.callLater(popupLdr.forceActiveFocus);
-                                event.accepted = true;
                             }
                         }
-                        onTextEdited: {
-                            if (cityTextField.length === 0)
+                        // onTextChanged, not onTextEdited: on a TV the text arrives through the
+                        // on-screen keyboard as an input-method event, which does not raise
+                        // textEdited - the search never fired. Guard the programmatic set below.
+                        onTextChanged: {
+                            if (settingsMenu.settingCityText)
+                                return;
+                            if (cityTextField.text.length === 0) {
+                                cityDebounce.stop();
                                 dataModel.cityModel.clear();
-                            else {
-                                pane2.busy = dataModel.autocompleteLoading;
+                            } else {
                                 pane2.finished = false;
-                                //                        dataModel.fetchAutocomplete(cityTextField.text)
-                                Qt.callLater(dataModel.fetchAutocomplete, text);
+                                cityDebounce.restart();
                             }
                         }
+                    }
+                    // The native field is the keyboard's target; its text and its DOWN/OK
+                    // arrive here.
+                    Connections {
+                        target: __platform
+
+                        function onCityTextChanged(text) {
+                            pane2.listMode = false;
+                            settingsMenu.settingCityText = true;
+                            cityTextField.text = text;
+                            settingsMenu.settingCityText = false;
+                            cityDebounce.restart();
+                        }
+
+                        function onCityInputDone() {
+                            pane2.listMode = true;
+                            __platform.closeCityInput();
+                            // The native view still holds Android's focus for a moment; a
+                            // focus request made now is overridden when the Activity takes
+                            // it back, and every key keeps landing on the hidden EditText.
+                            cityFocusTimer.restart();
+                        }
+                    }
+                    Timer {
+                        id: cityFocusTimer
+
+                        interval: 220
+                        repeat: false
+
+                        onTriggered: {
+                            if (pane2.listMode && dataModel.cityModel.count > 0)
+                                pane2.focusCityList();
+                        }
+                    }
+                    // The Loader swaps busy -> list when the answer arrives, so the list that
+                    // exists now is not the one that got the focus a moment ago.
+                    Connections {
+                        target: dataModel.cityModel
+
+                        function onCountChanged() {
+                            if (pane2.listMode && count > 0)
+                                pane2.focusCityList();
+                        }
+                    }
+                    // One request per pause, not one per keystroke.
+                    Timer {
+                        id: cityDebounce
+
+                        interval: 300
+                        repeat: false
+
+                        onTriggered: dataModel.fetchAutocomplete(cityTextField.text)
                     }
                     Loader {
                         id: popupLdr
 
                         anchors.horizontalCenter: parent.horizontalCenter
-                        sourceComponent: pane2.busy ? busy_component : lv_component
+                        sourceComponent: dataModel.autocompleteLoading ? busy_component : lv_component
                     }
+                    // The system keyboard (Gboard) is what types here, raised by the field
+                    // itself. controls/TvKeyboard.qml is kept as the fallback for a device
+                    // with no IME at all, but the city pane does not show it.
                     Component {
                         id: busy_component
 
@@ -222,8 +342,13 @@ Drawer {
 
                             signal focusRequested
 
-                            focus: true
-                            height: pane2Column.height
+                            // NOT focus:true. A focusable ListView inside a Loader takes the
+                            // active focus the moment it is created, which is at once: the
+                            // city field then never holds focus, so the IME never opened and
+                            // typed characters went nowhere. The field keeps the focus; the
+                            // list is focused explicitly when the remote moves down into it.
+                            focus: false
+                            height: Math.max(140, pane2Column.height - 330)
                             model: dataModel.cityModel
                             spacing: 10
                             width: pane2Column.width
@@ -235,7 +360,7 @@ Drawer {
 
                                 // Accessibility (2026-10-10, P1)
                                 Accessible.role: Accessible.ListItem
-                                Accessible.name: model.city
+                                Accessible.name: model.label
                                 Accessible.focusable: true
 
                                 color: "transparent"
@@ -249,7 +374,7 @@ Drawer {
                                     color: textColor
                                     font.pixelSize: 15
                                     leftPadding: 18
-                                    text: model.city
+                                    text: model.label
                                     verticalAlignment: Text.AlignVCenter
                                     wrapMode: Text.Wrap
                                 }
@@ -260,16 +385,29 @@ Drawer {
 
                             Keys.onPressed: function (event) {
                                 if (event.key === TeleCommande.ok || event.key === TeleCommande.ok_bluetooth || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
-                                    dataModel.cityLat = "";
-                                    dataModel.cityLng = "";
-                                    cityTextField.text = dataModel.cityModel.get(citiesListView.currentIndex).city; //citiesListView.currentItem.txt.text
-                                    dataModel.city = dataModel.cityModel.get(citiesListView.currentIndex).city;// citiesListView.currentItem.txt.text
-                                    dataModel.getPlaceDetails(dataModel.cityModel.get(citiesListView.currentIndex).placeId);
+                                    if (citiesListView.currentIndex < 0 || citiesListView.currentIndex >= dataModel.cityModel.count)
+                                        return;
+                                    // The geocoder already returned the coordinates: one
+                                    // lookup, no follow-up request, no empty lat/lng.
+                                    var chosen = dataModel.cityModel.get(citiesListView.currentIndex);
+                                    dataModel.selectCity(citiesListView.currentIndex);
+                                    settingsMenu.settingCityText = true;
+                                    cityTextField.text = chosen.city;
+                                    settingsMenu.settingCityText = false;
                                     pane2.finished = true;
                                     event.accepted = true;
                                 } else if (event.key === TeleCommande.up) {
-                                    if (currentIndex < 1)
+                                    if (currentIndex < 1) {
+                                        // Back to typing: reopen the native editor.
+                                        pane2.listMode = false;
                                         cityTextField.forceActiveFocus();
+                                        var win = cityTextField.Window.window;
+                                        var p = cityTextField.mapToItem(null, 0, 0);
+                                        __platform.openCityInput(cityTextField.text,
+                                                                 p.x / win.width, p.y / win.height,
+                                                                 cityTextField.width / win.width,
+                                                                 cityTextField.height / win.height);
+                                    }
                                 } else if (event.key === TeleCommande.back || event.key === TeleCommande.right) {
                                     cityTextField.clear();
                                     dataModel.cityModel.clear();

@@ -1,0 +1,21 @@
+{
+  "description": "Location: Choose City. The remote types TUNIS on the app's own keyboard, then picks the first suggestion.",
+  "steps": [
+    { "keys": ["UP", "OK", "DOWN", "DOWN", "OK"] },
+    { "capture": "city-open.png" },
+    { "keys": [
+      "RIGHT", "RIGHT", "RIGHT", "RIGHT", "OK",
+      "RIGHT", "RIGHT", "OK",
+      "DOWN", "DOWN", "LEFT", "OK",
+      "UP", "UP", "RIGHT", "RIGHT", "OK",
+      "DOWN", "LEFT", "LEFT", "LEFT", "LEFT", "LEFT", "LEFT", "OK"
+    ] },
+    { "capture": "city-typed.png" },
+    { "keys": ["DOWN", "DOWN", "DOWN"] },
+    { "capture": "city-list.png" },
+    { "keys": ["OK"] },
+    { "capture": "city-picked.png" },
+    { "keys": ["BACK", "BACK"] },
+    { "capture": "home-after.png" }
+  ]
+}

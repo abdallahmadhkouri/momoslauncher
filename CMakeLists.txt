@@ -180,6 +180,7 @@ qt_add_qml_module(${targetName}
     controls/TeleCommande.qml
     controls/MomosButton.qml
     controls/HighLighter.qml
+    controls/TvKeyboard.qml
     RESOURCES
     images/cog-custom.png
     images/home-alert-custom.png

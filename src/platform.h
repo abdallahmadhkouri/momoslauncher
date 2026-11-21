@@ -37,6 +37,21 @@ public slots:
     // stop the startup trace from qml
     void stopFullStartuptrace();
 
+    // raise / dismiss the system keyboard (the Android IME, e.g. Gboard)
+    void showKeyboard();
+    void hideKeyboard();
+
+    // second attempt: ask Android itself to display the IME, once Qt owns the
+    // input connection (it does nothing on its own - measured on the Mi Box)
+    void forceSystemKeyboard();
+
+    // A real Android EditText behind the city field. Qt hands the IME an EditorInfo
+    // with inputType NULL (measured: Gboard starts its input view and draws nothing),
+    // so typing has to happen in a native editor. Fractions of the screen, so the two
+    // sides do not have to agree on pixels.
+    void openCityInput(const QString &initial, double x, double y, double w, double h);
+    void closeCityInput();
+
 public:
 
     // singleton, so we can propagate notifications from java
@@ -49,6 +64,12 @@ public:
 signals:
     // signal when packages have changed (installed/uninstalled)
     void packagesChanged(const QString &packageName);
+
+    // the native text field's content changed (every keystroke)
+    void cityTextChanged(const QString &text);
+
+    // the user pressed DOWN/OK on the native field: leave it for the suggestions
+    void cityInputDone();
 
 
 private:
