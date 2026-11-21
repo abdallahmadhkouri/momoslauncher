@@ -303,7 +303,9 @@ stages:
       when: never
     - when: on_success
 
-# The pixel gate. A real Android TV emulator (`momos_tv`, x86_64 API 34, 1080p TV profile)
+# The pixel gate. A real Android TV emulator (`momos_tv`, android-36 google-tv x86_64, 1080p
+# TV profile - verified 2026-11-20 from the AVD's config.ini. This comment said API 34 and
+# was wrong; it matters because baselines must be re-shot when the system image changes)
 # runs as a systemd service on the VM and stays warm: the job never boots it. It builds the
 # x86_64 APK, reinstalls the app (a true uninstall+install — a fresh install wipes app data,
 # so no snapshot discipline is needed), replays 8 scenes / 13 captures and compares each
@@ -331,6 +333,11 @@ stages:
     # Hard cap inside the script too: a hung adb call once held this job for over an hour and
     # blocked the whole pipeline queue. The script must never outlive its usefulness.
     - timeout --signal=INT 1500 tests/run-emulator.sh
+    # Read the captures, not only the pixel diff. A screen that renders nothing compares
+    # green against a baseline that also renders nothing — measured 2026-11-20: every home
+    # capture was black because the branch under test had no LivingScene, and the pixel gate
+    # reported 0.000 % different. Report-only until it has a week of clean nights.
+    - 'WALK_DIR=$(ls -dt tests/out/emulator-*/replay 2>/dev/null | head -1); python3 ci/screenshot-audit.py "$WALK_DIR" || true'
     # Perf ratchet on the walk's own launch times. Report-only for the first week of data; the
     # exit codes are already the blocking ones (2 warn, 3 fail).
     - 'WALK_LOG=$(ls -t tests/out/emulator-*/replay/replay.log 2>/dev/null | head -1); python3 ci/perf-ratchet.py --emulator --walk-log "$WALK_LOG" || true'
