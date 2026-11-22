@@ -24,7 +24,9 @@ TestCase {
     // (measured), while qrc:/ reads the same bytes everywhere.
     function load(name) {
         var xhr = new XMLHttpRequest();
-        xhr.open("GET", ":/fixtures/" + name, false); // synchronous: a fixture, not a page
+        // "qrc:/…" and NOT ":/…": the shorthand answers status 0 with an empty body from
+        // QML's XHR (measured), which reads exactly like a missing file.
+        xhr.open("GET", "qrc:/fixtures/" + name, false); // synchronous: a fixture, not a page
         xhr.send();
         if (xhr.status !== 0 && xhr.status !== 200)
             return "";
