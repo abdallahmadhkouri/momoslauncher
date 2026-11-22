@@ -65,6 +65,11 @@ public:
 public slots:
     void qmlEngineAvailable(QQmlEngine *engine)
     {
+        // The parser tests read fixtures out of the resource system. Qt refuses XHR on a
+        // local file unless this is set ("Using GET on a local file is disabled by
+        // default", measured when the fixtures first came back as 0 bytes).
+        qputenv("QML_XHR_ALLOW_FILE_READ", "1");
+
         // Keep test-time Settings away from any real app data.
         QCoreApplication::setOrganizationName(QStringLiteral("MomosLabTests"));
         QCoreApplication::setApplicationName(QStringLiteral("appunits"));

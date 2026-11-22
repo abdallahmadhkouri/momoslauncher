@@ -17,6 +17,8 @@ esac
 QT_DESKTOP="${QT_DESKTOP:-${QT_MACOS:-$QT_DEFAULT}}"
 APP_BUILD="${APP_BUILD:-$REPO/build-units-app}"
 export PATH="$QT_DESKTOP/bin:$PATH"
+# The parser tests read their fixtures from qrc, which Qt's XHR refuses by default.
+export QML_XHR_ALLOW_FILE_READ=1
 
 # 1. Configure the app WITH the harness option (incremental after the first run).
 cmake -S "$REPO" -B "$APP_BUILD" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_DESKTOP" \
