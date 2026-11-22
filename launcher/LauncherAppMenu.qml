@@ -135,7 +135,9 @@ Menu {
     MenuItem {
         id: refreshMenuItem
 
-        height: 35
+        // Invisible is not enough: the Menu's list still measures the row, which left the
+        // menu taller than its contents on every app tile. A hidden row takes no space.
+        height: dropDownMenu.showRefresh ? 35 : 0
         visible: dropDownMenu.showRefresh
 
         onTriggered: {

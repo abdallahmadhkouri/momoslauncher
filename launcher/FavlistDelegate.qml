@@ -68,6 +68,10 @@ Item {
             case 32: // Space
             case 16777221: //Ok button
             case 33554431: //Ok bluetooth
+                if (launcherRoot.launchSuppressed()) {
+                    event.accepted = true;
+                    break;
+                }
                 appMenutimer.stop();
                 if (launcherDataModel.appsModel.get(currentIndex).packageName === "plus") {
                     launcherDataModel.fetchApplicationList();
@@ -249,7 +253,9 @@ Item {
                 color: appDeleg.tileState === "offline" ? "#5a5f63" : "#d31f2b"
                 height: 16
                 radius: 4
-                visible: appDeleg.isChannel
+                // A channel shortcut is not a live stream: no pill. Only kind === "live"
+                // is showing something now.
+                visible: appDeleg.isChannel && appDeleg.entry.kind === "live"
                 width: stateLabel.width + 10
 
                 Text {

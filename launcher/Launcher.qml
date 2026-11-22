@@ -6,6 +6,17 @@ import QtQuick.Effects
 Item {
     id: launcherRoot
 
+    // A short window in which an OK release must not launch anything: used right after a
+    // popup closes, where the release belongs to the popup, not to the tile underneath.
+    property double suppressLaunchUntil: 0
+
+    function suppressLaunch() {
+        suppressLaunchUntil = Date.now() + 700;
+    }
+    function launchSuppressed() {
+        return Date.now() < suppressLaunchUntil;
+    }
+
     property alias addingListDrawer: addingListDrawer
     property int drawerHeight
     property bool enableTouchSupport: false
@@ -59,6 +70,10 @@ Item {
         id: channelPicker
 
         onPicked: function (record) {
+            // The tile is added on the key PRESS; its RELEASE arrives a moment later and
+            // lands on the freshly focused tile — which launched it immediately (reported
+            // from the box: "when I add a live stream it opens it"). Swallow it.
+            launcherRoot.suppressLaunch();
             launcherDataModel.addChannel(record);
             addingListDrawer.close();
             if (viewLoader.item) {

@@ -57,6 +57,8 @@ Item {
             } else {
                 // if (Qt.platform.os === "android") {
                 appMenutimer.stop();
+                if (launcherRoot.launchSuppressed())
+                    return; // the release belongs to the popup that just closed
                 if (launcherDataModel.appsModel.get(index).packageName === "plus") {
                     if (launcherRoot.lockAddition === false) {
                         launcherDataModel.fetchApplicationList();
@@ -283,7 +285,7 @@ Item {
                 color: appDeleg.tileState === "offline" ? "#5a5f63" : "#d31f2b"
                 height: 14
                 radius: 3
-                visible: appDeleg.isChannel
+                visible: appDeleg.isChannel && appDeleg.entry.kind === "live"
                 width: gridStateLabel.width + 8
 
                 Text {

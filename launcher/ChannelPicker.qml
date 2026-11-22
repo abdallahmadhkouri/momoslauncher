@@ -281,6 +281,9 @@ Popup {
                     placeholderTextColor: "#7a8288"
                     readOnly: true
                     text: picker.queryText
+                    // Metrics: the default placement sits the text at the very top of the
+                    // box on this device (reported from the box), so centre it explicitly.
+                    verticalAlignment: TextInput.AlignVCenter
 
                     background: Rectangle {
                         color: "transparent"
@@ -290,38 +293,89 @@ Popup {
                         if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
                             picker.closePicker();
                             event.accepted = true;
-                        } else if (picker.isConfirmKey(event.key) || event.key === Qt.Key_Down) {
-                            picker.focusResults();
+                        } else if (event.key === Qt.Key_Down) {
+                            // DOWN goes to whatever is actually below: the recents when the
+                            // field is empty, otherwise the results.
+                            if (recentsList.visible)
+                                recentsList.forceActiveFocus();
+                            else
+                                picker.focusResults();
+                            event.accepted = true;
+                        } else if (picker.isConfirmKey(event.key)) {
+                            // OK on the field re-opens the keyboard: after BACK puts it
+                            // away, the field looked dead (reported from the box).
+                            picker.startTyping();
                             event.accepted = true;
                         }
                     }
                 }
             }
 
-            Flow {
+            // Recents are a real list, not decoration: the remote has to be able to reach
+            // them and one OK has to re-run that search (reported missing from the box).
+            ListView {
+                id: recentsList
+
                 Layout.fillWidth: true
-                Layout.leftMargin: 26
-                Layout.rightMargin: 26
+                Layout.leftMargin: 20
+                Layout.rightMargin: 20
+                Layout.preferredHeight: visible ? 44 : 0
+                clip: true
+                focus: false
+                model: picker.recents
+                orientation: ListView.Horizontal
                 spacing: 10
                 visible: picker.queryText.length === 0 && picker.recents.length > 0
 
-                Repeater {
-                    model: picker.recents
+                delegate: Rectangle {
+                    Accessible.focusable: true
+                    Accessible.name: modelData
+                    Accessible.role: Accessible.ListItem
+                    border.color: activeFocus ? "#7fc4ff" : "transparent"
+                    border.width: 2
+                    color: "#1f262d"
+                    height: 38
+                    radius: 19
+                    width: chipText.width + 32
 
-                    Rectangle {
-                        color: "#1f262d"
-                        height: 34
-                        radius: 17
-                        width: chipText.width + 30
+                    Text {
+                        id: chipText
 
-                        Text {
-                            id: chipText
+                        anchors.centerIn: parent
+                        color: "#cfd6dc"
+                        font.pixelSize: 15
+                        text: modelData
+                    }
 
-                            anchors.centerIn: parent
-                            color: "#cfd6dc"
-                            font.pixelSize: 15
-                            text: modelData
+                    Keys.onPressed: function (event) {
+                        if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+                            picker.closePicker();
+                            event.accepted = true;
+                        } else if (picker.isConfirmKey(event.key)) {
+                            picker.queryText = modelData;
+                            searchDebounce.restart();
+                            picker.startTyping();
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Up) {
+                            picker.startTyping();
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Down) {
+                            picker.focusResults();
+                            event.accepted = true;
                         }
+                    }
+                }
+
+                Keys.onPressed: function (event) {
+                    if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+                        picker.closePicker();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Down) {
+                        picker.focusResults();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Up) {
+                        picker.startTyping();
+                        event.accepted = true;
                     }
                 }
             }
@@ -440,10 +494,21 @@ Popup {
                 Layout.fillWidth: true
                 Layout.leftMargin: 26
                 Layout.rightMargin: 26
+                color: "#8b969e"
+                font.pixelSize: 14
+                text: qsTr("Streams play in SmartTube (the YouTube app) — one press opens them.")
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                Layout.fillWidth: true
+                Layout.leftMargin: 26
+                Layout.rightMargin: 26
                 Layout.bottomMargin: 10
                 color: "#6f7b84"
                 font.pixelSize: 14
-                text: picker.searching ? qsTr("searching…") : qsTr("OK chooses · BACK closes")
+                text: picker.searching ? qsTr("searching…")
+                                       : qsTr("OK chooses · BACK closes · type to change the search")
             }
         }
     }

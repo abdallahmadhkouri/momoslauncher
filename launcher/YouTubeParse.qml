@@ -67,6 +67,15 @@ QtObject {
         return "https://www.youtube.com/" + handle;
     }
 
+    // A channel shortcut is opened by its canonical id, not by its handle: measured on the
+    // box, SmartTube answers a /@handle URL by filling its SEARCH bar with the name
+    // instead of opening the channel. /channel/UC… is unambiguous.
+    function channelIdUrl(channelId, handle) {
+        if (channelId && channelId.indexOf("UC") === 0)
+            return "https://www.youtube.com/channel/" + channelId;
+        return channelUrl(handle);
+    }
+
     function livePageUrl(handle) {
         return channelUrl(handle) + "/live";
     }
