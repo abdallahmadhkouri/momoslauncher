@@ -119,8 +119,9 @@ QtObject {
 
     // --- parsing a search page -------------------------------------------------
 
-    var _LIVE_MARK = "\"videoRenderer\":{"
-    var _CHANNEL_MARK = "\"channelRenderer\":{"
+    // QML object bodies accept properties, not bare `var` declarations.
+    readonly property string liveMark: "\"videoRenderer\":{"
+    readonly property string channelMark: "\"channelRenderer\":{"
 
     function parseLiveSearch(html) {
         var out = [];
@@ -129,10 +130,10 @@ QtObject {
         var seen = {};
         var i = 0;
         while (true) {
-            var at = html.indexOf(_LIVE_MARK, i);
+            var at = html.indexOf(liveMark, i);
             if (at < 0)
                 break;
-            i = at + _LIVE_MARK.length;
+            i = at + liveMark.length;
             var w = html.substr(at, 4000);
             var vid = firstMatch(w, /"videoId":"([A-Za-z0-9_-]{11})"/);
             if (!vid || seen[vid])
@@ -172,10 +173,10 @@ QtObject {
         var seen = {};
         var i = 0;
         while (true) {
-            var at = html.indexOf(_CHANNEL_MARK, i);
+            var at = html.indexOf(channelMark, i);
             if (at < 0)
                 break;
-            i = at + _CHANNEL_MARK.length;
+            i = at + channelMark.length;
             var w = html.substr(at, 3000);
             var cid = firstMatch(w, /"channelId":"(UC[A-Za-z0-9_-]{10,})"/);
             if (!cid || seen[cid])
@@ -284,7 +285,7 @@ QtObject {
     }
 
     // A cached live id older than this is re-checked before it is used.
-    var STALE_MS = 30 * 60 * 1000;
+    readonly property int staleMs: 30 * 60 * 1000
 
     function isStale(resolvedAt, nowMs) {
         if (!resolvedAt)
@@ -293,6 +294,6 @@ QtObject {
         if (isNaN(t))
             return true;
         var now = nowMs === undefined ? Date.now() : nowMs;
-        return (now - t) > STALE_MS;
+        return (now - t) > staleMs;
     }
 }

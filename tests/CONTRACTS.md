@@ -17,6 +17,10 @@ rewrite: these are the tests that must stay green when the screens are rebuilt.
 | 8 | It never crashes on a first run, with no network, or under storage pressure | Those are the conditions of a real TV in a real home | `tests/resilience/run-resilience.sh` |
 | 9 | A widget/provider failing does not take the home screen down | `qmlPrayerTimes` and `widgets/` are separate submodules with their own release cadence | not yet — needs a stub provider that throws; planned |
 | 10 | Its UI strings exist and are labelled for accessibility | Android TV exposes a11y; the walk reads it to assert anything at all | `tests/scenes/*/assert.json` (per-scene `min_named_nodes`, `must_contain`) |
+| 11 | A channel tile is never removed by the "app no longer installed" prune | Channel tiles are not packages; before the guard, every reboot deleted them | `tests/qml/tst_LauncherDataModel.qml` → `test_validate_keeps_live_entries`, `test_channel_entries_do_not_disturb_app_pruning` |
+| 12 | A channel tile survives a reboot and an app update | The user adds a TV channel once; losing it is the same defect as losing a favourite app | `tst_LauncherDataModel.qml` → `test_channel_entry_survives_a_reload`; `tst_DatastoreCompat.qml` for old stores |
+| 13 | One press on a channel tile plays — no "Open with" chooser | Measured: a bare https URL opens the chooser, a pinned intent plays | not automatable in CI; measured on the box 2026-11-22 (MR evidence). The pinning lives in `Launcher.java: openYouTubeUrl` |
+| 14 | Nothing in the feature runs at start-up | The launcher's cold start must not pay for a feature the user may never open | `ci/perf-ratchet.py` (cold start unchanged is the expectation); the code only fetches on a press |
 
 ## How to add a promise
 
