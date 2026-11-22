@@ -28,12 +28,16 @@ Popup {
     closePolicy: Popup.NoAutoClose
     dim: true
     focus: true
-    height: parent ? parent.height * 0.86 : 720
+    // Measured on the Mi Box: with the IME open the window is panned/resized, and a
+    // centred 86 %-tall popup ends up with only its header above the keyboard. The
+    // picker therefore lives in the top half — the results must stay visible while the
+    // user types, which is the whole point of the screen.
+    height: parent ? Math.min(parent.height * 0.56, parent.height - 24) : 520
     modal: true
     padding: 0
     width: parent ? parent.width * 0.92 : 1280
     x: parent ? (parent.width - width) / 2 : 40
-    y: parent ? (parent.height - height) / 2 : 40
+    y: 16
 
     readonly property bool liveMode: mode === "live"
     readonly property string heading: liveMode ? qsTr("Live YouTube stream")
@@ -52,7 +56,9 @@ Popup {
         recents = recentsStore.list();
         searchDebounce.stop();
         open();
-        Qt.callLater(startTyping);
+        // The popup's enter animation runs first; asking for the native editor during it
+        // ends with the IME attached to nothing.
+        typingDelay.restart();
     }
 
     function startTyping() {
@@ -121,9 +127,11 @@ Popup {
                     ? (picker.liveMode ? qsTr("Nothing live right now for “%1”.").arg(q)
                                        : qsTr("No channel found for “%1”.").arg(q))
                     : "";
-            if (rows.length > 0)
-                results.forceActiveFocus();
-            else
+            // Do NOT pull the focus out of the field when the results land: taking Qt's
+            // focus off the field closes the IME mid-word (measured on the Mi Box — the
+            // keyboard vanished and the text never arrived). The user leaves the field
+            // with the keyboard's own done key, which arrives as textInputDone.
+            if (rows.length === 0)
                 field.forceActiveFocus();
         };
         xhr.open("GET", YouTubeParse.searchUrl(q, picker.liveMode));
@@ -148,6 +156,14 @@ Popup {
                               : YouTubeParse.channelRecord(row, new Date().toISOString());
         picked(record);
         closePicker();
+    }
+
+    Timer {
+        id: typingDelay
+
+        interval: 350
+        repeat: false
+        onTriggered: picker.startTyping()
     }
 
     Timer {

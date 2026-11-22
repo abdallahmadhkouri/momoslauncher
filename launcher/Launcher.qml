@@ -49,6 +49,9 @@ Item {
         height: launcherRoot.drawerHeight
 
         onChannelAddRequested: function (mode) {
+            // The drawer is a Popup too: leaving it open puts a second overlay behind the
+            // picker and steals nothing but attention. Close it, then ask.
+            addingListDrawer.close();
             channelPicker.openPicker(mode);
         }
     }
