@@ -63,6 +63,10 @@ android {
 
     // Extract native libraries from the APK
     packagingOptions.jniLibs.useLegacyPackaging true
+    // AGP strips the native libraries while packaging, and stripping these two
+    // breaks their .gnu.version_r table (the device then refuses them with
+    // 'cannot find "k_crl" from verneed[0]'). Keep their symbols.
+    packagingOptions.jniLibs.keepDebugSymbols += ["**/libssl_3.so", "**/libcrypto_3.so"]
 
     sourceSets {
         main {
