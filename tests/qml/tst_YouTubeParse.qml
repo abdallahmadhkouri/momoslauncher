@@ -134,6 +134,15 @@ TestCase {
         compare(h.kind, "empty");
     }
 
+    // Measured 2026-11-22: with a Qt/Android user-agent YouTube answers 521 KB that has no
+    // renderer in it, so the channel search silently returned nothing on the box. The UA
+    // is part of the contract, so it is asserted here.
+    function test_search_sends_a_desktop_user_agent() {
+        verify(YouTubeParse.userAgent.indexOf("Chrome/") > 0, "a desktop user-agent is required");
+        verify(YouTubeParse.userAgent.indexOf("Android") < 0, "an Android UA gets a page with no renderers");
+        verify(YouTubeParse.userAgent.length > 40, "the UA must be a full browser string");
+    }
+
     function test_search_urls() {
         verify(YouTubeParse.searchUrl("al jazeera", true).indexOf("sp=EgJAAQ%3D%3D") > 0, "live filter");
         verify(YouTubeParse.searchUrl("al jazeera", false).indexOf("sp=EgIQAg%3D%3D") > 0, "channel filter");
