@@ -143,6 +143,7 @@ Popup {
                 field.forceActiveFocus();
         };
         xhr.open("GET", YouTubeParse.searchUrl(q, picker.liveMode));
+        xhr.setRequestHeader("User-Agent", YouTubeParse.userAgent);
         xhr.timeout = 20000;
         xhr.ontimeout = function () {
             searching = false;

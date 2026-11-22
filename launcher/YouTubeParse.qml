@@ -80,6 +80,12 @@ QtObject {
         return channelUrl(handle) + "/live";
     }
 
+    // YouTube answers a Qt/Android user-agent with a 521 KB shell that contains NO
+    // renderers at all (measured: 0 channelRenderer / 0 videoRenderer, against 1.0 MB and
+    // 21 channelRenderers for a desktop UA). The search request must therefore say it is a
+    // desktop browser — without this the channel search silently returns nothing.
+    readonly property string userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
     // The keyless search endpoints. `liveOnly` uses the page's own "Live" filter, so the
     // results are live streams; the channel mode uses the "Channel" filter.
     function searchUrl(query, liveOnly) {

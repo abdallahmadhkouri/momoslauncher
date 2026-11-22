@@ -117,6 +117,7 @@ QtObject {
             cb(YouTubeParse.findChannelLive(rows, entry.handle, entry.channelId));
         };
         xhr.open("GET", YouTubeParse.searchUrl(q, true));
+        xhr.setRequestHeader("User-Agent", YouTubeParse.userAgent);
         xhr.timeout = 20000;
         xhr.ontimeout = function () { cb(null); };
         xhr.send();
