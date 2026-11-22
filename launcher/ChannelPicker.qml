@@ -23,7 +23,7 @@ Popup {
 
     signal picked(var record)
 
-    anchors.centerIn: parent
+    // A Popup is not an Item: no anchors. Centre it by arithmetic on its parent.
     closePolicy: Popup.NoAutoClose
     dim: true
     focus: true
@@ -31,6 +31,8 @@ Popup {
     modal: true
     padding: 0
     width: parent ? parent.width * 0.92 : 1280
+    x: parent ? (parent.width - width) / 2 : 40
+    y: parent ? (parent.height - height) / 2 : 40
 
     readonly property bool liveMode: mode === "live"
     readonly property string heading: liveMode ? qsTr("Live YouTube stream")

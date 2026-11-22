@@ -47,6 +47,22 @@ Item {
 
         enableTouchSupport: launcherRoot.enableTouchSupport
         height: launcherRoot.drawerHeight
+
+        onChannelAddRequested: function (mode) {
+            channelPicker.openPicker(mode);
+        }
+    }
+    ChannelPicker {
+        id: channelPicker
+
+        onPicked: function (record) {
+            launcherDataModel.addChannel(record);
+            addingListDrawer.close();
+            if (viewLoader.item) {
+                viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
+                viewLoader.forceActiveFocus();
+            }
+        }
     }
     Component {
         id: listView

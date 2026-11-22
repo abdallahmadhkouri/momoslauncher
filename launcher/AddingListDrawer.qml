@@ -6,6 +6,11 @@ Drawer {
     id: addingListDrawer
 
     property bool enableTouchSupport: false
+
+    // The picker lives in Launcher.qml, not here: a Popup inside a Popup (the drawer is
+    // one) is a focus trap. The drawer asks, the launcher shows.
+    signal channelAddRequested(string mode)
+
     property color highlighterColor1: "#404244"
     property color highlighterColor2: "#343537"
     property color textColor: "#D1D1D1"
@@ -50,11 +55,11 @@ Drawer {
             return;
         var e = addModel.get(i);
         if (e.packageName === "yt_live") {
-            picker.openPicker("live");
+            addingListDrawer.channelAddRequested("live");
             return;
         }
         if (e.packageName === "yt_channel") {
-            picker.openPicker("channel");
+            addingListDrawer.channelAddRequested("channel");
             return;
         }
         launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {
@@ -69,17 +74,6 @@ Drawer {
 
     ListModel {
         id: addModel
-    }
-
-    ChannelPicker {
-        id: picker
-
-        onPicked: function (record) {
-            launcherDataModel.addChannel(record);
-            addingListDrawer.close();
-            viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
-            viewLoader.forceActiveFocus();
-        }
     }
 
     Column {
