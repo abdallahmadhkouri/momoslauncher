@@ -9,10 +9,13 @@ import QtQuick.Layouts
 //   mode === "live"     search the live streams of any channel (the page's own Live filter)
 //   mode === "channel"  search channels, to make a shortcut to one
 //
-// The typing happens in an Android EditText (see Launcher.java): Qt hands the IME an
+// Typing happens in an Android EditText (see Launcher.java): Qt hands the IME an
 // EditorInfo with inputType NULL, so a plain QML field gets a keyboard with no keys on a
-// TV. `__platform.openTextInput()` puts a real editor under the invisible QML field, and
-// its text arrives as textInputChanged. Same bridge the city field uses.
+// TV. __platform.openTextInput() puts a real editor under the invisible QML field and its
+// text arrives as textInputChanged — the same bridge the city field uses.
+//
+// It must always be possible to leave this screen with BACK, from wherever the focus is:
+// a popup with no exit is a trap, and on a television BACK is the only door.
 Popup {
     id: picker
 
@@ -21,30 +24,28 @@ Popup {
     property bool searching: false
     property string statusText: ""
     property var recents: []
+    property var activeXhr: null
 
     signal picked(var record)
 
-    // A Popup is not an Item: no anchors. Centre it by arithmetic on its parent.
-    closePolicy: Popup.NoAutoClose
-    dim: true
-    focus: true
-    // Sizing is taken from the window overlay, not from the declaring item: measured on
-    // the Mi Box, the popup rendered as a ~108 px black bar at the bottom of the screen
-    // because its `parent` did not resolve to the full-window item. Overlay.overlay is
-    // the surface a Popup is actually drawn on.
-    // With the IME open the window is panned/resized too, so the picker lives in the top
-    // half: the results must stay visible while the user types.
-    height: parent ? Math.min(parent.height * 0.56, 620) : 560
-    modal: true
-    padding: 0
+    readonly property bool liveMode: mode === "live"
+    readonly property string heading: liveMode ? qsTr("Live YouTube stream") : qsTr("YouTube channel")
+
+    // Sized from the window overlay, not from the declaring item: measured on the Mi Box,
+    // the popup rendered as a ~108 px black bar at the bottom of the screen. With the IME
+    // open the window is panned too, so the picker lives in the top half where the results
+    // stay visible while the user types.
     parent: Overlay.overlay
     width: parent ? Math.min(parent.width * 0.92, 1800) : 1700
+    height: parent ? Math.min(parent.height * 0.56, 620) : 560
     x: parent ? (parent.width - width) / 2 : 100
     y: parent ? Math.max(16, parent.height * 0.03) : 24
 
-    readonly property bool liveMode: mode === "live"
-    readonly property string heading: liveMode ? qsTr("Live YouTube stream")
-                                               : qsTr("YouTube channel")
+    closePolicy: Popup.NoAutoClose
+    dim: true
+    focus: true
+    modal: true
+    padding: 0
 
     function isConfirmKey(k) {
         return k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space
@@ -59,14 +60,16 @@ Popup {
         recents = recentsStore.list();
         searchDebounce.stop();
         open();
-        // The popup's enter animation runs first; asking for the native editor during it
-        // ends with the IME attached to nothing.
         typingDelay.restart();
     }
 
     function startTyping() {
+        if (!opened)
+            return;
         field.forceActiveFocus();
         var win = field.Window.window;
+        if (!win)
+            return;
         var p = field.mapToItem(null, 0, 0);
         __platform.openTextInput(field.text, p.x / win.width, p.y / win.height,
                                  field.width / win.width, field.height / win.height);
@@ -86,10 +89,14 @@ Popup {
     function closePicker() {
         stopTyping();
         searchDebounce.stop();
+        typingDelay.stop();
+        if (activeXhr) {
+            activeXhr.abort();
+            activeXhr = null;
+        }
+        searching = false;
         close();
     }
-
-    // --- searching -------------------------------------------------------------
 
     function runSearch(q) {
         if (!q || q.length < 2) {
@@ -118,11 +125,11 @@ Popup {
             }
             var rows = picker.liveMode ? YouTubeParse.parseLiveSearch(xhr.responseText)
                                        : YouTubeParse.parseChannelSearch(xhr.responseText);
-            if (picker.liveMode) {
+            if (picker.liveMode)
                 rows = YouTubeParse.rankLive(rows, q).filter(function (r) { return r.live; });
-            } else {
+            else
                 rows = YouTubeParse.rankChannels(rows, q);
-            }
+
             resultsModel.clear();
             for (var i = 0; i < rows.length; ++i)
                 resultsModel.append(rows[i]);
@@ -130,10 +137,8 @@ Popup {
                     ? (picker.liveMode ? qsTr("Nothing live right now for “%1”.").arg(q)
                                        : qsTr("No channel found for “%1”.").arg(q))
                     : "";
-            // Do NOT pull the focus out of the field when the results land: taking Qt's
-            // focus off the field closes the IME mid-word (measured on the Mi Box — the
-            // keyboard vanished and the text never arrived). The user leaves the field
-            // with the keyboard's own done key, which arrives as textInputDone.
+            // Never pull the focus out of the field while the IME is up: measured on the
+            // Mi Box, that closed the keyboard mid-word. The done key moves the focus.
             if (rows.length === 0)
                 field.forceActiveFocus();
         };
@@ -146,17 +151,13 @@ Popup {
         xhr.send();
     }
 
-    property var activeXhr: null
-
-    // --- choosing --------------------------------------------------------------
-
     function choose(index) {
         if (index < 0 || index >= resultsModel.count)
             return;
         var row = resultsModel.get(index);
         recentsStore.push(queryText);
-        var record = liveMode ? YouTubeParse.liveRecord(row, new Date().toISOString())
-                              : YouTubeParse.channelRecord(row, new Date().toISOString());
+        var now = new Date().toISOString();
+        var record = liveMode ? YouTubeParse.liveRecord(row, now) : YouTubeParse.channelRecord(row, now);
         picked(record);
         closePicker();
     }
@@ -202,7 +203,13 @@ Popup {
         }
     }
 
+    ListModel {
+        id: resultsModel
+    }
+
     Connections {
+        target: __platform
+
         function onTextInputChanged(text) {
             if (!picker.opened)
                 return;
@@ -219,8 +226,6 @@ Popup {
         function onTextInputBack() {
             picker.closePicker();
         }
-
-        target: __platform
     }
 
     background: Rectangle {
@@ -230,8 +235,6 @@ Popup {
         radius: 14
     }
 
-    // The content is a FocusScope that owns BACK: a popup you cannot leave is a trap, and
-    // on a TV BACK is the only way out. It also catches Escape for the desktop build.
     contentItem: FocusScope {
         Keys.onPressed: function (event) {
             if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
@@ -242,237 +245,206 @@ Popup {
 
         ColumnLayout {
             anchors.fill: parent
-            spacing: 14
-        }
-    }
-
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 56
-            Layout.topMargin: 14
+            spacing: 12
 
             Text {
-                anchors.fill: parent
-                anchors.leftMargin: 26
+                Layout.fillWidth: true
+                Layout.leftMargin: 26
+                Layout.preferredHeight: 48
+                Layout.topMargin: 10
                 color: "white"
                 font.bold: true
                 font.pixelSize: 22
-                text: picker.heading + (picker.searching ? "  ·  " + qsTr("searching…") : "")
+                text: picker.heading
                 verticalAlignment: Text.AlignVCenter
             }
-        }
 
-        // the visible field — its real editor is the native one behind it
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.leftMargin: 26
-            Layout.preferredHeight: 62
-            Layout.rightMargin: 26
-            border.color: field.activeFocus ? "#7fc4ff" : "#2c3238"
-            border.width: 2
-            color: "#1b2026"
-            radius: 10
-
-            TextField {
-                id: field
-
-                anchors.fill: parent
-                anchors.margins: 8
-                color: "white"
-                focus: true
-                font.pixelSize: 20
-                placeholderText: picker.liveMode ? qsTr("Type a channel or stream name…")
-                                                 : qsTr("Type a channel name…")
-                placeholderTextColor: "#7a8288"
-                readOnly: true
-                text: picker.queryText
-
-                background: Rectangle {
-                    color: "transparent"
-                }
-            }
-
-            Keys.onPressed: function (event) {
-                if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
-                    picker.closePicker();
-                    event.accepted = true;
-                } else if (picker.isConfirmKey(event.key) || event.key === Qt.Key_Down) {
-                    picker.focusResults();
-                    event.accepted = true;
-                }
-            }
-        }
-
-        // recents, when nothing is typed yet
-        Flow {
-            Layout.fillWidth: true
-            Layout.leftMargin: 26
-            Layout.rightMargin: 26
-            spacing: 10
-            visible: picker.queryText.length === 0 && picker.recents.length > 0
-
-            Repeater {
-                model: picker.recents
-
-                Rectangle {
-                    color: "#1f262d"
-                    height: 40
-                    radius: 20
-                    width: chipText.width + 36
-
-                    Text {
-                        id: chipText
-
-                        anchors.centerIn: parent
-                        color: "#cfd6dc"
-                        font.pixelSize: 16
-                        text: modelData
-                    }
-                }
-            }
-        }
-
-        ListView {
-            id: results
-
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-            Layout.leftMargin: 14
-            Layout.rightMargin: 14
-            clip: true
-            focus: false
-            model: ListModel {
-                id: resultsModel
-            }
-            spacing: 6
-
-            delegate: Rectangle {
-                id: card
-
-                property bool isCurrent: ListView.isCurrentItem
-
-                Accessible.focusable: true
-                Accessible.name: picker.liveMode ? (model.channel + " " + model.title) : model.title
-                Accessible.role: Accessible.ListItem
-                border.color: card.activeFocus ? "#7fc4ff" : "transparent"
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.leftMargin: 26
+                Layout.rightMargin: 26
+                border.color: field.activeFocus ? "#7fc4ff" : "#2c3238"
                 border.width: 2
-                color: card.activeFocus ? "#1e2830" : "transparent"
-                height: 92
+                color: "#1b2026"
+                height: 58
                 radius: 10
-                width: results.width
 
-                Row {
+                TextField {
+                    id: field
+
                     anchors.fill: parent
                     anchors.margins: 8
-                    spacing: 16
+                    color: "white"
+                    font.pixelSize: 20
+                    placeholderText: picker.liveMode ? qsTr("Type a channel or stream name…")
+                                                     : qsTr("Type a channel name…")
+                    placeholderTextColor: "#7a8288"
+                    readOnly: true
+                    text: picker.queryText
 
-                    Image {
-                        asynchronous: true
-                        cache: true
-                        fillMode: Image.PreserveAspectCrop
-                        height: 76
-                        source: picker.liveMode ? (model.thumbUrl || "") : (model.avatarUrl || "")
-                        sourceSize.height: 76
-                        sourceSize.width: 134
-                        width: 134
-
-                        Rectangle {
-                            anchors.fill: parent
-                            color: "#0d1114"
-                            visible: parent.status !== Image.Ready
-                            z: -1
-                        }
+                    background: Rectangle {
+                        color: "transparent"
                     }
 
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 4
-                        width: parent.width - 160
-
-                        Text {
-                            color: "white"
-                            elide: Text.ElideRight
-                            font.bold: true
-                            font.pixelSize: 19
-                            text: picker.liveMode ? model.channel : model.title
-                            width: parent.width
-                        }
-
-                        Text {
-                            color: "#9fb0bd"
-                            elide: Text.ElideRight
-                            font.pixelSize: 15
-                            text: {
-                                if (!picker.liveMode)
-                                    return model.handle || "";
-                                var parts = [];
-                                if (model.title)
-                                    parts.push(model.title);
-                                if (model.viewers)
-                                    parts.push(model.viewers);
-                                return parts.join("  ·  ");
-                            }
-                            width: parent.width
+                    Keys.onPressed: function (event) {
+                        if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+                            picker.closePicker();
+                            event.accepted = true;
+                        } else if (picker.isConfirmKey(event.key) || event.key === Qt.Key_Down) {
+                            picker.focusResults();
+                            event.accepted = true;
                         }
                     }
                 }
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                Layout.leftMargin: 26
+                Layout.rightMargin: 26
+                spacing: 10
+                visible: picker.queryText.length === 0 && picker.recents.length > 0
+
+                Repeater {
+                    model: picker.recents
+
+                    Rectangle {
+                        color: "#1f262d"
+                        height: 34
+                        radius: 17
+                        width: chipText.width + 30
+
+                        Text {
+                            id: chipText
+
+                            anchors.centerIn: parent
+                            color: "#cfd6dc"
+                            font.pixelSize: 15
+                            text: modelData
+                        }
+                    }
+                }
+            }
+
+            ListView {
+                id: results
+
+                Layout.fillHeight: true
+                Layout.fillWidth: true
+                Layout.leftMargin: 14
+                Layout.rightMargin: 14
+                clip: true
+                focus: false
+                model: resultsModel
+                spacing: 6
 
                 Keys.onPressed: function (event) {
-                    if (picker.isConfirmKey(event.key)) {
-                        picker.choose(card.ListView.view.currentIndex);
-                        event.accepted = true;
-                    } else if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+                    if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
                         picker.closePicker();
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_Up && card.ListView.view.currentIndex === 0) {
+                    } else if (picker.isConfirmKey(event.key)) {
+                        picker.choose(results.currentIndex);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Up && results.currentIndex === 0) {
                         picker.startTyping();
                         event.accepted = true;
                     }
                 }
-            }
 
-            Keys.onPressed: function (event) {
-                if (picker.isConfirmKey(event.key)) {
-                    picker.choose(results.currentIndex);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
-                    picker.closePicker();
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Up && results.currentIndex === 0) {
-                    picker.startTyping();
-                    event.accepted = true;
+                delegate: Rectangle {
+                    id: card
+
+                    Accessible.focusable: true
+                    Accessible.name: picker.liveMode ? (model.channel + " " + model.title) : model.title
+                    Accessible.role: Accessible.ListItem
+                    border.color: card.activeFocus ? "#7fc4ff" : "transparent"
+                    border.width: 2
+                    color: card.activeFocus ? "#1e2830" : "transparent"
+                    height: 88
+                    radius: 10
+                    width: results.width
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        spacing: 16
+
+                        Image {
+                            asynchronous: true
+                            cache: true
+                            fillMode: Image.PreserveAspectCrop
+                            height: 72
+                            source: picker.liveMode ? (model.thumbUrl || "") : (model.avatarUrl || "")
+                            sourceSize.height: 72
+                            sourceSize.width: 128
+                            width: 128
+                        }
+
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 4
+                            width: parent.width - 160
+
+                            Text {
+                                color: "white"
+                                elide: Text.ElideRight
+                                font.bold: true
+                                font.pixelSize: 19
+                                text: picker.liveMode ? model.channel : model.title
+                                width: parent.width
+                            }
+
+                            Text {
+                                color: "#9fb0bd"
+                                elide: Text.ElideRight
+                                font.pixelSize: 15
+                                text: picker.liveMode
+                                      ? ((model.title || "") + (model.viewers ? "  ·  " + model.viewers : ""))
+                                      : (model.handle || "")
+                                width: parent.width
+                            }
+                        }
+                    }
+
+                    Keys.onPressed: function (event) {
+                        if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+                            picker.closePicker();
+                            event.accepted = true;
+                        } else if (picker.isConfirmKey(event.key)) {
+                            picker.choose(card.ListView.view.currentIndex);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Up && card.ListView.view.currentIndex === 0) {
+                            picker.startTyping();
+                            event.accepted = true;
+                        }
+                    }
                 }
             }
-        }
 
-        Text {
-            Layout.fillWidth: true
-            Layout.leftMargin: 26
-            Layout.rightMargin: 26
-            color: "#e0a33a"
-            font.pixelSize: 15
-            horizontalAlignment: Text.AlignLeft
-            text: picker.statusText.length > 0 ? picker.statusText
-                                               : (!picker.playerInstalled()
-                                                  ? qsTr("SmartTube must be installed on this TV to play YouTube.")
-                                                  : "")
-            visible: text.length > 0
-            wrapMode: Text.WordWrap
-        }
+            Text {
+                Layout.fillWidth: true
+                Layout.leftMargin: 26
+                Layout.rightMargin: 26
+                color: "#e0a33a"
+                font.pixelSize: 15
+                text: picker.statusText.length > 0
+                      ? picker.statusText
+                      : (!picker.playerInstalled()
+                         ? qsTr("SmartTube must be installed on this TV to play YouTube.")
+                         : "")
+                visible: text.length > 0
+                wrapMode: Text.WordWrap
+            }
 
-        Text {
-            Layout.fillWidth: true
-            Layout.leftMargin: 26
-            Layout.rightMargin: 26
-            color: "#6f7b84"
-            font.pixelSize: 14
-            text: picker.searching ? qsTr("searching…")
-                                   : qsTr("OK chooses · BACK closes")
-        }
-
-        Item {
-            Layout.preferredHeight: 8
-        }
+            Text {
+                Layout.fillWidth: true
+                Layout.leftMargin: 26
+                Layout.rightMargin: 26
+                Layout.bottomMargin: 10
+                color: "#6f7b84"
+                font.pixelSize: 14
+                text: picker.searching ? qsTr("searching…") : qsTr("OK chooses · BACK closes")
+            }
         }
     }
 
