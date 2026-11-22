@@ -44,7 +44,7 @@ QtObject {
             return false;
 
         if (e.kind === "channel") {
-            if (!__platform.openYouTubeUrl(YouTubeParse.channelIdUrl(e.channelId, e.handle)))
+            if (!__platform.openYouTubeUrl(YouTubeParse.channelOpenUrl(e.handle, e.channelId)))
                 noPlayer();
             return true;
         }
@@ -67,7 +67,7 @@ QtObject {
     function openCached(entry) {
         if (!isChannelEntry(entry))
             return false;
-        var url = entry.kind === "channel" ? YouTubeParse.channelIdUrl(entry.channelId, entry.handle)
+        var url = entry.kind === "channel" ? YouTubeParse.channelOpenUrl(entry.handle, entry.channelId)
                                            : YouTubeParse.watchUrl(entry.videoId);
         if (!url)
             return false;
