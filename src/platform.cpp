@@ -40,6 +40,16 @@ void onCityInputDone(JNIEnv * /*env*/, jobject /* this */)
     QMetaObject::invokeMethod(&platform::instance(), "textInputDone", Qt::AutoConnection);
 }
 
+// Java -> C++: BACK pressed while the native field holds Android's focus.
+// It is reported separately because the two mean different things: "done" moves on inside
+// the pane, "back" must be able to leave it.
+void onCityInputBack(JNIEnv * /*env*/, jobject /* this */)
+{
+    QMetaObject::invokeMethod(&platform::instance(), "cityInputDone", Qt::AutoConnection);
+    QMetaObject::invokeMethod(&platform::instance(), "textInputDone", Qt::AutoConnection);
+    QMetaObject::invokeMethod(&platform::instance(), "textInputBack", Qt::AutoConnection);
+}
+
 void onPackagesChanged(JNIEnv *env, jobject /* this */, jstring packageName)
 {
     // Convert jstring to QString
@@ -67,7 +77,8 @@ jint JNICALL JNI_OnLoad(JavaVM* vm, void*)
     // the native city field lives in the activity, so its callbacks register there
     const JNINativeMethod cityMethods[] {
         { "onCityTextChanged", "(Ljava/lang/String;)V", reinterpret_cast<void *>(onCityTextChanged) },
-        { "onCityInputDone", "()V", reinterpret_cast<void *>(onCityInputDone) }
+        { "onCityInputDone", "()V", reinterpret_cast<void *>(onCityInputDone) },
+        { "onCityInputBack", "()V", reinterpret_cast<void *>(onCityInputBack) }
     };
 
     env.registerNativeMethods("com/momosLab/momosLauncher/Launcher", cityMethods, std::size(cityMethods));

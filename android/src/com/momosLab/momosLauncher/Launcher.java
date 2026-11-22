@@ -224,6 +224,9 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     private android.widget.EditText cityInput;
     private native void onCityTextChanged(String text);
     private native void onCityInputDone();
+    // BACK is its own signal, not "done": while the IME owns the D-pad the QML never sees
+    // the key, and a picker that cannot be dismissed by BACK is a trap (measured on the box).
+    private native void onCityInputBack();
 
     public void openCityInput(final String initial, final float xf, final float yf,
                               final float wf, final float hf)
@@ -258,10 +261,13 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                         public boolean onKey(android.view.View v, int code, android.view.KeyEvent e) {
                             if (e.getAction() != android.view.KeyEvent.ACTION_DOWN)
                                 return false;
+                            if (code == android.view.KeyEvent.KEYCODE_BACK) {
+                                onCityInputBack();
+                                return true;
+                            }
                             if (code == android.view.KeyEvent.KEYCODE_DPAD_DOWN
                                 || code == android.view.KeyEvent.KEYCODE_ENTER
-                                || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
-                                || code == android.view.KeyEvent.KEYCODE_BACK) {
+                                || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER) {
                                 onCityInputDone();
                                 return true;
                             }

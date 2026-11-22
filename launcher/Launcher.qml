@@ -67,6 +67,60 @@ Item {
             }
         }
     }
+    // A press that cannot end in a stream must say why. Silence reads as a broken tile.
+    Connections {
+        function onNoPlayer() {
+            toast.show(qsTr("SmartTube must be installed on this TV to play YouTube"));
+        }
+
+        function onNotLive(title) {
+            toast.show(title.length > 0 ? qsTr("%1 has no live stream right now").arg(title)
+                                        : qsTr("No live stream right now"));
+        }
+
+        target: LiveTiles
+    }
+    Rectangle {
+        id: toast
+
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 24
+        anchors.horizontalCenter: parent.horizontalCenter
+        color: "#dd101418"
+        height: 54
+        opacity: 0
+        radius: 10
+        visible: opacity > 0
+        width: toastText.width + 48
+        z: 50
+
+        function show(message) {
+            toastText.text = message;
+            toast.opacity = 1;
+            toastTimer.restart();
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 180
+            }
+        }
+
+        Text {
+            id: toastText
+
+            anchors.centerIn: parent
+            color: "white"
+            font.pixelSize: 18
+        }
+
+        Timer {
+            id: toastTimer
+
+            interval: 3200
+            onTriggered: toast.opacity = 0
+        }
+    }
     Component {
         id: listView
 

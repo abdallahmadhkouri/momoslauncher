@@ -87,6 +87,7 @@ signals:
     // aliases with a generic name, so the channel search can share the same editor
     void textInputChanged(const QString &text);
     void textInputDone();
+    void textInputBack();
 
 
 private:

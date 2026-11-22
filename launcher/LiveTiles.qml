@@ -24,6 +24,7 @@ QtObject {
     readonly property string smartTubePackage: "org.smarttube.stable"
 
     signal noPlayer()
+    signal notLive(string title)
     signal refreshStarted(int index)
     signal refreshDone(int index, bool ok, string detail)
 
@@ -48,14 +49,18 @@ QtObject {
             return true;
         }
 
-        // live: a stale or missing id is refreshed first, so the press is what pays for
-        // the network cost — never a background timer the user did not ask for.
-        if (!e.videoId || YouTubeParse.isStale(e.resolvedAt)) {
-            refresh(index, model, true);
+        // live: NEVER block the press on the network. With a cached id the stream opens
+        // immediately and the refresh happens quietly afterwards; only a tile with no id
+        // at all has to resolve first. (First version waited for the probe — on the box
+        // that read as "nothing happens when I press it", measured.)
+        if (e.videoId) {
+            if (!__platform.openYouTubeUrl(YouTubeParse.watchUrl(e.videoId)))
+                noPlayer();
+            if (YouTubeParse.isStale(e.resolvedAt))
+                refresh(index, model, false);
             return true;
         }
-        if (!__platform.openYouTubeUrl(YouTubeParse.watchUrl(e.videoId)))
-            noPlayer();
+        refresh(index, model, true);
         return true;
     }
 
@@ -131,6 +136,8 @@ QtObject {
                 // No live stream right now: keep the cached id (it may come back) but say so.
                 model.setProperty(index, "state", "offline");
                 refreshDone(index, false, "offline");
+                if (andLaunch)
+                    notLive(entry.title || entry.handle || "");
                 return;
             }
             model.setProperty(index, "videoId", row.videoId);

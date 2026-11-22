@@ -215,6 +215,11 @@ Popup {
             picker.focusResults();
         }
 
+        // BACK while the native field owns Android's focus: leave the picker entirely.
+        function onTextInputBack() {
+            picker.closePicker();
+        }
+
         target: __platform
     }
 
@@ -225,8 +230,21 @@ Popup {
         radius: 14
     }
 
-    contentItem: ColumnLayout {
-        spacing: 14
+    // The content is a FocusScope that owns BACK: a popup you cannot leave is a trap, and
+    // on a TV BACK is the only way out. It also catches Escape for the desktop build.
+    contentItem: FocusScope {
+        Keys.onPressed: function (event) {
+            if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+                picker.closePicker();
+                event.accepted = true;
+            }
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 14
+        }
+    }
 
         Item {
             Layout.fillWidth: true
@@ -275,7 +293,10 @@ Popup {
             }
 
             Keys.onPressed: function (event) {
-                if (picker.isConfirmKey(event.key) || event.key === Qt.Key_Down) {
+                if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+                    picker.closePicker();
+                    event.accepted = true;
+                } else if (picker.isConfirmKey(event.key) || event.key === Qt.Key_Down) {
                     picker.focusResults();
                     event.accepted = true;
                 }
@@ -439,8 +460,19 @@ Popup {
             wrapMode: Text.WordWrap
         }
 
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: 26
+            Layout.rightMargin: 26
+            color: "#6f7b84"
+            font.pixelSize: 14
+            text: picker.searching ? qsTr("searching…")
+                                   : qsTr("OK chooses · BACK closes")
+        }
+
         Item {
-            Layout.preferredHeight: 10
+            Layout.preferredHeight: 8
+        }
         }
     }
 
