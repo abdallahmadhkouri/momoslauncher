@@ -16,12 +16,15 @@ TestCase {
     id: testCase
     name: "YouTubeParse"
 
-    readonly property string liveFixture: load("fixtures/yt_live_search.html")
-    readonly property string channelFixture: load("fixtures/yt_channel_search.html")
+    readonly property string liveFixture: load("yt_live_search.html")
+    readonly property string channelFixture: load("yt_channel_search.html")
 
-    function load(rel) {
+    // The fixtures are compiled into the test binary (see harness/CMakeLists.txt): a
+    // file:// XHR relative to the test file answered an empty body from the CI harness
+    // (measured), while qrc:/ reads the same bytes everywhere.
+    function load(name) {
         var xhr = new XMLHttpRequest();
-        xhr.open("GET", Qt.resolvedUrl(rel), false); // synchronous: a fixture, not a page
+        xhr.open("GET", ":/fixtures/" + name, false); // synchronous: a fixture, not a page
         xhr.send();
         if (xhr.status !== 0 && xhr.status !== 200)
             return "";
@@ -31,6 +34,7 @@ TestCase {
     // --- the fixtures are really there -----------------------------------------
 
     function test_fixtures_are_readable() {
+        // A missing fixture must fail loudly here, not turn every parse test into "0 rows". 
         verify(liveFixture.length > 5000, "live fixture loaded (" + liveFixture.length + " bytes)");
         verify(channelFixture.length > 5000, "channel fixture loaded (" + channelFixture.length + " bytes)");
         verify(liveFixture.indexOf("videoRenderer") > 0, "fixture has a renderer");

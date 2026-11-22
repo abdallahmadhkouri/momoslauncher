@@ -21,3 +21,16 @@ target_link_libraries(tst_appunits PRIVATE
 )
 
 qt_import_qml_plugins(tst_appunits)
+
+# Fixtures for the parser tests. They are cut from real pages (2026-11-22) and live in
+# the resource system rather than on disk: a test binary launched with `-input` can read
+# a qrc:/ path anywhere, while a file:// XHR relative to the test file depends on how the
+# runner was started (measured: it returns an empty body from the CI harness).
+qt_add_resources(tst_appunits "testfixtures"
+    PREFIX "/"
+    BASE "${CMAKE_SOURCE_DIR}/tests/qml"
+    FILES
+        "${CMAKE_SOURCE_DIR}/tests/qml/fixtures/yt_live_search.html"
+        "${CMAKE_SOURCE_DIR}/tests/qml/fixtures/yt_channel_search.html"
+        "${CMAKE_SOURCE_DIR}/tests/qml/fixtures/yt_channel_live_page.html"
+)
