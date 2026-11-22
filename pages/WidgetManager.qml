@@ -4,6 +4,7 @@ import momoslaunchermain
 import services
 import widgets.digitalClock
 import widgets.simpleWeather
+import widgets.islamicCountdown
 import qmlPrayerTimes
 
 Item {
@@ -14,6 +15,8 @@ Item {
         "weather": weather,
         "digitalClock": digitalClock,
         "prayerTimes": prayerTimes,
+        "islamicCountdown": islamicCountdown,
+        "islamicCountdownLive": islamicCountdownLive,
         "nothing": null
     }
     property var layoutEditor: layoutEditor
@@ -68,6 +71,14 @@ Item {
                 "name": "Prayer"
             });
         pluginModel.append({
+                "main": "islamicCountdown",
+                "name": "Islamic events"
+            });
+        pluginModel.append({
+                "main": "islamicCountdownLive",
+                "name": "Islamic events (live)"
+            });
+        pluginModel.append({
                 "main": "nothing",
                 "name": "Empty"
             });
@@ -98,6 +109,20 @@ Item {
             // the geocoder returns exists in its city table.
             latitude: dataModel.cityLat
             longitude: dataModel.cityLng
+        }
+    }
+    Component {
+        id: islamicCountdown
+
+        IslamicCountdown {
+            arabicDigits: false
+        }
+    }
+    Component {
+        id: islamicCountdownLive
+
+        LiveIslamicCountdown {
+            arabicDigits: false
         }
     }
     Component {

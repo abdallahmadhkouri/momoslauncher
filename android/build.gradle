@@ -102,3 +102,15 @@ android {
         ndk.abiFilters = qtTargetAbiList.split(",")
     }
 }
+
+// Qt 6.12's own Android template pins androidx.core:core:1.17.0, which requires
+// compileSdk >= 36 — while the gradle.properties Qt generates for this project
+// asks for android-34. The build dies in checkReleaseAarMetadata before any of
+// our Java compiles, on every machine and every branch. We keep compileSdk at 34
+// and pin core to the last release that still targets it.
+// Verified: APK builds, installs and runs on the x86_64 Android TV emulator.
+configurations.all {
+    resolutionStrategy {
+        force 'androidx.core:core:1.13.1'
+    }
+}

@@ -197,6 +197,7 @@ add_subdirectory(launcher)
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/digitalClock)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/simpleWeather)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/islamicCountdown)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/qmlPrayerTimes)
 
 set_target_properties(${targetName} PROPERTIES
@@ -211,6 +212,7 @@ target_link_libraries(${targetName} PRIVATE
     Qt6::Quick
     digitalClockModuleplugin
     simpleWeatherModuleplugin
+    islamicCountdownModuleplugin
     momosServiceModuleplugin
     prayerTimesModuleplugin
     launcherModuleplugin

@@ -15,6 +15,7 @@ set_target_properties(tst_appunits PROPERTIES AUTOMOC ON)
 
 target_link_libraries(tst_appunits PRIVATE
     launcherModuleplugin
+    islamicCountdownModuleplugin
     Qt6::QuickTest
     Qt6::Quick
     Qt6::Qml
