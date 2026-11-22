@@ -37,7 +37,7 @@ QtObject {
     }
 
     // JSON-ish escapes inside the embedded payload: \\" \\u0026 \\n \\/ …
-    function unescape(s) {
+    function jsonUnescape(s) {
         if (!s)
             return "";
         return s.replace(/\\u([0-9a-fA-F]{4})/g, function (_, h) {
@@ -152,13 +152,13 @@ QtObject {
             out.push({
                           "kind": "live",
                           "videoId": vid,
-                          "title": unescape(title),
-                          "channel": unescape(chan),
+                          "title": jsonUnescape(title),
+                          "channel": jsonUnescape(chan),
                           "channelId": cid,
                           "handle": handle,
                           "avatarUrl": normAvatar(avatar),
                           "thumbUrl": thumbUrl(vid),
-                          "viewers": unescape(viewers),
+                          "viewers": jsonUnescape(viewers),
                           "live": w.indexOf("BADGE_STYLE_TYPE_LIVE_NOW") >= 0,
                           "url": watchUrl(vid)
                       });
@@ -188,7 +188,7 @@ QtObject {
             out.push({
                           "kind": "channel",
                           "channelId": cid,
-                          "title": unescape(title),
+                          "title": jsonUnescape(title),
                           "handle": handle,
                           "avatarUrl": normAvatar(avatar),
                           "url": handle ? channelUrl(handle) : ""
