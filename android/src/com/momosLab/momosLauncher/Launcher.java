@@ -184,14 +184,42 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     public boolean openYouTubeUrl(String url)
     {
         try {
+            // resolveActivity() is the wrong tool: with no default handler it answers the
+            // RESOLVER itself (package "android"), and pinning the intent to that opens
+            // nothing — measured on the box as "I press the tile and nothing happens".
+            // Ask for every handler, skip the system pseudo-activities and the downloader
+            // that also claims https links, and prefer a YouTube front-end.
+            final String[] preferred = {
+                "org.smarttube.stable",
+                "org.smarttube.beta",
+                "com.teamsmart.videomanager.tv"
+            };
             Intent probe = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            probe.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            ResolveInfo ri = getPackageManager().resolveActivity(probe, PackageManager.MATCH_DEFAULT_ONLY);
-            if (ri == null || ri.activityInfo == null)
+            java.util.List<ResolveInfo> candidates =
+                getPackageManager().queryIntentActivities(probe, PackageManager.MATCH_ALL);
+
+            String chosen = null;
+            for (int i = 0; i < preferred.length && chosen == null; ++i) {
+                for (ResolveInfo ri : candidates) {
+                    if (ri.activityInfo != null && preferred[i].equals(ri.activityInfo.packageName))
+                        chosen = ri.activityInfo.packageName;
+                }
+            }
+            for (ResolveInfo ri : candidates) {
+                if (chosen != null)
+                    break;
+                String p = ri.activityInfo == null ? "" : ri.activityInfo.packageName;
+                if (p.isEmpty() || p.equals("android") || p.contains("frameworkpackagestubs")
+                    || p.equals("com.esaba.downloader") || p.equals("com.android.chrome"))
+                    continue;
+                chosen = p;
+            }
+            if (chosen == null)
                 return false;
+
             Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            open.setPackage(ri.activityInfo.packageName);
+            open.setPackage(chosen);
             startActivity(open);
             return true;
         } catch (Exception e) {

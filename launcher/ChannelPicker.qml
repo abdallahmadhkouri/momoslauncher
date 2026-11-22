@@ -429,7 +429,7 @@ Popup {
                 font.pixelSize: 15
                 text: picker.statusText.length > 0
                       ? picker.statusText
-                      : (!picker.playerInstalled()
+                      : (!LiveTiles.playerInstalled()
                          ? qsTr("SmartTube must be installed on this TV to play YouTube.")
                          : "")
                 visible: text.length > 0
