@@ -222,6 +222,11 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     // EditText reports a proper type, so the IME appears; its text is forwarded to QML on
     // every keystroke and the QML field is what the user sees.
     private android.widget.EditText cityInput;
+    // The IME is up and owns the D-pad: BACK means "put the keyboard away", not "leave the
+    // screen". Measured on the box — with the keyboard open the remote drives Gboard, so
+    // DOWN/OK never reach the app and a single BACK that closed the whole pane read as a
+    // trap. Two-step BACK is what every TV keyboard does.
+    private boolean nativeInputShown = false;
     private native void onCityTextChanged(String text);
     private native void onCityInputDone();
     // BACK is its own signal, not "done": while the IME owns the D-pad the QML never sees
@@ -262,7 +267,16 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                             if (e.getAction() != android.view.KeyEvent.ACTION_DOWN)
                                 return false;
                             if (code == android.view.KeyEvent.KEYCODE_BACK) {
-                                onCityInputBack();
+                                if (nativeInputShown) {
+                                    nativeInputShown = false;
+                                    android.view.inputmethod.InputMethodManager imm =
+                                        (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                                    if (imm != null && cityInput != null)
+                                        imm.hideSoftInputFromWindow(cityInput.getWindowToken(), 0);
+                                    onCityInputDone();
+                                } else {
+                                    onCityInputBack();
+                                }
                                 return true;
                             }
                             if (code == android.view.KeyEvent.KEYCODE_DPAD_DOWN
@@ -291,6 +305,7 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                         android.view.inputmethod.InputMethodManager imm =
                             (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                         imm.showSoftInput(cityInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                        nativeInputShown = true;
                     }
                 });
             }
@@ -308,6 +323,7 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                 imm.hideSoftInputFromWindow(cityInput.getWindowToken(), 0);
                 cityInput.setVisibility(android.view.View.GONE);
                 cityInput.clearFocus();
+                nativeInputShown = false;
             }
         });
     }
