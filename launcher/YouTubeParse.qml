@@ -284,7 +284,7 @@ QtObject {
     }
 
     // A cached live id older than this is re-checked before it is used.
-    var STALE_MS: 30 * 60 * 1000
+    var STALE_MS = 30 * 60 * 1000;
 
     function isStale(resolvedAt, nowMs) {
         if (!resolvedAt)
