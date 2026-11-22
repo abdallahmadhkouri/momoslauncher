@@ -49,8 +49,19 @@ public:
         return list;
     }
 
+    // The live-tiles surface. Deterministic: a player is always "installed" and a URL is
+    // always accepted, so a component test proves the QML loads and wires, not the device.
+    Q_INVOKABLE bool isPackageInstalled(const QString &) const { return true; }
+    Q_INVOKABLE bool openYouTubeUrl(const QString &) { ++openCalls; return true; }
+    Q_INVOKABLE void openTextInput(const QString &, double, double, double, double) {}
+    Q_INVOKABLE void closeTextInput() {}
+
+    int openCalls = 0;
+
 signals:
     void packagesChanged(const QString &packageName);
+    void textInputChanged(const QString &text);
+    void textInputDone();
 };
 
 // ---------------------------------------------------------------------------
