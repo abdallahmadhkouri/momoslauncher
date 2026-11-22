@@ -28,16 +28,19 @@ Popup {
     closePolicy: Popup.NoAutoClose
     dim: true
     focus: true
-    // Measured on the Mi Box: with the IME open the window is panned/resized, and a
-    // centred 86 %-tall popup ends up with only its header above the keyboard. The
-    // picker therefore lives in the top half — the results must stay visible while the
-    // user types, which is the whole point of the screen.
-    height: parent ? Math.min(parent.height * 0.56, parent.height - 24) : 520
+    // Sizing is taken from the window overlay, not from the declaring item: measured on
+    // the Mi Box, the popup rendered as a ~108 px black bar at the bottom of the screen
+    // because its `parent` did not resolve to the full-window item. Overlay.overlay is
+    // the surface a Popup is actually drawn on.
+    // With the IME open the window is panned/resized too, so the picker lives in the top
+    // half: the results must stay visible while the user types.
+    height: parent ? Math.min(parent.height * 0.56, 620) : 560
     modal: true
     padding: 0
-    width: parent ? parent.width * 0.92 : 1280
-    x: parent ? (parent.width - width) / 2 : 40
-    y: 16
+    parent: Overlay.overlay
+    width: parent ? Math.min(parent.width * 0.92, 1800) : 1700
+    x: parent ? (parent.width - width) / 2 : 100
+    y: parent ? Math.max(16, parent.height * 0.03) : 24
 
     readonly property bool liveMode: mode === "live"
     readonly property string heading: liveMode ? qsTr("Live YouTube stream")
