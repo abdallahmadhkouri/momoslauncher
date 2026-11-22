@@ -276,14 +276,23 @@ Popup {
                     anchors.margins: 8
                     color: "white"
                     font.pixelSize: 20
-                    placeholderText: picker.liveMode ? qsTr("Type a channel or stream name…")
-                                                     : qsTr("Type a channel name…")
-                    placeholderTextColor: "#7a8288"
+                    // A drawn hint instead of placeholderText: on the box the built-in
+                    // placeholder sat at the very top edge of the box whatever the
+                    // alignment said. This one is a centred Text — no ambiguity.
+                    placeholderText: ""
                     readOnly: true
                     text: picker.queryText
-                    // Metrics: the default placement sits the text at the very top of the
-                    // box on this device (reported from the box), so centre it explicitly.
-                    verticalAlignment: TextInput.AlignVCenter
+
+                    Text {
+                        anchors.fill: parent
+                        anchors.leftMargin: 6
+                        color: "#7a8288"
+                        font.pixelSize: 20
+                        text: picker.liveMode ? qsTr("Type a channel or stream name…")
+                                              : qsTr("Type a channel name…")
+                        verticalAlignment: Text.AlignVCenter
+                        visible: field.text.length === 0
+                    }
 
                     background: Rectangle {
                         color: "transparent"
