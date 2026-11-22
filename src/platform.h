@@ -52,6 +52,19 @@ public slots:
     void openCityInput(const QString &initial, double x, double y, double w, double h);
     void closeCityInput();
 
+    // The same native editor, under a name that is not about cities: the channel search
+    // field uses it too. (Qt's own TextField gets EditorInfo inputType NULL, so the IME
+    // draws no keys — the EditText is the only path that works on a TV.)
+    void openTextInput(const QString &initial, double x, double y, double w, double h);
+    void closeTextInput();
+
+    // Open a URL pinned to the app that claims it on THIS device (never a hard-coded
+    // package). Returns false when nothing claims it, so the caller can say so.
+    bool openYouTubeUrl(const QString &url);
+
+    // Is a package installed? Used by the "SmartTube is required" warning.
+    bool isPackageInstalled(const QString &packageName);
+
 public:
 
     // singleton, so we can propagate notifications from java
@@ -70,6 +83,10 @@ signals:
 
     // the user pressed DOWN/OK on the native field: leave it for the suggestions
     void cityInputDone();
+
+    // aliases with a generic name, so the channel search can share the same editor
+    void textInputChanged(const QString &text);
+    void textInputDone();
 
 
 private:

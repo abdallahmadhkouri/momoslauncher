@@ -1,0 +1,160 @@
+pragma Singleton
+import QtQuick
+
+// LiveTiles — launch, refresh and resolve for channel tiles.
+//
+// Everything that leaves the device lives here, in one place, so the rules are testable
+// and reviewable:
+//
+//   launch   the URL is handed to __platform.openYouTubeUrl(), which resolves the app
+//            that claims it on THIS device and pins the intent to it (measured: a bare
+//            https URL opens the "Open with" chooser, a pinned one plays).
+//   probe    youtube.com/oembed — 819 bytes, 40 ms. Answers 400 for an id that is gone.
+//   resolve  the live search for the channel's own name, matched back by handle or
+//            channel id. NOT the channel's /live page: its nearest videoId is a related
+//            video (measured: HCHe6JltUQM for a stream whose id is gCNeDWCI0vo).
+//
+// Cost model (measured): probe 0.8 KB, resolve ~1.2 MB. A probe every 15 min for 5 tiles
+// is ~200 KB/day; the 1.2 MB is paid only when a probe says the cached id is dead.
+QtObject {
+    id: lt
+
+    // The player the feature was designed against. Only used to warn the user — the
+    // launch itself never names a package.
+    readonly property string smartTubePackage: "org.smarttube.stable"
+
+    signal noPlayer()
+    signal refreshStarted(int index)
+    signal refreshDone(int index, bool ok, string detail)
+
+    function playerInstalled() {
+        return __platform.isPackageInstalled(smartTubePackage);
+    }
+
+    function isChannelEntry(entry) {
+        return entry && (entry.kind === "live" || entry.kind === "channel");
+    }
+
+    // --- launching -------------------------------------------------------------
+
+    function press(index, model) {
+        var e = model.get(index);
+        if (!isChannelEntry(e))
+            return false;
+
+        if (e.kind === "channel") {
+            if (!__platform.openYouTubeUrl(YouTubeParse.channelUrl(e.handle)))
+                noPlayer();
+            return true;
+        }
+
+        // live: a stale or missing id is refreshed first, so the press is what pays for
+        // the network cost — never a background timer the user did not ask for.
+        if (!e.videoId || YouTubeParse.isStale(e.resolvedAt)) {
+            refresh(index, model, true);
+            return true;
+        }
+        if (!__platform.openYouTubeUrl(YouTubeParse.watchUrl(e.videoId)))
+            noPlayer();
+        return true;
+    }
+
+    function openCached(entry) {
+        if (!isChannelEntry(entry))
+            return false;
+        var url = entry.kind === "channel" ? YouTubeParse.channelUrl(entry.handle)
+                                           : YouTubeParse.watchUrl(entry.videoId);
+        if (!url)
+            return false;
+        if (!__platform.openYouTubeUrl(url)) {
+            noPlayer();
+            return false;
+        }
+        return true;
+    }
+
+    // --- probe -----------------------------------------------------------------
+
+    function probe(videoId, cb) {
+        if (!videoId) {
+            cb(false);
+            return;
+        }
+        var xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== XMLHttpRequest.DONE)
+                return;
+            cb(xhr.status === 200);
+        };
+        xhr.open("GET", YouTubeParse.oembedUrl(videoId));
+        xhr.timeout = 8000;
+        xhr.ontimeout = function () { cb(false); };
+        xhr.send();
+    }
+
+    // --- resolve ---------------------------------------------------------------
+
+    function resolve(entry, cb) {
+        var q = entry.title || entry.handle || "";
+        if (!q) {
+            cb(null);
+            return;
+        }
+        var xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== XMLHttpRequest.DONE)
+                return;
+            if (xhr.status !== 200) {
+                cb(null);
+                return;
+            }
+            var rows = YouTubeParse.parseLiveSearch(xhr.responseText);
+            cb(YouTubeParse.findChannelLive(rows, entry.handle, entry.channelId));
+        };
+        xhr.open("GET", YouTubeParse.searchUrl(q, true));
+        xhr.timeout = 20000;
+        xhr.ontimeout = function () { cb(null); };
+        xhr.send();
+    }
+
+    // --- refresh (the tile menu's entry, and a stale press) ---------------------
+
+    function refresh(index, model, andLaunch) {
+        var entry = model.get(index);
+        if (!isChannelEntry(entry) || entry.kind !== "live")
+            return;
+
+        refreshStarted(index);
+
+        function applyRow(row) {
+            if (!row) {
+                // No live stream right now: keep the cached id (it may come back) but say so.
+                model.setProperty(index, "state", "offline");
+                refreshDone(index, false, "offline");
+                return;
+            }
+            model.setProperty(index, "videoId", row.videoId);
+            model.setProperty(index, "resolvedAt", new Date().toISOString());
+            model.setProperty(index, "handle", row.handle || entry.handle);
+            model.setProperty(index, "channelId", row.channelId || entry.channelId);
+            if (row.thumbUrl)
+                model.setProperty(index, "avatarUrl", row.thumbUrl);
+            model.setProperty(index, "state", "live");
+            refreshDone(index, true, "live");
+            if (andLaunch && !__platform.openYouTubeUrl(YouTubeParse.watchUrl(row.videoId)))
+                noPlayer();
+        }
+
+        probe(entry.videoId, function (alive) {
+            if (alive) {
+                model.setProperty(index, "resolvedAt", new Date().toISOString());
+                model.setProperty(index, "state", "live");
+                refreshDone(index, true, "fresh");
+                if (andLaunch && !__platform.openYouTubeUrl(YouTubeParse.watchUrl(entry.videoId)))
+                    noPlayer();
+                return;
+            }
+            resolve(entry, applyRow);
+        });
+    }
+}

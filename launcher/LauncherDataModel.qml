@@ -57,6 +57,16 @@ Item {
         }
         fetchApplicationList();
     }
+    // Channel tiles live in the same list as the apps, so they survive a reboot with
+    // them — but they are not installed packages, and the prune below must not treat
+    // them as uninstalled apps and delete them on the next start.
+    function isChannelEntry(entry) {
+        return entry && (entry.kind === "live" || entry.kind === "channel");
+    }
+    function addChannel(record) {
+        appsModel.insert(Math.max(0, appsModel.count - 1), record);
+        save();
+    }
     function save() {
         var appsArray = [];
         for (var i = 0; i < appsModel.count; ++i) {
@@ -68,6 +78,8 @@ Item {
         let appsToRemove = [];
         for (let i = 0; i < appsModel.count; i++) {
             let app = appsModel.get(i);
+            if (isChannelEntry(app))
+                continue; // not a package: nothing to validate it against
             let appExists = false;
             for (let j = 0; j < allAppsModel.count; j++) {
                 //                print("---- ", app.packageName, " : ", allAppsModel.get(j).packageName, "-----");
@@ -76,7 +88,9 @@ Item {
                     break;
                 }
             }
-            if (!appExists && appsModel.get(i).packageName !== "plus") {
+            if (!appExists && appsModel.get(i).packageName !== "plus"
+                    && appsModel.get(i).packageName !== "yt_live"
+                    && appsModel.get(i).packageName !== "yt_channel") {
                 appsToRemove.push(i);
             }
         }

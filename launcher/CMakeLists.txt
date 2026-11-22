@@ -1,4 +1,4 @@
-set_source_files_properties(YouTubeParse.qml PROPERTIES
+set_source_files_properties(YouTubeParse.qml LiveTiles.qml PROPERTIES
     QT_QML_SINGLETON_TYPE TRUE
 )
 qt_add_library(launcherModule STATIC)
@@ -17,6 +17,8 @@ qt6_add_qml_module(launcherModule
         FavgridDelegate.qml
         LauncherHighLighter.qml
         YouTubeParse.qml
+        LiveTiles.qml
+        ChannelPicker.qml
     RESOURCES
         images/star-remove-outline-custom.png
         images/swap-horizontal-custom.png

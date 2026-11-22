@@ -23,6 +23,13 @@ Item {
     Accessible.role: Accessible.ListItem
     Accessible.name: packageName === "plus" ? "Add app" : applicationName
 
+    // A channel tile is an entry in the same model as the apps; `kind` is what tells
+    // them apart. Read through the model rather than a declared role so that app
+    // entries (which have no `kind`) stay valid.
+    readonly property var entry: launcherDataModel.appsModel.get(appDeleg.index)
+    readonly property bool isChannel: entry && (entry.kind === "live" || entry.kind === "channel")
+    readonly property string tileState: entry && entry.state ? entry.state : "live"
+
     function showMenu() {
         dropDownMenu.popup(0, appBanner.height * -1.7);
         timy.start();
@@ -66,7 +73,11 @@ Item {
                     launcherDataModel.fetchApplicationList();
                     addingListDrawer.open();
                 } else {
-                    __platform.launchApplication(launcherDataModel.appsModel.get(currentIndex).packageName); //Launch the app !
+                    if (appDeleg.isChannel) {
+                        LiveTiles.press(currentIndex, launcherDataModel.appsModel);
+                    } else {
+                        __platform.launchApplication(launcherDataModel.appsModel.get(currentIndex).packageName); //Launch the app !
+                    }
                 }
                 event.accepted = true;
                 break;
@@ -115,8 +126,11 @@ Item {
 
             bottomPadding: 2
             currentIndex: 2
+            showRefresh: appDeleg.isChannel && appDeleg.entry.kind === "live"
             topPadding: 2
             width: 140
+
+            onRefreshRequested: LiveTiles.refresh(appDeleg.index, launcherDataModel.appsModel, false)
         }
         Rectangle {
             id: appBanner
@@ -217,12 +231,35 @@ Item {
 
                 anchors.fill: parent
                 asynchronous: true
-                source: appDeleg.packageName === "plus" ? "" : "image://icon/" + appDeleg.packageName
+                source: appDeleg.packageName === "plus" ? ""
+                        : appDeleg.isChannel ? (appDeleg.entry.avatarUrl || "")
+                        : "image://icon/" + appDeleg.packageName
 
                 Component.onCompleted: {
                     if ((appImg.status === Image.Ready || appImg.status === Image.Null) && appDeleg.index === 0 && !list.firstImageLoadedEmitted) {
                         list.firstImageLoadedEmitted = true;
                     }
+                }
+            }
+            // LIVE / OFFLINE pill: a channel tile must read as television, not as an app.
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.margins: 4
+                color: appDeleg.tileState === "offline" ? "#5a5f63" : "#d31f2b"
+                height: 16
+                radius: 4
+                visible: appDeleg.isChannel
+                width: stateLabel.width + 10
+
+                Text {
+                    id: stateLabel
+
+                    anchors.centerIn: parent
+                    color: "white"
+                    font.bold: true
+                    font.pixelSize: 10
+                    text: appDeleg.tileState === "offline" ? qsTr("OFFLINE") : qsTr("LIVE")
                 }
             }
         }

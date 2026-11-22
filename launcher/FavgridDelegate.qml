@@ -22,6 +22,10 @@ Item {
     Accessible.role: Accessible.ListItem
     Accessible.name: packageName === "plus" ? "Add app" : applicationName
 
+    readonly property var entry: launcherDataModel.appsModel.get(index)
+    readonly property bool isChannel: entry && (entry.kind === "live" || entry.kind === "channel")
+    readonly property string tileState: entry && entry.state ? entry.state : "live"
+
     function showMenu() {
         dropDownMenu.popup(0, appBanner.height * -1.7);
     // timy.start();
@@ -58,6 +62,8 @@ Item {
                         launcherDataModel.fetchApplicationList();
                         addingListDrawer.open();
                     }
+                } else if (appDeleg.isChannel) {
+                    LiveTiles.press(index, launcherDataModel.appsModel);
                 } else {
                     __platform.launchApplication(launcherDataModel.appsModel.get(index).packageName);
                 }
@@ -151,8 +157,11 @@ Item {
 
             bottomPadding: 2
             currentIndex: 2
+            showRefresh: appDeleg.isChannel && appDeleg.entry.kind === "live"
             topPadding: 2
             width: 140
+
+            onRefreshRequested: LiveTiles.refresh(appDeleg.index, launcherDataModel.appsModel, false)
         }
         Rectangle {
             id: appBanner
@@ -256,13 +265,35 @@ Item {
 
                 anchors.fill: parent
                 asynchronous: true
-                source: appDeleg.packageName === "plus" ? "" : "image://icon/" + appDeleg.packageName
+                source: appDeleg.packageName === "plus" ? ""
+                        : appDeleg.isChannel ? (appDeleg.entry.avatarUrl || "")
+                        : "image://icon/" + appDeleg.packageName
                 visible: !(launcherRoot.lockAddition && appDeleg.packageName === "plus")
 
                 Component.onCompleted: {
                     if ((appImg.status === Image.Ready || appImg.status === Image.Null) && appDeleg.index === 0 && !grid.firstImageLoadedEmitted) {
                         grid.firstImageLoadedEmitted = true;
                     }
+                }
+            }
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.margins: 3
+                color: appDeleg.tileState === "offline" ? "#5a5f63" : "#d31f2b"
+                height: 14
+                radius: 3
+                visible: appDeleg.isChannel
+                width: gridStateLabel.width + 8
+
+                Text {
+                    id: gridStateLabel
+
+                    anchors.centerIn: parent
+                    color: "white"
+                    font.bold: true
+                    font.pixelSize: 9
+                    text: appDeleg.tileState === "offline" ? qsTr("OFFLINE") : qsTr("LIVE")
                 }
             }
         }

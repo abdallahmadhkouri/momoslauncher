@@ -176,6 +176,40 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         startActivity(intent);
     }
 
+    // ── channels (live tiles) ────────────────────────────────────────────────────────
+    // One press must land on the stream, not on a chooser. Measured on the Mi Box
+    // (2026-11-22): a plain https YouTube URL opens "Open with" (SmartTube / Downloader),
+    // while the same URL with setPackage() goes straight to playback. The package is
+    // never hard-coded — whatever claims the URL on this device wins.
+    public boolean openYouTubeUrl(String url)
+    {
+        try {
+            Intent probe = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            probe.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ResolveInfo ri = getPackageManager().resolveActivity(probe, PackageManager.MATCH_DEFAULT_ONLY);
+            if (ri == null || ri.activityInfo == null)
+                return false;
+            Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            open.setPackage(ri.activityInfo.packageName);
+            startActivity(open);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // Does this device have a given app? Used for the "SmartTube is required" warning.
+    public boolean isPackageInstalled(String pkg)
+    {
+        try {
+            getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     // launch system settings
     public void launchSettings()
     {

@@ -27,7 +27,59 @@ Drawer {
         viewLoader.forceActiveFocus();
     }
     onOpened: {
+        rebuildModel();
         addingList.forceActiveFocus();
+    }
+
+    // The list is apps + the two channel entries, in one focusable list: pressing DOWN
+    // through the installed apps reaches them at the bottom, which is where Saif asked
+    // for them. A separate list would need its own focus hand-off for no gain.
+    function rebuildModel() {
+        addModel.clear();
+        for (var i = 0; i < launcherDataModel.allAppsModel.count; ++i) {
+            var a = launcherDataModel.allAppsModel.get(i);
+            addModel.append({ "applicationName": a.applicationName, "packageName": a.packageName });
+        }
+        addModel.append({ "applicationName": qsTr("YouTube live stream"), "packageName": "yt_live" });
+        addModel.append({ "applicationName": qsTr("YouTube channel"), "packageName": "yt_channel" });
+    }
+
+    function activateCurrent() {
+        var i = addingList.currentIndex;
+        if (i < 0 || i >= addModel.count)
+            return;
+        var e = addModel.get(i);
+        if (e.packageName === "yt_live") {
+            picker.openPicker("live");
+            return;
+        }
+        if (e.packageName === "yt_channel") {
+            picker.openPicker("channel");
+            return;
+        }
+        launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {
+                                               "applicationName": e.applicationName,
+                                               "packageName": e.packageName
+                                           });
+        launcherDataModel.save();
+        addingListDrawer.close();
+        viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
+        viewLoader.forceActiveFocus();
+    }
+
+    ListModel {
+        id: addModel
+    }
+
+    ChannelPicker {
+        id: picker
+
+        onPicked: function (record) {
+            launcherDataModel.addChannel(record);
+            addingListDrawer.close();
+            viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
+            viewLoader.forceActiveFocus();
+        }
     }
 
     Column {
@@ -71,7 +123,7 @@ Drawer {
                 anchors.topMargin: 10
                 highlightMoveDuration: 500
                 highlightRangeMode: ListView.ApplyRange
-                model: launcherDataModel.allAppsModel
+                model: addModel
                 orientation: ListView.Vertical
                 preferredHighlightBegin: addingList.height / 2 - 40
                 preferredHighlightEnd: addingList.height / 2 + 40
@@ -97,14 +149,8 @@ Drawer {
                         enabled: addingListDrawer.enableTouchSupport
 
                         onClicked: {
-                            launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {
-                                    "applicationName": launcherDataModel.allAppsModel.get(index).applicationName,
-                                    "packageName": launcherDataModel.allAppsModel.get(index).packageName
-                                });
-                            launcherDataModel.save();
-                            addingListDrawer.close();
-                            viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
-                            viewLoader.forceActiveFocus();
+                            addingList.currentIndex = index;
+                            addingListDrawer.activateCurrent();
                         }
                     }
                     Rectangle {
@@ -120,7 +166,18 @@ Drawer {
                         Image {
                             anchors.fill: parent
                             asynchronous: true
-                            source: "image://icon/" + packageName
+                            source: packageName.indexOf("yt_") === 0 ? "" : "image://icon/" + packageName
+                            visible: packageName.indexOf("yt_") !== 0
+                        }
+                        // The two channel entries are not packages: no icon to ask for.
+                        // A plain glyph keeps the list honest without inventing art.
+                        Text {
+                            anchors.centerIn: parent
+                            color: "white"
+                            font.bold: true
+                            font.pixelSize: appBanner2.height * 0.45
+                            text: packageName === "yt_live" ? "\u25B6" : "\u25C9"
+                            visible: packageName.indexOf("yt_") === 0
                         }
                     }
                     Text {
@@ -151,14 +208,7 @@ Drawer {
                     case 33554431:
                     case Qt.Key_Enter:
                     case Qt.Key_Return:
-                        launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {
-                                "applicationName": launcherDataModel.allAppsModel.get(currentIndex).applicationName,
-                                "packageName": launcherDataModel.allAppsModel.get(currentIndex).packageName
-                            });
-                        launcherDataModel.save();
-                        addingListDrawer.close();
-                        viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
-                        viewLoader.forceActiveFocus();
+                        addingListDrawer.activateCurrent();
                         event.accepted = true;
                         break;
                     case Qt.Key_Menu:
