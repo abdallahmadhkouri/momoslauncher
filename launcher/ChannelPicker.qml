@@ -82,20 +82,8 @@ Popup {
         __platform.closeTextInput();
     }
 
-    // The recents row is a horizontal ListView: give BOTH the view and the current
-    // delegate the focus. Measured on the box, focusing the view alone left the outline
-    // on the text field — the delegate was never the active-focus item.
     function focusRecents() {
-        if (recentsList.count === 0) {
-            field.forceActiveFocus();
-            return;
-        }
-        recentsList.forceActiveFocus();
-        recentsList.currentIndex = 0;
-        if (recentsList.currentItem)
-            recentsList.currentItem.forceActiveFocus();
-        console.log("picker: focusRecents ->", recentsList.activeFocus,
-                    recentsList.currentItem ? recentsList.currentItem.activeFocus : "none");
+        recentsRow.focusAt(0);
     }
 
     function focusResults() {
@@ -338,8 +326,7 @@ Popup {
                         } else if (event.key === Qt.Key_Down) {
                             // DOWN goes to whatever is actually below: the recents when the
                             // field is empty, otherwise the results.
-                            console.log("picker: DOWN", recentsList.visible, recentsList.count);
-                            if (recentsList.visible)
+                            if (recentsRow.visible && recentsRow.chipCount > 0)
                                 picker.focusRecents();
                             else
                                 picker.focusResults();
@@ -354,158 +341,161 @@ Popup {
                 }
             }
 
-            // Recents are a real list, not decoration: the remote has to reach them, one
-            // OK re-runs a search, and the last chip (a drawn bin, no font glyph — the first
-            // attempt used U+232B and read as a bizarre symbol on the TV) clears them all.
-            ListView {
-                id: recentsList
+            // Recents: a Row of chips driven by an explicit index, not a ListView.
+            // Measured on the box, forceActiveFocus() on a horizontal ListView (and on its
+            // current item) left the outline on the text field, so the remote could never
+            // reach a chip. A Repeater + focusAt() is deterministic: no scrolling is needed
+            // for six chips.
+            FocusScope {
+                id: recentsRow
 
-                readonly property int clearIndex: picker.recents.length
+                readonly property int chipCount: picker.recents.length + 1
+                property int index: 0
 
                 Layout.fillWidth: true
                 Layout.leftMargin: 20
                 Layout.rightMargin: 20
                 Layout.preferredHeight: visible ? 44 : 0
-                clip: true
-                // MUST be focusable: with focus:false the list refused activeFocus, so DOWN
-                // from the field left the focus where it was and OK never reached a chip
-                // (measured on the box: the field kept the blue outline and nothing ran).
-                focus: true
-                model: picker.recents.length + 1
-                orientation: ListView.Horizontal
-                spacing: 10
                 visible: picker.queryText.length === 0
 
-                delegate: Rectangle {
-                    id: chip
-
-                    readonly property bool isClear: index === recentsList.clearIndex
-                    readonly property string label: isClear ? "" : (picker.recents[index] || "")
-
-                    Accessible.focusable: true
-                    Accessible.name: isClear ? qsTr("Clear recent searches") : label
-                    focus: true
-                    Accessible.role: Accessible.ListItem
-                    border.color: activeFocus ? "#7fc4ff" : "transparent"
-                    border.width: 2
-                    color: activeFocus ? "#263038" : "#1f262d"
-                    height: 38
-                    radius: 19
-                    width: isClear ? 42 : chipText.width + 30
-
-                    Text {
-                        id: chipText
-
-                        anchors.centerIn: parent
-                        color: "#cfd6dc"
-                        font.pixelSize: 15
-                        text: chip.label
-                        visible: !chip.isClear
-                    }
-
-                    // A bin drawn from rectangles: no dependency on which glyphs the TV font
-                    // carries. Lid + handle + body + two slots, because the first attempt (a
-                    // bar over a plain box) read as a clipboard on the TV.
-                    Item {
-                        anchors.centerIn: parent
-                        height: 20
-                        visible: chip.isClear
-                        width: 16
-
-                        readonly property color ink: chip.activeFocus ? "#ff9a9a" : "#9fb0bd"
-
-                        // handle
-                        Rectangle {
-                            color: parent.ink
-                            height: 2
-                            radius: 1
-                            width: 6
-                            x: 5
-                            y: 0
-                        }
-                        // lid
-                        Rectangle {
-                            color: parent.ink
-                            height: 2
-                            radius: 1
-                            width: 16
-                            x: 0
-                            y: 3
-                        }
-                        // body
-                        Rectangle {
-                            border.color: parent.ink
-                            border.width: 1.6
-                            color: "transparent"
-                            height: 12
-                            radius: 2
-                            width: 12
-                            x: 2
-                            y: 7
-                        }
-                        // the two slots that make it a bin and not a clipboard
-                        Rectangle {
-                            color: parent.ink
-                            height: 7
-                            width: 1.6
-                            x: 5.5
-                            y: 9
-                        }
-                        Rectangle {
-                            color: parent.ink
-                            height: 7
-                            width: 1.6
-                            x: 9
-                            y: 9
-                        }
-                    }
-
-                    Keys.onPressed: function (event) {
-                        if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
-                            picker.closePicker();
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Up) {
-                            picker.startTyping();
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Down) {
-                            picker.focusResults();
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Menu || event.key === Qt.Key_Delete) {
-                            // one entry, without opening the field
-                            if (!chip.isClear) {
-                                recentsStore.removeAt(index);
-                                picker.recents = recentsStore.list();
-                                if (picker.recents.length === 0)
-                                    picker.startTyping();
-                                else
-                                    recentsList.forceActiveFocus();
-                            }
-                            event.accepted = true;
-                        } else if (picker.isConfirmKey(event.key)) {
-                            if (chip.isClear) {
-                                recentsStore.clearAll();
-                                picker.recents = [];
-                                picker.startTyping();
-                            } else {
-                                picker.queryText = chip.label;
-                                searchDebounce.restart();
-                                picker.startTyping();
-                            }
-                            event.accepted = true;
-                        }
-                    }
+                function focusAt(i) {
+                    if (chipCount <= 0)
+                        return;
+                    index = Math.max(0, Math.min(i, chipCount - 1));
+                    var it = recentsRepeater.itemAt(index);
+                    if (it)
+                        it.forceActiveFocus();
                 }
 
-                Keys.onPressed: function (event) {
-                    if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
-                        picker.closePicker();
-                        event.accepted = true;
-                    } else if (event.key === Qt.Key_Down) {
-                        picker.focusResults();
-                        event.accepted = true;
-                    } else if (event.key === Qt.Key_Up) {
-                        picker.startTyping();
-                        event.accepted = true;
+                Row {
+                    spacing: 10
+
+                    Repeater {
+                        id: recentsRepeater
+
+                        model: recentsRow.chipCount
+
+                        delegate: Rectangle {
+                            id: chip
+
+                            readonly property bool isClear: index === recentsRow.chipCount - 1
+                            readonly property string label: isClear ? "" : (picker.recents[index] || "")
+
+                            Accessible.focusable: true
+                            Accessible.name: isClear ? qsTr("Clear recent searches") : label
+                            Accessible.role: Accessible.ListItem
+                            border.color: activeFocus ? "#7fc4ff" : "transparent"
+                            border.width: 2
+                            color: activeFocus ? "#263038" : "#1f262d"
+                            height: 38
+                            radius: 19
+                            width: isClear ? 42 : chipText.width + 30
+
+                            Text {
+                                id: chipText
+
+                                anchors.centerIn: parent
+                                color: "#cfd6dc"
+                                font.pixelSize: 15
+                                text: chip.label
+                                visible: !chip.isClear
+                            }
+
+                            // A bin drawn from rectangles: no dependency on which glyphs the
+                            // TV font carries. Lid + handle + body + two slots, because the
+                            // first attempt (a bar over a plain box) read as a clipboard.
+                            Item {
+                                id: binArt
+
+                                readonly property color ink: chip.activeFocus ? "#ff9a9a" : "#9fb0bd"
+
+                                anchors.centerIn: parent
+                                height: 20
+                                visible: chip.isClear
+                                width: 16
+
+                                Rectangle {
+                                    color: binArt.ink
+                                    height: 2
+                                    radius: 1
+                                    width: 6
+                                    x: 5
+                                    y: 0
+                                }
+                                Rectangle {
+                                    color: binArt.ink
+                                    height: 2
+                                    radius: 1
+                                    width: 16
+                                    x: 0
+                                    y: 3
+                                }
+                                Rectangle {
+                                    border.color: binArt.ink
+                                    border.width: 1.6
+                                    color: "transparent"
+                                    height: 12
+                                    radius: 2
+                                    width: 12
+                                    x: 2
+                                    y: 7
+                                }
+                                Rectangle {
+                                    color: binArt.ink
+                                    height: 7
+                                    width: 1.6
+                                    x: 5.5
+                                    y: 9
+                                }
+                                Rectangle {
+                                    color: binArt.ink
+                                    height: 7
+                                    width: 1.6
+                                    x: 9
+                                    y: 9
+                                }
+                            }
+
+                            Keys.onPressed: function (event) {
+                                if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+                                    picker.closePicker();
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_Left) {
+                                    recentsRow.focusAt(recentsRow.index - 1);
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_Right) {
+                                    recentsRow.focusAt(recentsRow.index + 1);
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_Up) {
+                                    picker.startTyping();
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_Down) {
+                                    picker.focusResults();
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_Menu || event.key === Qt.Key_Delete) {
+                                    if (!chip.isClear) {
+                                        recentsStore.removeAt(index);
+                                        picker.recents = recentsStore.list();
+                                        if (picker.recents.length === 0)
+                                            picker.startTyping();
+                                        else
+                                            recentsRow.focusAt(Math.min(index, recentsRow.chipCount - 1));
+                                    }
+                                    event.accepted = true;
+                                } else if (picker.isConfirmKey(event.key)) {
+                                    if (chip.isClear) {
+                                        recentsStore.clearAll();
+                                        picker.recents = [];
+                                        picker.startTyping();
+                                    } else {
+                                        picker.queryText = chip.label;
+                                        searchDebounce.restart();
+                                        picker.startTyping();
+                                    }
+                                    event.accepted = true;
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -638,7 +628,7 @@ Popup {
                 color: "#6f7b84"
                 font.pixelSize: 14
                 text: picker.searching ? qsTr("searching…")
-                                       : (recentsList.visible
+                                       : (recentsRow.visible
                                           ? qsTr("OK runs a recent · MENU (⊛) deletes it · DOWN for results · BACK closes")
                                           : qsTr("OK chooses · BACK closes · type to change the search"))
             }
