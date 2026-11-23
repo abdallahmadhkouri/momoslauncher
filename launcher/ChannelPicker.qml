@@ -110,7 +110,9 @@ Popup {
     function handleKey(code) {
         if (!opened)
             return;
-        if (code === 20) {                      // DPAD_DOWN
+        if (code === 4) {                       // BACK
+            closePicker();
+        } else if (code === 20) {               // DPAD_DOWN
             if (focusArea === "field" && recentsRow.visible && recentsRow.chipCount > 0)
                 focusRecents();
             else if (focusArea !== "results")

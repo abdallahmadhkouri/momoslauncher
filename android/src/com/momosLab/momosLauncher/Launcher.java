@@ -284,7 +284,8 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                 || code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT
                 || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
                 || code == android.view.KeyEvent.KEYCODE_ENTER
-                || code == android.view.KeyEvent.KEYCODE_MENU) {
+                || code == android.view.KeyEvent.KEYCODE_MENU
+                || code == android.view.KeyEvent.KEYCODE_BACK) {
                 onPickerKey(code);
                 return true;
             }
