@@ -6,9 +6,16 @@ Menu {
 
     property alias moveMenuItem: moveMenuItem
     property bool selected: false
+    // Refresh only exists where it means something: a live tile whose stream id can go
+    // stale. Never on an app, never on a channel shortcut.
+    property bool showRefresh: false
+
+    signal refreshRequested()
 
     bottomPadding: 2
-    currentIndex: 2
+    // The row the menu opens on. Apps land on the last row they always did (Move); a live
+    // tile lands on Refresh, which only exists there.
+    currentIndex: showRefresh ? 2 : 1
     topPadding: 2
     width: 140
 
@@ -33,7 +40,7 @@ Menu {
             viewLoader.forceActiveFocus();
         }
         selected = false;
-        currentIndex = 2;
+        currentIndex = showRefresh ? 2 : 1;
         appMenutimer.released = false;
     }
 
@@ -121,6 +128,46 @@ Menu {
                 font.bold: true
                 font.pixelSize: 13
                 text: qsTr("Move")
+            }
+        }
+    }
+    // Looks for the channel's current live stream and updates the stored id. The cheap
+    // probe runs first; the 1.2 MB re-resolve only happens when the probe says the id is
+    // dead. This is the manual escape hatch for "the link stopped working".
+    MenuItem {
+        id: refreshMenuItem
+
+        // Invisible is not enough: the Menu's list still measures the row, which left the
+        // menu taller than its contents on every app tile. A hidden row takes no space.
+        // enabled as well as hidden: a visible:false row could still take D-pad focus.
+        enabled: dropDownMenu.showRefresh
+        height: dropDownMenu.showRefresh ? 35 : 0
+        visible: dropDownMenu.showRefresh
+
+        onTriggered: {
+            dropDownMenu.selected = true;
+            dropDownMenu.refreshRequested();
+        }
+
+        LauncherHighLighter {
+            id: highlight3
+
+            hasFocus: refreshMenuItem.activeFocus
+            height: refreshMenuItem.height
+            visible: dropDownMenu.currentIndex === 2
+            width: parent.width
+        }
+        Row {
+            anchors.fill: parent
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 11
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Material.primaryTextColor
+                font.bold: true
+                font.pixelSize: 13
+                text: qsTr("Refresh")
             }
         }
     }

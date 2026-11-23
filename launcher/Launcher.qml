@@ -6,6 +6,17 @@ import QtQuick.Effects
 Item {
     id: launcherRoot
 
+    // A short window in which an OK release must not launch anything: used right after a
+    // popup closes, where the release belongs to the popup, not to the tile underneath.
+    property double suppressLaunchUntil: 0
+
+    function suppressLaunch() {
+        suppressLaunchUntil = Date.now() + 700;
+    }
+    function launchSuppressed() {
+        return Date.now() < suppressLaunchUntil;
+    }
+
     property alias addingListDrawer: addingListDrawer
     property int drawerHeight
     property bool enableTouchSupport: false
@@ -47,6 +58,91 @@ Item {
 
         enableTouchSupport: launcherRoot.enableTouchSupport
         height: launcherRoot.drawerHeight
+
+        onChannelAddRequested: function (mode) {
+            // The drawer is a Popup too: leaving it open puts a second overlay behind the
+            // picker and steals nothing but attention. Close it, then ask.
+            addingListDrawer.close();
+            channelPicker.openPicker(mode);
+        }
+    }
+    ChannelPicker {
+        id: channelPicker
+
+        onPicked: function (record) {
+            // The tile is added on the key PRESS; its RELEASE arrives a moment later and
+            // lands on the freshly focused tile — which launched it immediately (reported
+            // from the box: "when I add a live stream it opens it"). Swallow it.
+            launcherRoot.suppressLaunch();
+            launcherDataModel.addChannel(record);
+            addingListDrawer.close();
+            if (viewLoader.item) {
+                // focus the tile that was just written, by identity — not by arithmetic on
+                // the row count ("count - 2" was a guess that the drawer is the last entry).
+                var m = viewLoader.item.model;
+                for (var i = m.count - 1; i >= 0; --i) {
+                    if (m.get(i).packageName === record.packageName) {
+                        viewLoader.item.currentIndex = i;
+                        break;
+                    }
+                }
+                viewLoader.forceActiveFocus();
+            }
+        }
+    }
+    // A press that cannot end in a stream must say why. Silence reads as a broken tile.
+    Connections {
+        function onNoPlayer() {
+            toast.show(qsTr("SmartTube must be installed on this TV to play YouTube"));
+        }
+
+        function onNotLive(title) {
+            toast.show(title.length > 0 ? qsTr("%1 has no live stream right now").arg(title)
+                                        : qsTr("No live stream right now"));
+        }
+
+        target: LiveTiles
+    }
+    Rectangle {
+        id: toast
+
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 24
+        anchors.horizontalCenter: parent.horizontalCenter
+        color: "#dd101418"
+        height: 54
+        opacity: 0
+        radius: 10
+        visible: opacity > 0
+        width: toastText.width + 48
+        z: 50
+
+        function show(message) {
+            toastText.text = message;
+            toast.opacity = 1;
+            toastTimer.restart();
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 180
+            }
+        }
+
+        Text {
+            id: toastText
+
+            anchors.centerIn: parent
+            color: "white"
+            font.pixelSize: 18
+        }
+
+        Timer {
+            id: toastTimer
+
+            interval: 3200
+            onTriggered: toast.opacity = 0
+        }
     }
     Component {
         id: listView

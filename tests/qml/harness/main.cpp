@@ -49,8 +49,19 @@ public:
         return list;
     }
 
+    // The live-tiles surface. Deterministic: a player is always "installed" and a URL is
+    // always accepted, so a component test proves the QML loads and wires, not the device.
+    Q_INVOKABLE bool isPackageInstalled(const QString &) const { return true; }
+    Q_INVOKABLE bool openYouTubeUrl(const QString &) { ++openCalls; return true; }
+    Q_INVOKABLE void openTextInput(const QString &, double, double, double, double) {}
+    Q_INVOKABLE void closeTextInput() {}
+
+    int openCalls = 0;
+
 signals:
     void packagesChanged(const QString &packageName);
+    void textInputChanged(const QString &text);
+    void textInputDone();
 };
 
 // ---------------------------------------------------------------------------
@@ -65,6 +76,11 @@ public:
 public slots:
     void qmlEngineAvailable(QQmlEngine *engine)
     {
+        // The parser tests read fixtures out of the resource system. Qt refuses XHR on a
+        // local file unless this is set ("Using GET on a local file is disabled by
+        // default", measured when the fixtures first came back as 0 bytes).
+        qputenv("QML_XHR_ALLOW_FILE_READ", "1");
+
         // Keep test-time Settings away from any real app data.
         QCoreApplication::setOrganizationName(QStringLiteral("MomosLabTests"));
         QCoreApplication::setApplicationName(QStringLiteral("appunits"));

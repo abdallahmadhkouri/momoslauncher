@@ -30,12 +30,24 @@ void onCityTextChanged(JNIEnv *env, jobject /* this */, jstring text)
     QString t = QString::fromUtf8(nativeString);
     env->ReleaseStringUTFChars(text, nativeString);
     QMetaObject::invokeMethod(&platform::instance(), "cityTextChanged", Qt::AutoConnection, Q_ARG(QString, t));
+    QMetaObject::invokeMethod(&platform::instance(), "textInputChanged", Qt::AutoConnection, Q_ARG(QString, t));
 }
 
 // Java -> C++: DOWN/OK pressed on the native field.
 void onCityInputDone(JNIEnv * /*env*/, jobject /* this */)
 {
     QMetaObject::invokeMethod(&platform::instance(), "cityInputDone", Qt::AutoConnection);
+    QMetaObject::invokeMethod(&platform::instance(), "textInputDone", Qt::AutoConnection);
+}
+
+// Java -> C++: BACK pressed while the native field holds Android's focus.
+// It is reported separately because the two mean different things: "done" moves on inside
+// the pane, "back" must be able to leave it.
+void onCityInputBack(JNIEnv * /*env*/, jobject /* this */)
+{
+    QMetaObject::invokeMethod(&platform::instance(), "cityInputDone", Qt::AutoConnection);
+    QMetaObject::invokeMethod(&platform::instance(), "textInputDone", Qt::AutoConnection);
+    QMetaObject::invokeMethod(&platform::instance(), "textInputBack", Qt::AutoConnection);
 }
 
 void onPackagesChanged(JNIEnv *env, jobject /* this */, jstring packageName)
@@ -65,7 +77,8 @@ jint JNICALL JNI_OnLoad(JavaVM* vm, void*)
     // the native city field lives in the activity, so its callbacks register there
     const JNINativeMethod cityMethods[] {
         { "onCityTextChanged", "(Ljava/lang/String;)V", reinterpret_cast<void *>(onCityTextChanged) },
-        { "onCityInputDone", "()V", reinterpret_cast<void *>(onCityInputDone) }
+        { "onCityInputDone", "()V", reinterpret_cast<void *>(onCityInputDone) },
+        { "onCityInputBack", "()V", reinterpret_cast<void *>(onCityInputBack) }
     };
 
     env.registerNativeMethods("com/momosLab/momosLauncher/Launcher", cityMethods, std::size(cityMethods));
@@ -244,5 +257,44 @@ void platform::closeCityInput()
 #ifdef Q_OS_ANDROID
     QJniObject activity = QNativeInterface::QAndroidApplication::context();
     activity.callMethod<void>("closeCityInput");
+#endif
+}
+
+// Same editor, generic name — the channel search shares it with the city field.
+void platform::openTextInput(const QString &initial, double x, double y, double w, double h)
+{
+    openCityInput(initial, x, y, w, h);
+}
+
+void platform::closeTextInput()
+{
+    closeCityInput();
+}
+
+// Resolve, then pin: the Java side asks the PackageManager which app claims this URL on
+// this device and starts it with setPackage(). False = nothing claims it.
+bool platform::openYouTubeUrl(const QString &url)
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    return activity.callMethod<jboolean>("openYouTubeUrl",
+                                         "(Ljava/lang/String;)Z",
+                                         QJniObject::fromString(url).object<jstring>());
+#else
+    Q_UNUSED(url)
+    return false;
+#endif
+}
+
+bool platform::isPackageInstalled(const QString &packageName)
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    return activity.callMethod<jboolean>("isPackageInstalled",
+                                         "(Ljava/lang/String;)Z",
+                                         QJniObject::fromString(packageName).object<jstring>());
+#else
+    Q_UNUSED(packageName)
+    return false;
 #endif
 }

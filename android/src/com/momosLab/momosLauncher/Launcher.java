@@ -176,6 +176,68 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
         startActivity(intent);
     }
 
+    // ── channels (live tiles) ────────────────────────────────────────────────────────
+    // One press must land on the stream, not on a chooser. Measured on the Mi Box
+    // (2026-11-22): a plain https YouTube URL opens "Open with" (SmartTube / Downloader),
+    // while the same URL with setPackage() goes straight to playback. The package is
+    // never hard-coded — whatever claims the URL on this device wins.
+    public boolean openYouTubeUrl(String url)
+    {
+        try {
+            // resolveActivity() is the wrong tool: with no default handler it answers the
+            // RESOLVER itself (package "android"), and pinning the intent to that opens
+            // nothing — measured on the box as "I press the tile and nothing happens".
+            // Ask for every handler, skip the system pseudo-activities and the downloader
+            // that also claims https links, and prefer a YouTube front-end.
+            final String[] preferred = {
+                "org.smarttube.stable",
+                "org.smarttube.beta",
+                "com.teamsmart.videomanager.tv"
+            };
+            Intent probe = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            java.util.List<ResolveInfo> candidates =
+                getPackageManager().queryIntentActivities(probe, PackageManager.MATCH_ALL);
+
+            String chosen = null;
+            for (int i = 0; i < preferred.length && chosen == null; ++i) {
+                for (ResolveInfo ri : candidates) {
+                    if (ri.activityInfo != null && preferred[i].equals(ri.activityInfo.packageName))
+                        chosen = ri.activityInfo.packageName;
+                }
+            }
+            for (ResolveInfo ri : candidates) {
+                if (chosen != null)
+                    break;
+                String p = ri.activityInfo == null ? "" : ri.activityInfo.packageName;
+                if (p.isEmpty() || p.equals("android") || p.contains("frameworkpackagestubs")
+                    || p.equals("com.esaba.downloader") || p.equals("com.android.chrome"))
+                    continue;
+                chosen = p;
+            }
+            if (chosen == null)
+                return false;
+
+            Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            open.setPackage(chosen);
+            startActivity(open);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // Does this device have a given app? Used for the "SmartTube is required" warning.
+    public boolean isPackageInstalled(String pkg)
+    {
+        try {
+            getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     // launch system settings
     public void launchSettings()
     {
@@ -188,8 +250,16 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     // EditText reports a proper type, so the IME appears; its text is forwarded to QML on
     // every keystroke and the QML field is what the user sees.
     private android.widget.EditText cityInput;
+    // The IME is up and owns the D-pad: BACK means "put the keyboard away", not "leave the
+    // screen". Measured on the box — with the keyboard open the remote drives Gboard, so
+    // DOWN/OK never reach the app and a single BACK that closed the whole pane read as a
+    // trap. Two-step BACK is what every TV keyboard does.
+    private boolean nativeInputShown = false;
     private native void onCityTextChanged(String text);
     private native void onCityInputDone();
+    // BACK is its own signal, not "done": while the IME owns the D-pad the QML never sees
+    // the key, and a picker that cannot be dismissed by BACK is a trap (measured on the box).
+    private native void onCityInputBack();
 
     public void openCityInput(final String initial, final float xf, final float yf,
                               final float wf, final float hf)
@@ -224,10 +294,23 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                         public boolean onKey(android.view.View v, int code, android.view.KeyEvent e) {
                             if (e.getAction() != android.view.KeyEvent.ACTION_DOWN)
                                 return false;
+                            if (code == android.view.KeyEvent.KEYCODE_BACK) {
+                                if (nativeInputShown) {
+                                    // Hide the keyboard AND give the D-pad back. The editor is
+                                    // invisible but it holds Android focus while VISIBLE, and its
+                                    // key listener swallows DOWN/OK — so after BACK the recents
+                                    // row could not be reached at all (measured on the box: the
+                                    // field kept the outline and every press reopened the IME).
+                                    closeCityInput();
+                                    onCityInputDone();
+                                } else {
+                                    onCityInputBack();
+                                }
+                                return true;
+                            }
                             if (code == android.view.KeyEvent.KEYCODE_DPAD_DOWN
                                 || code == android.view.KeyEvent.KEYCODE_ENTER
-                                || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
-                                || code == android.view.KeyEvent.KEYCODE_BACK) {
+                                || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER) {
                                 onCityInputDone();
                                 return true;
                             }
@@ -245,12 +328,19 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                         lp.leftMargin = (int) (W * xf);
                         lp.topMargin = (int) (H * yf);
                         cityInput.setLayoutParams(lp);
-                        cityInput.setText("");
+                        // The initial text is the QML field's text. It used to be cleared
+                        // here, and the watcher immediately reported "" back to QML — which
+                        // wiped the field a moment after it was filled (measured: a recent
+                        // search appeared, then vanished, and no search ran).
+                        cityInput.setText(initial == null ? "" : initial);
+                        if (cityInput.getText() != null)
+                            cityInput.setSelection(cityInput.getText().length());
                         cityInput.setVisibility(android.view.View.VISIBLE);
                         cityInput.requestFocus();
                         android.view.inputmethod.InputMethodManager imm =
                             (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                         imm.showSoftInput(cityInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                        nativeInputShown = true;
                     }
                 });
             }
@@ -268,6 +358,7 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                 imm.hideSoftInputFromWindow(cityInput.getWindowToken(), 0);
                 cityInput.setVisibility(android.view.View.GONE);
                 cityInput.clearFocus();
+                nativeInputShown = false;
             }
         });
     }

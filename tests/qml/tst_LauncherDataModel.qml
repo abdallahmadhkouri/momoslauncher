@@ -117,4 +117,72 @@ TestCase {
 
         obj2.datastore = ""                 // leave no trace for other tests
     }
+
+    // ---- channel tiles (live streams / channel shortcuts) --------------------
+
+    // A channel tile is not an installed package. Before the guard in validateAppsModel,
+    // every reboot deleted every channel the user had added, because the prune only knew
+    // how to compare package names against the platform's app list.
+    property var liveRecord: ({
+        "kind": "live",
+        "packageName": "channel:UCNye-wNBqNL5ZzHSJj3l8Bg",
+        "applicationName": "Al Jazeera English",
+        "channelId": "UCNye-wNBqNL5ZzHSJj3l8Bg",
+        "handle": "@aljazeeraenglish",
+        "title": "Al Jazeera English",
+        "avatarUrl": "https://i.ytimg.com/vi/gCNeDWCI0vo/hqdefault.jpg",
+        "videoId": "gCNeDWCI0vo",
+        "resolvedAt": "2026-11-22T09:00:00Z",
+        "addedAt": "2026-11-22T09:00:00Z"
+    })
+
+    function test_validate_keeps_live_entries() {
+        var obj = makeModel("")
+        obj.appsModel.clear()
+        obj.appsModel.append({ "applicationName": "App A", "packageName": "com.test.a" })
+        obj.appsModel.append(testCase.liveRecord)
+        obj.appsModel.append({ "applicationName": "Ghost", "packageName": "com.gone" })
+        obj.appsModel.append({ "applicationName": "plus", "packageName": "plus" })
+        obj.validateAppsModel()
+        compare(packages(obj).join(","),
+                "com.test.a,channel:UCNye-wNBqNL5ZzHSJj3l8Bg,plus")
+    }
+
+    function test_add_channel_lands_before_plus_and_saves() {
+        var obj = makeModel(validStore)
+        obj.addChannel(testCase.liveRecord)
+        compare(packages(obj).join(","),
+                "com.test.a,com.test.b,channel:UCNye-wNBqNL5ZzHSJj3l8Bg,plus")
+        var stored = JSON.parse(obj.datastore)
+        var found = null
+        for (var i = 0; i < stored.length; ++i)
+            if (stored[i].kind === "live")
+                found = stored[i]
+        verify(found !== null, "the live entry reached the datastore")
+        compare(found.videoId, "gCNeDWCI0vo")
+        compare(found.resolvedAt, "2026-11-22T09:00:00Z")
+    }
+
+    function test_channel_entry_survives_a_reload() {
+        var obj = makeModel(validStore)
+        obj.addChannel(testCase.liveRecord)
+        var saved = obj.datastore
+
+        var obj2 = makeModel(saved)
+        compare(obj2.appsModel.count, 4)
+        var e = obj2.appsModel.get(2)
+        compare(e.kind, "live")
+        compare(e.handle, "@aljazeeraenglish")
+        compare(e.applicationName, "Al Jazeera English")
+        verify(e.avatarUrl.indexOf("https://i.ytimg.com/") === 0, "tile picture kept")
+    }
+
+    function test_channel_entries_do_not_disturb_app_pruning() {
+        var obj = makeModel("")
+        obj.appsModel.clear()
+        obj.appsModel.append(testCase.liveRecord)
+        obj.appsModel.append({ "applicationName": "plus", "packageName": "plus" })
+        obj.validateAppsModel()
+        compare(packages(obj).join(","), "channel:UCNye-wNBqNL5ZzHSJj3l8Bg,plus")
+    }
 }

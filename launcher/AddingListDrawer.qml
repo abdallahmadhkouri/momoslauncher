@@ -6,6 +6,11 @@ Drawer {
     id: addingListDrawer
 
     property bool enableTouchSupport: false
+
+    // The picker lives in Launcher.qml, not here: a Popup inside a Popup (the drawer is
+    // one) is a focus trap. The drawer asks, the launcher shows.
+    signal channelAddRequested(string mode)
+
     property color highlighterColor1: "#404244"
     property color highlighterColor2: "#343537"
     property color textColor: "#D1D1D1"
@@ -27,7 +32,47 @@ Drawer {
         viewLoader.forceActiveFocus();
     }
     onOpened: {
+        rebuildModel();
         addingList.forceActiveFocus();
+    }
+
+    // The list is apps + the two channel entries, in one focusable list: pressing DOWN
+    // through the installed apps reaches them at the bottom, which is where Saif asked
+    // for them. A separate list would need its own focus hand-off for no gain.
+    function rebuildModel() {
+        addModel.clear();
+        for (var i = 0; i < launcherDataModel.allAppsModel.count; ++i) {
+            var a = launcherDataModel.allAppsModel.get(i);
+            addModel.append({ "applicationName": a.applicationName, "packageName": a.packageName });
+        }
+        addModel.append({ "applicationName": qsTr("YouTube live stream"), "packageName": "yt_live" });
+        // v1 ships live streams only. A channel entry was built and measured, but SmartTube
+        // treats every youtube.com channel URL as a search query when launched cold (its
+        // manifest registers no channel path), so the shortcut opened a search box. It
+        // comes back when there is a form that opens the channel itself.
+    }
+
+    function activateCurrent() {
+        var i = addingList.currentIndex;
+        if (i < 0 || i >= addModel.count)
+            return;
+        var e = addModel.get(i);
+        if (e.packageName === "yt_live") {
+            addingListDrawer.channelAddRequested("live");
+            return;
+        }
+        launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {
+                                               "applicationName": e.applicationName,
+                                               "packageName": e.packageName
+                                           });
+        launcherDataModel.save();
+        addingListDrawer.close();
+        viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
+        viewLoader.forceActiveFocus();
+    }
+
+    ListModel {
+        id: addModel
     }
 
     Column {
@@ -71,7 +116,7 @@ Drawer {
                 anchors.topMargin: 10
                 highlightMoveDuration: 500
                 highlightRangeMode: ListView.ApplyRange
-                model: launcherDataModel.allAppsModel
+                model: addModel
                 orientation: ListView.Vertical
                 preferredHighlightBegin: addingList.height / 2 - 40
                 preferredHighlightEnd: addingList.height / 2 + 40
@@ -97,14 +142,8 @@ Drawer {
                         enabled: addingListDrawer.enableTouchSupport
 
                         onClicked: {
-                            launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {
-                                    "applicationName": launcherDataModel.allAppsModel.get(index).applicationName,
-                                    "packageName": launcherDataModel.allAppsModel.get(index).packageName
-                                });
-                            launcherDataModel.save();
-                            addingListDrawer.close();
-                            viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
-                            viewLoader.forceActiveFocus();
+                            addingList.currentIndex = index;
+                            addingListDrawer.activateCurrent();
                         }
                     }
                     Rectangle {
@@ -120,7 +159,66 @@ Drawer {
                         Image {
                             anchors.fill: parent
                             asynchronous: true
-                            source: "image://icon/" + packageName
+                            source: packageName.indexOf("yt_") === 0 ? "" : "image://icon/" + packageName
+                            visible: packageName.indexOf("yt_") !== 0
+                        }
+                        // A YouTube entry is not a package, so there is no icon to ask for.
+                        // Drawn here rather than typed: a bare "\u25B6" glyph looked like a
+                        // stray character next to real app tiles. The tile body, the red
+                        // play mark and the live dot use the same red as the LIVE badge, so
+                        // the row reads as one family.
+                        Item {
+                            id: ytLiveIcon
+
+                            anchors.fill: parent
+                            visible: packageName === "yt_live"
+
+                            Rectangle {
+                                anchors.fill: parent
+                                border.color: "#2c3238"
+                                border.width: 1
+                                color: "#171c21"
+                                radius: 6
+                            }
+                            // Canvas, not QtQuick.Shapes: Canvas is part of Qt Quick core and
+                            // needs no extra QML module inside the APK.
+                            Canvas {
+                                anchors.centerIn: parent
+                                height: ytLiveIcon.height * 0.42
+                                width: ytLiveIcon.width * 0.34
+
+                                onPaint: {
+                                    var ctx = getContext("2d");
+                                    ctx.clearRect(0, 0, width, height);
+                                    ctx.beginPath();
+                                    ctx.moveTo(0, 0);
+                                    ctx.lineTo(width, height * 0.5);
+                                    ctx.lineTo(0, height);
+                                    ctx.closePath();
+                                    ctx.fillStyle = "#e5484d";
+                                    ctx.fill();
+                                }
+                            }
+                            Rectangle {
+                                anchors.right: parent.right
+                                anchors.rightMargin: -1
+                                anchors.top: parent.top
+                                anchors.topMargin: -1
+                                border.color: "#171c21"
+                                border.width: 2
+                                color: "#e5484d"
+                                height: width
+                                radius: width / 2
+                                width: parent.height * 0.2
+                            }
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            color: "white"
+                            font.bold: true
+                            font.pixelSize: appBanner2.height * 0.45
+                            text: "\u25C9"
+                            visible: packageName === "yt_channel"
                         }
                     }
                     Text {
@@ -151,14 +249,7 @@ Drawer {
                     case 33554431:
                     case Qt.Key_Enter:
                     case Qt.Key_Return:
-                        launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {
-                                "applicationName": launcherDataModel.allAppsModel.get(currentIndex).applicationName,
-                                "packageName": launcherDataModel.allAppsModel.get(currentIndex).packageName
-                            });
-                        launcherDataModel.save();
-                        addingListDrawer.close();
-                        viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
-                        viewLoader.forceActiveFocus();
+                        addingListDrawer.activateCurrent();
                         event.accepted = true;
                         break;
                     case Qt.Key_Menu:

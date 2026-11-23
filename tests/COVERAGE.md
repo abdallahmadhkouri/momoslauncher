@@ -44,6 +44,9 @@ with the reason.
 | Storage pressure | **covered** — resilience `storage` |
 | Reboot / boot receivers | partial — `cold-boot` asserts the launcher, not the receivers' side effects |
 | A widget or provider throwing | missing — no stub provider yet |
+| Channel search / parse of YouTube pages | **covered** — `tst_YouTubeParse.qml` against fixtures cut from real pages |
+| A channel tile surviving the app prune | **covered** — `tst_LauncherDataModel.qml` |
+| A dead live id being refreshed | partial — the probe/resolve split is unit-tested; the network path is measured on the box only |
 | Emulator dying mid-walk | **covered** — the harness fails loudly ("the device stalled") |
 
 ## Numbers
