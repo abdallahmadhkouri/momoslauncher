@@ -52,11 +52,26 @@ public:
     // The live-tiles surface. Deterministic: a player is always "installed" and a URL is
     // always accepted, so a component test proves the QML loads and wires, not the device.
     Q_INVOKABLE bool isPackageInstalled(const QString &) const { return true; }
-    Q_INVOKABLE bool openYouTubeUrl(const QString &) { ++openCalls; return true; }
+    // Records the last URL so a test can prove the launch mapping (watch?v=<id>, not a
+    // handle, not a search string) without a device or a network.
+    Q_INVOKABLE bool openYouTubeUrl(const QString &url)
+    {
+        ++openCalls;
+        lastUrl = url;
+        return true;
+    }
+    Q_INVOKABLE QString lastOpenedUrl() const { return lastUrl; }
+    Q_INVOKABLE int openCallCount() const { return openCalls; }
+    Q_INVOKABLE void resetOpenCalls()
+    {
+        openCalls = 0;
+        lastUrl.clear();
+    }
     Q_INVOKABLE void openTextInput(const QString &, double, double, double, double) {}
     Q_INVOKABLE void closeTextInput() {}
 
     int openCalls = 0;
+    QString lastUrl;
 
 signals:
     void packagesChanged(const QString &packageName);
