@@ -147,10 +147,14 @@ Popup {
     }
 
     function focusResults() {
-        if (resultsModel.count > 0)
+        if (resultsModel.count > 0) {
+            results.currentIndex = Math.max(0, results.currentIndex);
             results.forceActiveFocus();
-        else
+            focusArea = "results";
+        } else {
             field.forceActiveFocus();
+            focusArea = "field";
+        }
     }
 
     function closePicker() {
