@@ -359,6 +359,12 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                 cityInput.setVisibility(android.view.View.GONE);
                 cityInput.clearFocus();
                 nativeInputShown = false;
+                // Hand the keyboard back to the Qt window. With the editor GONE nothing holds
+                // Android focus, and the D-pad events then go nowhere: measured on the emulator,
+                // DOWN and OK did nothing at all once the IME was put away.
+                android.view.View decor = getWindow().getDecorView();
+                decor.setFocusableInTouchMode(true);
+                decor.requestFocus();
             }
         });
     }
