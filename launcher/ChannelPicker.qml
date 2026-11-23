@@ -141,19 +141,24 @@ Popup {
                 statusText = qsTr("No answer from YouTube — check the connection.");
                 return;
             }
-            var rows = picker.liveMode ? YouTubeParse.parseLiveSearch(xhr.responseText)
-                                       : YouTubeParse.parseChannelSearch(xhr.responseText);
-            if (picker.liveMode)
-                rows = YouTubeParse.rankLive(rows, q).filter(function (r) { return r.live; });
-            else
-                rows = YouTubeParse.rankChannels(rows, q);
+            var parsed = picker.liveMode ? YouTubeParse.parseLiveSearch(xhr.responseText)
+                                         : YouTubeParse.parseChannelSearch(xhr.responseText);
+            var ranked = picker.liveMode ? YouTubeParse.rankLive(parsed, q)
+                                         : YouTubeParse.rankChannels(parsed, q);
+            var rows = picker.liveMode ? ranked.filter(function (r) { return r.live; }) : ranked;
 
             resultsModel.clear();
             for (var i = 0; i < rows.length; ++i)
                 resultsModel.append(rows[i]);
+            // A count in the message, not just "nothing": when a search comes back empty the
+            // number that matters is how much of the page we understood (parsed) against how
+            // much YouTube sent (KB). Without it a broken parse and a genuinely empty answer
+            // look identical from the sofa.
+            var kb = Math.round(xhr.responseText.length / 1024);
             statusText = rows.length === 0
-                    ? (picker.liveMode ? qsTr("Nothing live right now for “%1”.").arg(q)
-                                       : qsTr("No channel found for “%1”.").arg(q))
+                    ? (picker.liveMode
+                       ? qsTr("Nothing live right now for “%1” (%2 found, %3 KB).").arg(q).arg(parsed.length).arg(kb)
+                       : qsTr("No channel found for “%1” (%2 found, %3 KB).").arg(q).arg(parsed.length).arg(kb))
                     : "";
             // Never pull the focus out of the field while the IME is up: measured on the
             // Mi Box, that closed the keyboard mid-word. The done key moves the focus.
