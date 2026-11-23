@@ -184,6 +184,8 @@ QtObject {
                           "avatarUrl": normAvatar(avatar),
                           "thumbUrl": thumbUrl(vid),
                           "viewers": jsonUnescape(viewers),
+                          // Informational: the badge comes and goes between page variants, so
+                          // nothing may gate a result on it (see findChannelLive).
                           "live": w.indexOf("BADGE_STYLE_TYPE_LIVE_NOW") >= 0,
                           "url": watchUrl(vid)
                       });
@@ -228,19 +230,21 @@ QtObject {
     // videoId sits among related-video ids and the nearest one is the WRONG video (the
     // page answered HCHe6JltUQM for a stream whose id is gCNeDWCI0vo).
     // Returns "" when the channel has no live stream up.
+    // Handles first, channel id second, and NO r.live gate: the LIVE badge is missing from
+    // some variants of the page, so requiring it turned a live channel into "offline". The
+    // search is already filtered to live streams; if the row turns out not to play, the
+    // press reports it, which is better than refusing to look.
     function findChannelLive(results, handle, channelId) {
         var h = (handle || "").toLowerCase();
         for (var i = 0; i < results.length; ++i) {
             var r = results[i];
-            if (!r.live)
-                continue;
             if (h && (r.handle || "").toLowerCase() === h)
                 return r;
             if (!h && channelId && r.channelId === channelId)
                 return r;
         }
         for (var j = 0; j < results.length; ++j) {
-            if (results[j].live && channelId && results[j].channelId === channelId)
+            if (channelId && results[j].channelId === channelId)
                 return results[j];
         }
         return null;
