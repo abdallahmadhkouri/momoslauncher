@@ -260,6 +260,37 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     // BACK is its own signal, not "done": while the IME owns the D-pad the QML never sees
     // the key, and a picker that cannot be dismissed by BACK is a trap (measured on the box).
     private native void onCityInputBack();
+    // The QML picker is on screen but Android focus is nowhere useful once the editor is gone,
+    // so D-pad events never reach the QML scene (measured on the emulator: DOWN and OK did
+    // nothing after BACK). While the picker is open and the keyboard is away, the Activity
+    // forwards those keys itself.
+    private native void onPickerKey(int keyCode);
+    private boolean pickerKeyCapture = false;
+
+    public void setPickerKeyCapture(boolean on)
+    {
+        pickerKeyCapture = on;
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e)
+    {
+        if (pickerKeyCapture && !nativeInputShown
+            && e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+            int code = e.getKeyCode();
+            if (code == android.view.KeyEvent.KEYCODE_DPAD_DOWN
+                || code == android.view.KeyEvent.KEYCODE_DPAD_UP
+                || code == android.view.KeyEvent.KEYCODE_DPAD_LEFT
+                || code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+                || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                || code == android.view.KeyEvent.KEYCODE_ENTER
+                || code == android.view.KeyEvent.KEYCODE_MENU) {
+                onPickerKey(code);
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
 
     public void openCityInput(final String initial, final float xf, final float yf,
                               final float wf, final float hf)

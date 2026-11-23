@@ -57,6 +57,8 @@ public slots:
     // draws no keys — the EditText is the only path that works on a TV.)
     void openTextInput(const QString &initial, double x, double y, double w, double h);
     void closeTextInput();
+    // True while a QML popup wants the D-pad forwarded (the picker, keyboard away).
+    void setPickerKeyCapture(bool on);
 
     // Open a URL pinned to the app that claims it on THIS device (never a hard-coded
     // package). Returns false when nothing claims it, so the caller can say so.
@@ -88,6 +90,10 @@ signals:
     void textInputChanged(const QString &text);
     void textInputDone();
     void textInputBack();
+
+    // A D-pad key that the Activity forwarded because the QML popup owns the screen but
+    // Android has no focused view to deliver it to. Codes are Android's KeyEvent constants.
+    void pickerKey(int keyCode);
 
 
 private:

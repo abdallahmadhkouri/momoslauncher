@@ -28,6 +28,8 @@ Popup {
     property string statusText: ""
     property var recents: []
     property var activeXhr: null
+    // Which part of the popup owns the D-pad: "field" | "recents" | "results".
+    property string focusArea: "field"
 
     signal picked(var record)
 
@@ -65,6 +67,11 @@ Popup {
         recents = recentsStore.list();
         searchDebounce.stop();
         open();
+        // While the picker owns the screen and the keyboard is away, the Activity forwards
+        // the D-pad itself: Android has no focused view to deliver it to (measured on the
+        // emulator — DOWN and OK did nothing at all once the IME was put away).
+        __platform.setPickerKeyCapture(true);
+        focusArea = "field";
         typingDelay.restart();
     }
 
@@ -91,10 +98,49 @@ Popup {
     function focusField() {
         stopTyping();
         field.forceActiveFocus();
+        focusArea = "field";
     }
 
     function focusRecents() {
-        recentsRow.focusAt(0);
+        recentsRow.focusAt(recentsRow.index);
+        focusArea = "recents";
+    }
+
+    // Android KeyEvent codes, forwarded by Launcher.dispatchKeyEvent.
+    function handleKey(code) {
+        if (!opened)
+            return;
+        if (code === 20) {                      // DPAD_DOWN
+            if (focusArea === "field" && recentsRow.visible && recentsRow.chipCount > 0)
+                focusRecents();
+            else if (focusArea !== "results")
+                focusResults();
+            else if (resultsModel.count > 0)
+                results.currentIndex = Math.min(results.currentIndex + 1, resultsModel.count - 1);
+        } else if (code === 19) {               // DPAD_UP
+            if (focusArea === "results" && results.currentIndex > 0)
+                results.currentIndex -= 1;
+            else if (focusArea === "results")
+                startTyping();
+            else if (focusArea === "recents")
+                focusField();
+        } else if (code === 21) {               // DPAD_LEFT
+            if (focusArea === "recents")
+                recentsRow.focusAt(recentsRow.index - 1);
+        } else if (code === 22) {               // DPAD_RIGHT
+            if (focusArea === "recents")
+                recentsRow.focusAt(recentsRow.index + 1);
+        } else if (code === 23 || code === 66) { // DPAD_CENTER / ENTER
+            if (focusArea === "field")
+                startTyping();
+            else if (focusArea === "recents")
+                recentsRow.activate(recentsRow.index);
+            else if (focusArea === "results")
+                choose(results.currentIndex);
+        } else if (code === 82) {               // MENU
+            if (focusArea === "recents")
+                recentsRow.removeAt(recentsRow.index);
+        }
     }
 
     function focusResults() {
@@ -105,6 +151,7 @@ Popup {
     }
 
     function closePicker() {
+        __platform.setPickerKeyCapture(false);
         stopTyping();
         searchDebounce.stop();
         typingDelay.stop();
@@ -266,6 +313,11 @@ Popup {
         function onTextInputBack() {
             picker.closePicker();
         }
+
+        // Keys forwarded by the Activity while the keyboard is away (see Launcher.java).
+        function onPickerKey(keyCode) {
+            picker.handleKey(keyCode);
+        }
     }
 
     background: Rectangle {
@@ -345,8 +397,6 @@ Popup {
                         } else if (event.key === Qt.Key_Down) {
                             // DOWN goes to whatever is actually below: the recents when the
                             // field is empty, otherwise the results.
-                            picker.statusText = "DOWN chips=" + recentsRow.chipCount
-                                    + " vis=" + recentsRow.visible;
                             if (recentsRow.visible && recentsRow.chipCount > 0)
                                 picker.focusRecents();
                             else
@@ -381,6 +431,35 @@ Popup {
                 Layout.preferredHeight: visible ? 44 : 0
                 visible: picker.queryText.length === 0 && chipCount > 0
 
+                // One OK on a chip: run that search, or clear them all from the bin chip.
+                function activate(i) {
+                    var it = recentsRepeater.itemAt(i);
+                    if (!it)
+                        return;
+                    if (it.isClear) {
+                        recentsStore.clearAll();
+                        picker.recents = [];
+                        picker.startTyping();
+                        return;
+                    }
+                    picker.queryText = it.label;
+                    searchDebounce.restart();
+                    picker.startTyping();
+                }
+
+                // MENU on a chip: drop just that one.
+                function removeAt(i) {
+                    var it = recentsRepeater.itemAt(i);
+                    if (!it || it.isClear)
+                        return;
+                    recentsStore.removeAt(i);
+                    picker.recents = recentsStore.list();
+                    if (picker.recents.length === 0)
+                        picker.startTyping();
+                    else
+                        focusAt(Math.min(i, chipCount - 1));
+                }
+
                 function focusAt(i) {
                     if (chipCount <= 0) {
                         picker.focusField();
@@ -390,8 +469,6 @@ Popup {
                     var it = recentsRepeater.itemAt(index);
                     if (it)
                         it.forceActiveFocus();
-                    picker.statusText = "focusAt " + index + " item=" + (it ? "yes" : "null")
-                            + " af=" + (it ? it.activeFocus : false);
                 }
 
                 Row {
@@ -500,25 +577,10 @@ Popup {
                                     picker.focusResults();
                                     event.accepted = true;
                                 } else if (event.key === Qt.Key_Menu || event.key === Qt.Key_Delete) {
-                                    if (!chip.isClear) {
-                                        recentsStore.removeAt(index);
-                                        picker.recents = recentsStore.list();
-                                        if (picker.recents.length === 0)
-                                            picker.startTyping();
-                                        else
-                                            recentsRow.focusAt(Math.min(index, recentsRow.chipCount - 1));
-                                    }
+                                    recentsRow.removeAt(index);
                                     event.accepted = true;
                                 } else if (picker.isConfirmKey(event.key)) {
-                                    if (chip.isClear) {
-                                        recentsStore.clearAll();
-                                        picker.recents = [];
-                                        picker.startTyping();
-                                    } else {
-                                        picker.queryText = chip.label;
-                                        searchDebounce.restart();
-                                        picker.startTyping();
-                                    }
+                                    recentsRow.activate(index);
                                     event.accepted = true;
                                 }
                             }

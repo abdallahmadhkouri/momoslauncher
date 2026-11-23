@@ -50,6 +50,14 @@ void onCityInputBack(JNIEnv * /*env*/, jobject /* this */)
     QMetaObject::invokeMethod(&platform::instance(), "textInputBack", Qt::AutoConnection);
 }
 
+// Java -> C++: a D-pad key the Activity forwarded because the QML popup owns the screen
+// and Android has no focused view to deliver it to.
+void onPickerKey(JNIEnv * /*env*/, jobject /* this */, jint keyCode)
+{
+    QMetaObject::invokeMethod(&platform::instance(), "pickerKey", Qt::AutoConnection,
+                              Q_ARG(int, static_cast<int>(keyCode)));
+}
+
 void onPackagesChanged(JNIEnv *env, jobject /* this */, jstring packageName)
 {
     // Convert jstring to QString
@@ -78,7 +86,8 @@ jint JNICALL JNI_OnLoad(JavaVM* vm, void*)
     const JNINativeMethod cityMethods[] {
         { "onCityTextChanged", "(Ljava/lang/String;)V", reinterpret_cast<void *>(onCityTextChanged) },
         { "onCityInputDone", "()V", reinterpret_cast<void *>(onCityInputDone) },
-        { "onCityInputBack", "()V", reinterpret_cast<void *>(onCityInputBack) }
+        { "onCityInputBack", "()V", reinterpret_cast<void *>(onCityInputBack) },
+        { "onPickerKey", "(I)V", reinterpret_cast<void *>(onPickerKey) }
     };
 
     env.registerNativeMethods("com/momosLab/momosLauncher/Launcher", cityMethods, std::size(cityMethods));
@@ -269,6 +278,16 @@ void platform::openTextInput(const QString &initial, double x, double y, double 
 void platform::closeTextInput()
 {
     closeCityInput();
+}
+
+void platform::setPickerKeyCapture(bool on)
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    activity.callMethod<void>("setPickerKeyCapture", "(Z)V", on);
+#else
+    Q_UNUSED(on)
+#endif
 }
 
 // Resolve, then pin: the Java side asks the PackageManager which app claims this URL on
