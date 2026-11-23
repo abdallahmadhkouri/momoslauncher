@@ -118,11 +118,15 @@ Popup {
                 focusRecents();
             else if (focusArea !== "results")
                 focusResults();
-            else if (resultsModel.count > 0)
+            else if (resultsModel.count > 0) {
                 results.currentIndex = Math.min(results.currentIndex + 1, resultsModel.count - 1);
+                results.positionViewAtIndex(results.currentIndex, ListView.Contain);
+            }
         } else if (code === 19) {               // DPAD_UP
-            if (focusArea === "results" && results.currentIndex > 0)
+            if (focusArea === "results" && results.currentIndex > 0) {
                 results.currentIndex -= 1;
+                results.positionViewAtIndex(results.currentIndex, ListView.Contain);
+            }
             else if (focusArea === "results")
                 startTyping();
             else if (focusArea === "recents")
@@ -362,7 +366,7 @@ Popup {
                 Layout.fillWidth: true
                 Layout.leftMargin: 26
                 Layout.rightMargin: 26
-                border.color: field.activeFocus ? "#7fc4ff" : "#2c3238"
+                border.color: picker.focusArea === "field" ? "#7fc4ff" : "#2c3238"
                 border.width: 2
                 color: "#1b2026"
                 height: 58
@@ -495,9 +499,14 @@ Popup {
                             Accessible.focusable: true
                             Accessible.name: isClear ? qsTr("Clear recent searches") : label
                             Accessible.role: Accessible.ListItem
-                            border.color: activeFocus ? "#7fc4ff" : "transparent"
+                            // Driven by OUR focus state, not by QML activeFocus: with the D-pad
+                            // forwarded from Java, forceActiveFocus() on a chip does not move
+                            // the QML outline (measured), the routing does.
+                            border.color: (picker.focusArea === "recents"
+                                           && recentsRow.index === index
+                                           && recentsRow.visible) ? "#7fc4ff" : "transparent"
                             border.width: 2
-                            color: activeFocus ? "#263038" : "#1f262d"
+                            color: border.color !== "transparent" ? "#263038" : "#1f262d"
                             height: 38
                             radius: 19
                             width: isClear ? 42 : chipText.width + 30
@@ -518,7 +527,7 @@ Popup {
                             Item {
                                 id: binArt
 
-                                readonly property color ink: chip.activeFocus ? "#ff9a9a" : "#9fb0bd"
+                                readonly property color ink: chip.border.color !== "transparent" ? "#ff9a9a" : "#9fb0bd"
 
                                 anchors.centerIn: parent
                                 height: 20
@@ -627,9 +636,10 @@ Popup {
                     Accessible.focusable: true
                     Accessible.name: picker.liveMode ? (model.channel + " " + model.title) : model.title
                     Accessible.role: Accessible.ListItem
-                    border.color: card.activeFocus ? "#7fc4ff" : "transparent"
+                    border.color: (picker.focusArea === "results"
+                                   && results.currentIndex === index) ? "#7fc4ff" : "transparent"
                     border.width: 2
-                    color: card.activeFocus ? "#1e2830" : "transparent"
+                    color: border.color !== "transparent" ? "#1e2830" : "transparent"
                     height: 88
                     radius: 10
                     width: results.width
