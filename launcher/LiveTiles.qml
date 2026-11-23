@@ -38,14 +38,26 @@ QtObject {
 
     // --- launching -------------------------------------------------------------
 
+    // The only place that asks the platform to play a live stream.
+    function launchLive(videoId) {
+        if (!videoId)
+            return false;
+        if (!__platform.openYouTubeUrl(YouTubeParse.watchUrl(videoId))) {
+            noPlayer();
+            return false;
+        }
+        return true;
+    }
+
+    // One press on a tile. Everything that actually opens something goes through
+    // openCached(), so there is exactly one launch path in the feature.
     function press(index, model) {
         var e = model.get(index);
         if (!isChannelEntry(e))
             return false;
 
         if (e.kind === "channel") {
-            if (!__platform.openYouTubeUrl(YouTubeParse.channelOpenUrl(e.handle, e.channelId)))
-                noPlayer();
+            openCached(e);
             return true;
         }
 
@@ -54,8 +66,7 @@ QtObject {
         // at all has to resolve first. (First version waited for the probe — on the box
         // that read as "nothing happens when I press it", measured.)
         if (e.videoId) {
-            if (!__platform.openYouTubeUrl(YouTubeParse.watchUrl(e.videoId)))
-                noPlayer();
+            openCached(e);
             if (YouTubeParse.isStale(e.resolvedAt))
                 refresh(index, model, false);
             return true;
@@ -64,11 +75,14 @@ QtObject {
         return true;
     }
 
+    // Opens the URL a stored entry already knows. False = nothing on the device claimed
+    // it (the caller shows the reason), or the entry has no id yet.
     function openCached(entry) {
         if (!isChannelEntry(entry))
             return false;
-        var url = entry.kind === "channel" ? YouTubeParse.channelOpenUrl(entry.handle, entry.channelId)
-                                           : YouTubeParse.watchUrl(entry.videoId);
+        if (entry.kind === "live")
+            return launchLive(entry.videoId);
+        var url = YouTubeParse.channelOpenUrl(entry.handle, entry.channelId);
         if (!url)
             return false;
         if (!__platform.openYouTubeUrl(url)) {
@@ -149,8 +163,8 @@ QtObject {
                 model.setProperty(index, "avatarUrl", row.thumbUrl);
             model.setProperty(index, "state", "live");
             refreshDone(index, true, "live");
-            if (andLaunch && !__platform.openYouTubeUrl(YouTubeParse.watchUrl(row.videoId)))
-                noPlayer();
+            if (andLaunch)
+                launchLive(row.videoId);
         }
 
         probe(entry.videoId, function (alive) {
@@ -158,8 +172,8 @@ QtObject {
                 model.setProperty(index, "resolvedAt", new Date().toISOString());
                 model.setProperty(index, "state", "live");
                 refreshDone(index, true, "fresh");
-                if (andLaunch && !__platform.openYouTubeUrl(YouTubeParse.watchUrl(entry.videoId)))
-                    noPlayer();
+                if (andLaunch)
+                    launchLive(entry.videoId);
                 return;
             }
             resolve(entry, applyRow);

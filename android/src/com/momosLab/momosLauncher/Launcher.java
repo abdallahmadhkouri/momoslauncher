@@ -327,7 +327,13 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                         lp.leftMargin = (int) (W * xf);
                         lp.topMargin = (int) (H * yf);
                         cityInput.setLayoutParams(lp);
-                        cityInput.setText("");
+                        // The initial text is the QML field's text. It used to be cleared
+                        // here, and the watcher immediately reported "" back to QML — which
+                        // wiped the field a moment after it was filled (measured: a recent
+                        // search appeared, then vanished, and no search ran).
+                        cityInput.setText(initial == null ? "" : initial);
+                        if (cityInput.getText() != null)
+                            cityInput.setSelection(cityInput.getText().length());
                         cityInput.setVisibility(android.view.View.VISIBLE);
                         cityInput.requestFocus();
                         android.view.inputmethod.InputMethodManager imm =

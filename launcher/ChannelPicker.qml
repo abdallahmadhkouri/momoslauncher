@@ -7,7 +7,10 @@ import QtQuick.Layouts
 //
 // Two modes, one screen:
 //   mode === "live"     search the live streams of any channel (the page's own Live filter)
-//   mode === "channel"  search channels, to make a shortcut to one
+//                       — the only mode v1 reaches (the drawer entry is live-only)
+//   mode === "channel"  search channels, to make a shortcut to one — built and measured,
+//                       kept for v1.1: SmartTube answers channel URLs with its search
+//                       screen, so there is no entry for it yet (see FEAT-01 D15)
 //
 // Typing happens in an Android EditText (see Launcher.java): Qt hands the IME an
 // EditorInfo with inputType NULL, so a plain QML field gets a keyboard with no keys on a
@@ -203,8 +206,11 @@ Popup {
             recentsJson = JSON.stringify(a.slice(0, 5));
         }
 
-        // Deleting one recent. The owner asked for it explicitly: a list you cannot prune
-        // fills with typos and dead searches.
+        function clearAll() {
+            recentsJson = "[]";
+        }
+
+        // Deleting one recent (MENU on a chip). Clearing all is the trailing bin chip.
         function removeAt(index) {
             var a = list();
             if (index < 0 || index >= a.length)
@@ -331,10 +337,13 @@ Popup {
                 }
             }
 
-            // Recents are a real list, not decoration: the remote has to be able to reach
-            // them and one OK has to re-run that search (reported missing from the box).
+            // Recents are a real list, not decoration: the remote has to reach them, one
+            // OK re-runs a search, and the last chip (a drawn bin, no font glyph — the first
+            // attempt used U+232B and read as a bizarre symbol on the TV) clears them all.
             ListView {
                 id: recentsList
+
+                readonly property int clearIndex: picker.recents.length
 
                 Layout.fillWidth: true
                 Layout.leftMargin: 20
@@ -342,74 +351,96 @@ Popup {
                 Layout.preferredHeight: visible ? 44 : 0
                 clip: true
                 focus: false
-                model: picker.recents
+                model: picker.recents.length + 1
                 orientation: ListView.Horizontal
                 spacing: 10
-                visible: picker.queryText.length === 0 && picker.recents.length > 0
+                visible: picker.queryText.length === 0
 
                 delegate: Rectangle {
                     id: chip
 
+                    readonly property bool isClear: index === recentsList.clearIndex
+                    readonly property string label: isClear ? "" : (picker.recents[index] || "")
+
                     Accessible.focusable: true
-                    Accessible.name: modelData
+                    Accessible.name: isClear ? qsTr("Clear recent searches") : label
                     Accessible.role: Accessible.ListItem
                     border.color: activeFocus ? "#7fc4ff" : "transparent"
                     border.width: 2
-                    color: "#1f262d"
+                    color: activeFocus ? "#263038" : "#1f262d"
                     height: 38
                     radius: 19
-                    width: chipRow.width + 30
+                    width: isClear ? 42 : chipText.width + 30
 
-                    Row {
-                        id: chipRow
+                    Text {
+                        id: chipText
 
                         anchors.centerIn: parent
-                        spacing: 8
-
-                        Text {
-                            id: chipText
-
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: "#cfd6dc"
-                            font.pixelSize: 15
-                            text: modelData
-                        }
-                        // A visible bin: the row can be pruned with the MENU key. It is part
-                        // of the same focus stop, so the remote stays one-dimensional.
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: chip.activeFocus ? "#ff8b8b" : "#6f7b84"
-                            font.pixelSize: 13
-                            text: "\u232B"
-                        }
+                        color: "#cfd6dc"
+                        font.pixelSize: 15
+                        text: chip.label
+                        visible: !chip.isClear
                     }
 
-                    function deleteSelf() {
-                        recentsStore.removeAt(index);
-                        picker.recents = recentsStore.list();
-                        if (picker.recents.length === 0)
-                            picker.startTyping();
-                        else
-                            recentsList.forceActiveFocus();
+                    // A bin drawn from rectangles: no dependency on which glyphs the TV font
+                    // happens to carry.
+                    Item {
+                        anchors.centerIn: parent
+                        height: 18
+                        visible: chip.isClear
+                        width: 16
+
+                        Rectangle {
+                            color: chip.activeFocus ? "#ff9a9a" : "#9fb0bd"
+                            height: 2
+                            radius: 1
+                            width: 10
+                            x: 3
+                            y: 1
+                        }
+                        Rectangle {
+                            border.color: chip.activeFocus ? "#ff9a9a" : "#9fb0bd"
+                            border.width: 2
+                            color: "transparent"
+                            height: 12
+                            radius: 2
+                            width: 12
+                            x: 2
+                            y: 5
+                        }
                     }
 
                     Keys.onPressed: function (event) {
                         if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
                             picker.closePicker();
                             event.accepted = true;
-                        } else if (event.key === Qt.Key_Menu || event.key === Qt.Key_Delete) {
-                            deleteSelf();
-                            event.accepted = true;
-                        } else if (picker.isConfirmKey(event.key)) {
-                            picker.queryText = modelData;
-                            searchDebounce.restart();
-                            picker.startTyping();
-                            event.accepted = true;
                         } else if (event.key === Qt.Key_Up) {
                             picker.startTyping();
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Down) {
                             picker.focusResults();
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Menu || event.key === Qt.Key_Delete) {
+                            // one entry, without opening the field
+                            if (!chip.isClear) {
+                                recentsStore.removeAt(index);
+                                picker.recents = recentsStore.list();
+                                if (picker.recents.length === 0)
+                                    picker.startTyping();
+                                else
+                                    recentsList.forceActiveFocus();
+                            }
+                            event.accepted = true;
+                        } else if (picker.isConfirmKey(event.key)) {
+                            if (chip.isClear) {
+                                recentsStore.clearAll();
+                                picker.recents = [];
+                                picker.startTyping();
+                            } else {
+                                picker.queryText = chip.label;
+                                searchDebounce.restart();
+                                picker.startTyping();
+                            }
                             event.accepted = true;
                         }
                     }
