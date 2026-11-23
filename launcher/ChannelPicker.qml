@@ -28,6 +28,8 @@ Popup {
     property string statusText: ""
     property var recents: []
     property var activeXhr: null
+    // Which part of the popup owns the D-pad: "field" | "recents" | "results".
+    property string focusArea: "field"
 
     signal picked(var record)
 
@@ -65,6 +67,11 @@ Popup {
         recents = recentsStore.list();
         searchDebounce.stop();
         open();
+        // While the picker owns the screen and the keyboard is away, the Activity forwards
+        // the D-pad itself: Android has no focused view to deliver it to (measured on the
+        // emulator — DOWN and OK did nothing at all once the IME was put away).
+        __platform.setPickerKeyCapture(true);
+        focusArea = "field";
         typingDelay.restart();
     }
 
@@ -91,20 +98,70 @@ Popup {
     function focusField() {
         stopTyping();
         field.forceActiveFocus();
+        focusArea = "field";
     }
 
     function focusRecents() {
-        recentsRow.focusAt(0);
+        recentsRow.focusAt(recentsRow.index);
+        focusArea = "recents";
+    }
+
+    // Android KeyEvent codes, forwarded by Launcher.dispatchKeyEvent.
+    function handleKey(code) {
+        if (!opened)
+            return;
+        if (code === 4) {                       // BACK
+            closePicker();
+        } else if (code === 20) {               // DPAD_DOWN
+            if (focusArea === "field" && recentsRow.visible && recentsRow.chipCount > 0)
+                focusRecents();
+            else if (focusArea !== "results")
+                focusResults();
+            else if (resultsModel.count > 0) {
+                results.currentIndex = Math.min(results.currentIndex + 1, resultsModel.count - 1);
+                results.positionViewAtIndex(results.currentIndex, ListView.Contain);
+            }
+        } else if (code === 19) {               // DPAD_UP
+            if (focusArea === "results" && results.currentIndex > 0) {
+                results.currentIndex -= 1;
+                results.positionViewAtIndex(results.currentIndex, ListView.Contain);
+            }
+            else if (focusArea === "results")
+                startTyping();
+            else if (focusArea === "recents")
+                focusField();
+        } else if (code === 21) {               // DPAD_LEFT
+            if (focusArea === "recents")
+                recentsRow.focusAt(recentsRow.index - 1);
+        } else if (code === 22) {               // DPAD_RIGHT
+            if (focusArea === "recents")
+                recentsRow.focusAt(recentsRow.index + 1);
+        } else if (code === 23 || code === 66) { // DPAD_CENTER / ENTER
+            if (focusArea === "field")
+                startTyping();
+            else if (focusArea === "recents")
+                recentsRow.activate(recentsRow.index);
+            else if (focusArea === "results")
+                choose(results.currentIndex);
+        } else if (code === 82) {               // MENU
+            if (focusArea === "recents")
+                recentsRow.removeAt(recentsRow.index);
+        }
     }
 
     function focusResults() {
-        if (resultsModel.count > 0)
+        if (resultsModel.count > 0) {
+            results.currentIndex = Math.max(0, results.currentIndex);
             results.forceActiveFocus();
-        else
+            focusArea = "results";
+        } else {
             field.forceActiveFocus();
+            focusArea = "field";
+        }
     }
 
     function closePicker() {
+        __platform.setPickerKeyCapture(false);
         stopTyping();
         searchDebounce.stop();
         typingDelay.stop();
@@ -266,6 +323,11 @@ Popup {
         function onTextInputBack() {
             picker.closePicker();
         }
+
+        // Keys forwarded by the Activity while the keyboard is away (see Launcher.java).
+        function onPickerKey(keyCode) {
+            picker.handleKey(keyCode);
+        }
     }
 
     background: Rectangle {
@@ -303,7 +365,7 @@ Popup {
                 Layout.fillWidth: true
                 Layout.leftMargin: 26
                 Layout.rightMargin: 26
-                border.color: field.activeFocus ? "#7fc4ff" : "#2c3238"
+                border.color: picker.focusArea === "field" ? "#7fc4ff" : "#2c3238"
                 border.width: 2
                 color: "#1b2026"
                 height: 58
@@ -379,6 +441,35 @@ Popup {
                 Layout.preferredHeight: visible ? 44 : 0
                 visible: picker.queryText.length === 0 && chipCount > 0
 
+                // One OK on a chip: run that search, or clear them all from the bin chip.
+                function activate(i) {
+                    var it = recentsRepeater.itemAt(i);
+                    if (!it)
+                        return;
+                    if (it.isClear) {
+                        recentsStore.clearAll();
+                        picker.recents = [];
+                        picker.startTyping();
+                        return;
+                    }
+                    picker.queryText = it.label;
+                    searchDebounce.restart();
+                    picker.startTyping();
+                }
+
+                // MENU on a chip: drop just that one.
+                function removeAt(i) {
+                    var it = recentsRepeater.itemAt(i);
+                    if (!it || it.isClear)
+                        return;
+                    recentsStore.removeAt(i);
+                    picker.recents = recentsStore.list();
+                    if (picker.recents.length === 0)
+                        picker.startTyping();
+                    else
+                        focusAt(Math.min(i, chipCount - 1));
+                }
+
                 function focusAt(i) {
                     if (chipCount <= 0) {
                         picker.focusField();
@@ -407,9 +498,14 @@ Popup {
                             Accessible.focusable: true
                             Accessible.name: isClear ? qsTr("Clear recent searches") : label
                             Accessible.role: Accessible.ListItem
-                            border.color: activeFocus ? "#7fc4ff" : "transparent"
+                            // Driven by OUR focus state, not by QML activeFocus: with the D-pad
+                            // forwarded from Java, forceActiveFocus() on a chip does not move
+                            // the QML outline (measured), the routing does.
+                            border.color: (picker.focusArea === "recents"
+                                           && recentsRow.index === index
+                                           && recentsRow.visible) ? "#7fc4ff" : "transparent"
                             border.width: 2
-                            color: activeFocus ? "#263038" : "#1f262d"
+                            color: border.color !== "transparent" ? "#263038" : "#1f262d"
                             height: 38
                             radius: 19
                             width: isClear ? 42 : chipText.width + 30
@@ -430,7 +526,7 @@ Popup {
                             Item {
                                 id: binArt
 
-                                readonly property color ink: chip.activeFocus ? "#ff9a9a" : "#9fb0bd"
+                                readonly property color ink: chip.border.color !== "transparent" ? "#ff9a9a" : "#9fb0bd"
 
                                 anchors.centerIn: parent
                                 height: 20
@@ -496,25 +592,10 @@ Popup {
                                     picker.focusResults();
                                     event.accepted = true;
                                 } else if (event.key === Qt.Key_Menu || event.key === Qt.Key_Delete) {
-                                    if (!chip.isClear) {
-                                        recentsStore.removeAt(index);
-                                        picker.recents = recentsStore.list();
-                                        if (picker.recents.length === 0)
-                                            picker.startTyping();
-                                        else
-                                            recentsRow.focusAt(Math.min(index, recentsRow.chipCount - 1));
-                                    }
+                                    recentsRow.removeAt(index);
                                     event.accepted = true;
                                 } else if (picker.isConfirmKey(event.key)) {
-                                    if (chip.isClear) {
-                                        recentsStore.clearAll();
-                                        picker.recents = [];
-                                        picker.startTyping();
-                                    } else {
-                                        picker.queryText = chip.label;
-                                        searchDebounce.restart();
-                                        picker.startTyping();
-                                    }
+                                    recentsRow.activate(index);
                                     event.accepted = true;
                                 }
                             }
@@ -554,9 +635,10 @@ Popup {
                     Accessible.focusable: true
                     Accessible.name: picker.liveMode ? (model.channel + " " + model.title) : model.title
                     Accessible.role: Accessible.ListItem
-                    border.color: card.activeFocus ? "#7fc4ff" : "transparent"
+                    border.color: (picker.focusArea === "results"
+                                   && results.currentIndex === index) ? "#7fc4ff" : "transparent"
                     border.width: 2
-                    color: card.activeFocus ? "#1e2830" : "transparent"
+                    color: border.color !== "transparent" ? "#1e2830" : "transparent"
                     height: 88
                     radius: 10
                     width: results.width
