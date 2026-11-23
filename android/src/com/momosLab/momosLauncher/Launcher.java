@@ -296,11 +296,12 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
                                 return false;
                             if (code == android.view.KeyEvent.KEYCODE_BACK) {
                                 if (nativeInputShown) {
-                                    nativeInputShown = false;
-                                    android.view.inputmethod.InputMethodManager imm =
-                                        (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                                    if (imm != null && cityInput != null)
-                                        imm.hideSoftInputFromWindow(cityInput.getWindowToken(), 0);
+                                    // Hide the keyboard AND give the D-pad back. The editor is
+                                    // invisible but it holds Android focus while VISIBLE, and its
+                                    // key listener swallows DOWN/OK — so after BACK the recents
+                                    // row could not be reached at all (measured on the box: the
+                                    // field kept the outline and every press reopened the IME).
+                                    closeCityInput();
                                     onCityInputDone();
                                 } else {
                                     onCityInputBack();
