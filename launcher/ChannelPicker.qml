@@ -145,7 +145,10 @@ Popup {
                                          : YouTubeParse.parseChannelSearch(xhr.responseText);
             var ranked = picker.liveMode ? YouTubeParse.rankLive(parsed, q)
                                          : YouTubeParse.rankChannels(parsed, q);
-            var rows = picker.liveMode ? ranked.filter(function (r) { return r.live; }) : ranked;
+            // No r.live filter here. The search is ALREADY filtered to live streams (sp=EgJAAQ),
+            // and the per-row LIVE badge vanished from some variants of the page — trusting the
+            // badge turned a good answer into "nothing live right now" for every query.
+            var rows = ranked;
 
             resultsModel.clear();
             for (var i = 0; i < rows.length; ++i)
