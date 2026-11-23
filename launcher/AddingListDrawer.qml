@@ -162,15 +162,63 @@ Drawer {
                             source: packageName.indexOf("yt_") === 0 ? "" : "image://icon/" + packageName
                             visible: packageName.indexOf("yt_") !== 0
                         }
-                        // The two channel entries are not packages: no icon to ask for.
-                        // A plain glyph keeps the list honest without inventing art.
+                        // A YouTube entry is not a package, so there is no icon to ask for.
+                        // Drawn here rather than typed: a bare "\u25B6" glyph looked like a
+                        // stray character next to real app tiles. The tile body, the red
+                        // play mark and the live dot use the same red as the LIVE badge, so
+                        // the row reads as one family.
+                        Item {
+                            id: ytLiveIcon
+
+                            anchors.fill: parent
+                            visible: packageName === "yt_live"
+
+                            Rectangle {
+                                anchors.fill: parent
+                                border.color: "#2c3238"
+                                border.width: 1
+                                color: "#171c21"
+                                radius: 6
+                            }
+                            // Canvas, not QtQuick.Shapes: Canvas is part of Qt Quick core and
+                            // needs no extra QML module inside the APK.
+                            Canvas {
+                                anchors.centerIn: parent
+                                height: ytLiveIcon.height * 0.42
+                                width: ytLiveIcon.width * 0.34
+
+                                onPaint: {
+                                    var ctx = getContext("2d");
+                                    ctx.clearRect(0, 0, width, height);
+                                    ctx.beginPath();
+                                    ctx.moveTo(0, 0);
+                                    ctx.lineTo(width, height * 0.5);
+                                    ctx.lineTo(0, height);
+                                    ctx.closePath();
+                                    ctx.fillStyle = "#e5484d";
+                                    ctx.fill();
+                                }
+                            }
+                            Rectangle {
+                                anchors.right: parent.right
+                                anchors.rightMargin: -1
+                                anchors.top: parent.top
+                                anchors.topMargin: -1
+                                border.color: "#171c21"
+                                border.width: 2
+                                color: "#e5484d"
+                                height: width
+                                radius: width / 2
+                                width: parent.height * 0.2
+                            }
+                        }
                         Text {
                             anchors.centerIn: parent
                             color: "white"
                             font.bold: true
                             font.pixelSize: appBanner2.height * 0.45
-                            text: packageName === "yt_live" ? "\u25B6" : "\u25C9"
-                            visible: packageName.indexOf("yt_") === 0
+                            text: "\u25C9"
+                            visible: packageName === "yt_channel"
                         }
                     }
                     Text {

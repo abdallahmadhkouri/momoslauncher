@@ -40,7 +40,9 @@ Popup {
     // stay visible while the user types.
     parent: Overlay.overlay
     width: parent ? Math.min(parent.width * 0.92, 1800) : 1700
-    height: parent ? Math.min(parent.height * 0.56, 620) : 560
+    // Tall enough to show several results at once: at 0.56 the owner saw exactly one row
+    // and had to scroll to know a search had found anything.
+    height: parent ? Math.min(parent.height * 0.78, 900) : 700
     x: parent ? (parent.width - width) / 2 : 100
     y: parent ? Math.max(16, parent.height * 0.03) : 24
 
@@ -80,6 +82,15 @@ Popup {
 
     function stopTyping() {
         __platform.closeTextInput();
+    }
+
+    // Going back UP to the text field focuses it WITHOUT reopening the keyboard: the
+    // owner's report was "I can't go back up to the text edit field", and popping the IME
+    // unasked is its own surprise. OK on the field opens the keyboard (that is the line
+    // that already exists there).
+    function focusField() {
+        stopTyping();
+        field.forceActiveFocus();
     }
 
     function focusRecents() {
@@ -326,7 +337,6 @@ Popup {
                         } else if (event.key === Qt.Key_Down) {
                             // DOWN goes to whatever is actually below: the recents when the
                             // field is empty, otherwise the results.
-                            picker.statusText = "DOWN seen, chips=" + recentsRow.chipCount;
                             if (recentsRow.visible && recentsRow.chipCount > 0)
                                 picker.focusRecents();
                             else
@@ -468,7 +478,7 @@ Popup {
                                     recentsRow.focusAt(recentsRow.index + 1);
                                     event.accepted = true;
                                 } else if (event.key === Qt.Key_Up) {
-                                    picker.startTyping();
+                                    picker.focusField();
                                     event.accepted = true;
                                 } else if (event.key === Qt.Key_Down) {
                                     picker.focusResults();
