@@ -82,6 +82,22 @@ Popup {
         __platform.closeTextInput();
     }
 
+    // The recents row is a horizontal ListView: give BOTH the view and the current
+    // delegate the focus. Measured on the box, focusing the view alone left the outline
+    // on the text field — the delegate was never the active-focus item.
+    function focusRecents() {
+        if (recentsList.count === 0) {
+            field.forceActiveFocus();
+            return;
+        }
+        recentsList.forceActiveFocus();
+        recentsList.currentIndex = 0;
+        if (recentsList.currentItem)
+            recentsList.currentItem.forceActiveFocus();
+        console.log("picker: focusRecents ->", recentsList.activeFocus,
+                    recentsList.currentItem ? recentsList.currentItem.activeFocus : "none");
+    }
+
     function focusResults() {
         if (resultsModel.count > 0)
             results.forceActiveFocus();
@@ -322,8 +338,9 @@ Popup {
                         } else if (event.key === Qt.Key_Down) {
                             // DOWN goes to whatever is actually below: the recents when the
                             // field is empty, otherwise the results.
+                            console.log("picker: DOWN", recentsList.visible, recentsList.count);
                             if (recentsList.visible)
-                                recentsList.forceActiveFocus();
+                                picker.focusRecents();
                             else
                                 picker.focusResults();
                             event.accepted = true;
@@ -367,6 +384,7 @@ Popup {
 
                     Accessible.focusable: true
                     Accessible.name: isClear ? qsTr("Clear recent searches") : label
+                    focus: true
                     Accessible.role: Accessible.ListItem
                     border.color: activeFocus ? "#7fc4ff" : "transparent"
                     border.width: 2
