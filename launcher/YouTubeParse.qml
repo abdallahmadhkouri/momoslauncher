@@ -95,9 +95,6 @@ QtObject {
     // desktop browser — without this the channel search silently returns nothing.
     readonly property string userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
-    // The language is pinned too: on a French/Arabic TV the page comes back localised and
-    // the live badge is no longer the string "LIVE", which silently empties the results.
-    readonly property string acceptLanguage: "en-US,en;q=0.9"
 
     // The keyless search endpoints. `liveOnly` uses the page's own "Live" filter, so the
     // results are live streams; the channel mode uses the "Channel" filter.

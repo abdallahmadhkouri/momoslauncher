@@ -143,10 +143,6 @@ TestCase {
         verify(YouTubeParse.userAgent.length > 40, "the UA must be a full browser string");
     }
 
-    function test_requests_pin_the_language() {
-        verify(YouTubeParse.acceptLanguage.indexOf("en") === 0, "the language must be pinned to English");
-    }
-
     function test_search_urls() {
         verify(YouTubeParse.searchUrl("al jazeera", true).indexOf("sp=EgJAAQ%3D%3D") > 0, "live filter");
         verify(YouTubeParse.searchUrl("al jazeera", false).indexOf("sp=EgIQAg%3D%3D") > 0, "channel filter");

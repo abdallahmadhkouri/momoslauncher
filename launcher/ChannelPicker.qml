@@ -167,10 +167,6 @@ Popup {
         };
         xhr.open("GET", YouTubeParse.searchUrl(q, picker.liveMode));
         xhr.setRequestHeader("User-Agent", YouTubeParse.userAgent);
-        // Pin the language with the user-agent. The box asked in French/Arabic, so YouTube
-        // answered with a localised page whose live badge is not the string "LIVE" — and
-        // every row was then filtered out as "not live" (the search looked empty).
-        xhr.setRequestHeader("Accept-Language", YouTubeParse.acceptLanguage);
         xhr.timeout = 20000;
         xhr.ontimeout = function () {
             searching = false;
@@ -369,18 +365,22 @@ Popup {
             FocusScope {
                 id: recentsRow
 
-                readonly property int chipCount: picker.recents.length + 1
+                // No recents, no row: the bin exists to clear chips, so it must not appear
+                // on its own (reported from the box).
+                readonly property int chipCount: picker.recents.length === 0 ? 0 : picker.recents.length + 1
                 property int index: 0
 
                 Layout.fillWidth: true
                 Layout.leftMargin: 20
                 Layout.rightMargin: 20
                 Layout.preferredHeight: visible ? 44 : 0
-                visible: picker.queryText.length === 0
+                visible: picker.queryText.length === 0 && chipCount > 0
 
                 function focusAt(i) {
-                    if (chipCount <= 0)
+                    if (chipCount <= 0) {
+                        picker.focusField();
                         return;
+                    }
                     index = Math.max(0, Math.min(i, chipCount - 1));
                     var it = recentsRepeater.itemAt(index);
                     if (it)

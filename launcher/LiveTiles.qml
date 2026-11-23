@@ -132,7 +132,6 @@ QtObject {
         };
         xhr.open("GET", YouTubeParse.searchUrl(q, true));
         xhr.setRequestHeader("User-Agent", YouTubeParse.userAgent);
-        xhr.setRequestHeader("Accept-Language", YouTubeParse.acceptLanguage);
         xhr.timeout = 20000;
         xhr.ontimeout = function () { cb(null); };
         xhr.send();
