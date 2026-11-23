@@ -270,14 +270,11 @@ public class Launcher extends org.qtproject.qt.android.bindings.QtActivity
     public void setPickerKeyCapture(boolean on)
     {
         pickerKeyCapture = on;
-        android.util.Log.d("MomosPicker", "capture=" + on + " nativeInputShown=" + nativeInputShown);
     }
 
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent e)
     {
-        android.util.Log.d("MomosPicker", "key " + e.getKeyCode() + " capture=" + pickerKeyCapture
-                          + " ime=" + nativeInputShown);
         if (pickerKeyCapture && !nativeInputShown
             && e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
             int code = e.getKeyCode();

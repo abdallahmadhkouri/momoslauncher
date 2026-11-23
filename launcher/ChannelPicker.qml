@@ -108,7 +108,6 @@ Popup {
 
     // Android KeyEvent codes, forwarded by Launcher.dispatchKeyEvent.
     function handleKey(code) {
-        console.log("picker.handleKey", code, focusArea);
         if (!opened)
             return;
         if (code === 4) {                       // BACK
