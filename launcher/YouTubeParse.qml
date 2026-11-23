@@ -73,11 +73,12 @@ QtObject {
         return channelUrl(handle);
     }
 
-    // What a channel tile actually opens. Measured on the box (2026-11-22):
-    //   /channel/UC…  → SmartTube shows its SEARCH screen with "channel" in the box
-    //   /@handle      → SmartTube channel screen
-    // so the handle is the form that works; the id is only a fallback for a record that
-    // has no handle at all.
+    // What a channel tile would open. Measured on the box (2026-11-22): SmartTube answers
+    // BOTH forms with its search screen — /channel/UC… puts "channel" in the search box,
+    // /@handle puts the handle there — because its manifest registers http/https/youtube on
+    // youtube.com and nothing channel-specific. So neither form opens a channel today; the
+    // handle is returned as the least-wrong reference, and channel tiles are out of v1
+    // until a form exists that lands on the channel screen.
     function channelOpenUrl(handle, channelId) {
         if (handle)
             return channelUrl(handle);
