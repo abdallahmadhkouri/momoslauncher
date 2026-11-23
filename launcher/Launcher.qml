@@ -77,7 +77,15 @@ Item {
             launcherDataModel.addChannel(record);
             addingListDrawer.close();
             if (viewLoader.item) {
-                viewLoader.item.currentIndex = viewLoader.item.model.count - 2;
+                // focus the tile that was just written, by identity — not by arithmetic on
+                // the row count ("count - 2" was a guess that the drawer is the last entry).
+                var m = viewLoader.item.model;
+                for (var i = m.count - 1; i >= 0; --i) {
+                    if (m.get(i).packageName === record.packageName) {
+                        viewLoader.item.currentIndex = i;
+                        break;
+                    }
+                }
                 viewLoader.forceActiveFocus();
             }
         }

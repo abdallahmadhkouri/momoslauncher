@@ -13,7 +13,9 @@ Menu {
     signal refreshRequested()
 
     bottomPadding: 2
-    currentIndex: 2
+    // The row the menu opens on. Apps land on the last row they always did (Move); a live
+    // tile lands on Refresh, which only exists there.
+    currentIndex: showRefresh ? 2 : 1
     topPadding: 2
     width: 140
 
@@ -38,7 +40,7 @@ Menu {
             viewLoader.forceActiveFocus();
         }
         selected = false;
-        currentIndex = 2;
+        currentIndex = showRefresh ? 2 : 1;
         appMenutimer.released = false;
     }
 
@@ -137,6 +139,8 @@ Menu {
 
         // Invisible is not enough: the Menu's list still measures the row, which left the
         // menu taller than its contents on every app tile. A hidden row takes no space.
+        // enabled as well as hidden: a visible:false row could still take D-pad focus.
+        enabled: dropDownMenu.showRefresh
         height: dropDownMenu.showRefresh ? 35 : 0
         visible: dropDownMenu.showRefresh
 

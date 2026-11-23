@@ -20,10 +20,14 @@ Item {
     // by name — only by pixel position. Names and roles ONLY: no focus, no key handling,
     // no actions, so nothing here can change how the remote drives the app.
     Accessible.role: Accessible.ListItem
-    Accessible.name: packageName === "plus" ? "Add app" : applicationName
+    Accessible.name: packageName === "plus" ? "Add app"
+                     : isLiveTile && tileState === "offline" ? qsTr("%1, offline").arg(applicationName)
+                     : isLiveTile ? qsTr("%1, live now").arg(applicationName)
+                     : applicationName
 
-    readonly property var entry: launcherDataModel.appsModel.get(index)
+    readonly property var entry: launcherDataModel.appsModel.get(appDeleg.index)
     readonly property bool isChannel: entry && (entry.kind === "live" || entry.kind === "channel")
+    readonly property bool isLiveTile: entry && entry.kind === "live"
     readonly property string tileState: entry && entry.state ? entry.state : "live"
 
     function showMenu() {
@@ -159,7 +163,7 @@ Item {
 
             bottomPadding: 2
             currentIndex: 2
-            showRefresh: appDeleg.isChannel && appDeleg.entry.kind === "live"
+            showRefresh: appDeleg.isLiveTile
             topPadding: 2
             width: 140
 
@@ -285,7 +289,7 @@ Item {
                 color: appDeleg.tileState === "offline" ? "#5a5f63" : "#d31f2b"
                 height: 14
                 radius: 3
-                visible: appDeleg.isChannel && appDeleg.entry.kind === "live"
+                visible: appDeleg.isLiveTile
                 width: gridStateLabel.width + 8
 
                 Text {
