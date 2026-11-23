@@ -167,6 +167,10 @@ Popup {
         };
         xhr.open("GET", YouTubeParse.searchUrl(q, picker.liveMode));
         xhr.setRequestHeader("User-Agent", YouTubeParse.userAgent);
+        // Pin the language with the user-agent. The box asked in French/Arabic, so YouTube
+        // answered with a localised page whose live badge is not the string "LIVE" — and
+        // every row was then filtered out as "not live" (the search looked empty).
+        xhr.setRequestHeader("Accept-Language", YouTubeParse.acceptLanguage);
         xhr.timeout = 20000;
         xhr.ontimeout = function () {
             searching = false;
