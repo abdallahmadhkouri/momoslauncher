@@ -345,6 +345,8 @@ Popup {
                         } else if (event.key === Qt.Key_Down) {
                             // DOWN goes to whatever is actually below: the recents when the
                             // field is empty, otherwise the results.
+                            picker.statusText = "DOWN chips=" + recentsRow.chipCount
+                                    + " vis=" + recentsRow.visible;
                             if (recentsRow.visible && recentsRow.chipCount > 0)
                                 picker.focusRecents();
                             else
@@ -388,6 +390,8 @@ Popup {
                     var it = recentsRepeater.itemAt(index);
                     if (it)
                         it.forceActiveFocus();
+                    picker.statusText = "focusAt " + index + " item=" + (it ? "yes" : "null")
+                            + " af=" + (it ? it.activeFocus : false);
                 }
 
                 Row {
