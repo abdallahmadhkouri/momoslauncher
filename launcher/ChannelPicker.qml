@@ -202,6 +202,16 @@ Popup {
             a.unshift(t);
             recentsJson = JSON.stringify(a.slice(0, 5));
         }
+
+        // Deleting one recent. The owner asked for it explicitly: a list you cannot prune
+        // fills with typos and dead searches.
+        function removeAt(index) {
+            var a = list();
+            if (index < 0 || index >= a.length)
+                return;
+            a.splice(index, 1);
+            recentsJson = JSON.stringify(a);
+        }
     }
 
     ListModel {
@@ -338,6 +348,8 @@ Popup {
                 visible: picker.queryText.length === 0 && picker.recents.length > 0
 
                 delegate: Rectangle {
+                    id: chip
+
                     Accessible.focusable: true
                     Accessible.name: modelData
                     Accessible.role: Accessible.ListItem
@@ -346,20 +358,47 @@ Popup {
                     color: "#1f262d"
                     height: 38
                     radius: 19
-                    width: chipText.width + 32
+                    width: chipRow.width + 30
 
-                    Text {
-                        id: chipText
+                    Row {
+                        id: chipRow
 
                         anchors.centerIn: parent
-                        color: "#cfd6dc"
-                        font.pixelSize: 15
-                        text: modelData
+                        spacing: 8
+
+                        Text {
+                            id: chipText
+
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: "#cfd6dc"
+                            font.pixelSize: 15
+                            text: modelData
+                        }
+                        // A visible bin: the row can be pruned with the MENU key. It is part
+                        // of the same focus stop, so the remote stays one-dimensional.
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: chip.activeFocus ? "#ff8b8b" : "#6f7b84"
+                            font.pixelSize: 13
+                            text: "\u232B"
+                        }
+                    }
+
+                    function deleteSelf() {
+                        recentsStore.removeAt(index);
+                        picker.recents = recentsStore.list();
+                        if (picker.recents.length === 0)
+                            picker.startTyping();
+                        else
+                            recentsList.forceActiveFocus();
                     }
 
                     Keys.onPressed: function (event) {
                         if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
                             picker.closePicker();
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Menu || event.key === Qt.Key_Delete) {
+                            deleteSelf();
                             event.accepted = true;
                         } else if (picker.isConfirmKey(event.key)) {
                             picker.queryText = modelData;
@@ -518,7 +557,9 @@ Popup {
                 color: "#6f7b84"
                 font.pixelSize: 14
                 text: picker.searching ? qsTr("searching…")
-                                       : qsTr("OK chooses · BACK closes · type to change the search")
+                                       : (recentsList.visible
+                                          ? qsTr("OK runs a recent · MENU (⊛) deletes it · DOWN for results · BACK closes")
+                                          : qsTr("OK chooses · BACK closes · type to change the search"))
             }
         }
     }

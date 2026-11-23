@@ -46,7 +46,10 @@ Drawer {
             addModel.append({ "applicationName": a.applicationName, "packageName": a.packageName });
         }
         addModel.append({ "applicationName": qsTr("YouTube live stream"), "packageName": "yt_live" });
-        addModel.append({ "applicationName": qsTr("YouTube channel"), "packageName": "yt_channel" });
+        // v1 ships live streams only. A channel entry was built and measured, but SmartTube
+        // treats every youtube.com channel URL as a search query when launched cold (its
+        // manifest registers no channel path), so the shortcut opened a search box. It
+        // comes back when there is a form that opens the channel itself.
     }
 
     function activateCurrent() {
@@ -56,10 +59,6 @@ Drawer {
         var e = addModel.get(i);
         if (e.packageName === "yt_live") {
             addingListDrawer.channelAddRequested("live");
-            return;
-        }
-        if (e.packageName === "yt_channel") {
-            addingListDrawer.channelAddRequested("channel");
             return;
         }
         launcherDataModel.appsModel.insert(launcherDataModel.appsModel.count - 1, {
