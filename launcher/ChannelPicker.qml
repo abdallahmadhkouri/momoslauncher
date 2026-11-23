@@ -350,7 +350,10 @@ Popup {
                 Layout.rightMargin: 20
                 Layout.preferredHeight: visible ? 44 : 0
                 clip: true
-                focus: false
+                // MUST be focusable: with focus:false the list refused activeFocus, so DOWN
+                // from the field left the focus where it was and OK never reached a chip
+                // (measured on the box: the field kept the blue outline and nothing ran).
+                focus: true
                 model: picker.recents.length + 1
                 orientation: ListView.Horizontal
                 spacing: 10
@@ -383,30 +386,59 @@ Popup {
                     }
 
                     // A bin drawn from rectangles: no dependency on which glyphs the TV font
-                    // happens to carry.
+                    // carries. Lid + handle + body + two slots, because the first attempt (a
+                    // bar over a plain box) read as a clipboard on the TV.
                     Item {
                         anchors.centerIn: parent
-                        height: 18
+                        height: 20
                         visible: chip.isClear
                         width: 16
 
+                        readonly property color ink: chip.activeFocus ? "#ff9a9a" : "#9fb0bd"
+
+                        // handle
                         Rectangle {
-                            color: chip.activeFocus ? "#ff9a9a" : "#9fb0bd"
+                            color: parent.ink
                             height: 2
                             radius: 1
-                            width: 10
-                            x: 3
-                            y: 1
+                            width: 6
+                            x: 5
+                            y: 0
                         }
+                        // lid
                         Rectangle {
-                            border.color: chip.activeFocus ? "#ff9a9a" : "#9fb0bd"
-                            border.width: 2
+                            color: parent.ink
+                            height: 2
+                            radius: 1
+                            width: 16
+                            x: 0
+                            y: 3
+                        }
+                        // body
+                        Rectangle {
+                            border.color: parent.ink
+                            border.width: 1.6
                             color: "transparent"
                             height: 12
                             radius: 2
                             width: 12
                             x: 2
-                            y: 5
+                            y: 7
+                        }
+                        // the two slots that make it a bin and not a clipboard
+                        Rectangle {
+                            color: parent.ink
+                            height: 7
+                            width: 1.6
+                            x: 5.5
+                            y: 9
+                        }
+                        Rectangle {
+                            color: parent.ink
+                            height: 7
+                            width: 1.6
+                            x: 9
+                            y: 9
                         }
                     }
 
