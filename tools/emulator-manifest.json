@@ -1,0 +1,26 @@
+{
+  "_comment": "What the MomosLauncher emulator tests are written for. Change here, then re-shoot baselines.",
+  "emulator_build": "15507667",
+  "emulator_version": "36.6.11.0",
+  "api": "36",
+  "system_image": "system-images;android-36;google-tv;x86_64",
+  "resolution": "1920x1080",
+  "density": "320",
+  "backgroundType": "0",
+  "background_colour": "#1b2735",
+  "seed_script": "tools/emulator-seed.sh",
+  "devices": {
+    "asus": {
+      "adb": "adb -H 100.105.138.39 -P 5037",
+      "role": "primary: fixes, MRs, nightly, weekly"
+    },
+    "vm": {
+      "adb": "adb",
+      "role": "build farm + fallback emulator"
+    },
+    "mac": {
+      "adb": "adb",
+      "role": "backup, layout/text only (no arm64 TV image, no icons)"
+    }
+  }
+}
