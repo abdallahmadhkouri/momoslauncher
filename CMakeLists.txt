@@ -214,6 +214,37 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/digitalClock)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/simpleWeather)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/qmlPrayerTimes)
 
+# --- Islamic prayer widgets ------------------------------------------------------
+# The tiles arrive through the existing `widgets` submodule (company31/widgets); the
+# library behind them is a generic dependency with no UI, pointed at by ISLAMIC_TIMES_DIR.
+set(ISLAMIC_TIMES_DIR "" CACHE PATH "checkout of islamic-times (generic prayer library)")
+if(ISLAMIC_TIMES_DIR AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/widgets/islamicCommon/CMakeLists.txt")
+    add_subdirectory(${ISLAMIC_TIMES_DIR} islamic-times-build)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/islamicCommon islamic-common-build)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/prayerBoard prayer-board-build)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/nextPrayer next-prayer-build)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/nextPrayerEvent next-prayer-event-build)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/ramadan ramadan-build)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/hijriEvent hijri-event-build)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/widgets/jumua jumua-build)
+
+    target_compile_definitions(${targetName} PRIVATE ISLAMIC_TIMES_AVAILABLE)
+    target_sources(${targetName} PRIVATE
+        services/IslamicTimesBridge.cpp
+        services/IslamicTimesBridge.h
+    )
+    target_link_libraries(${targetName} PRIVATE
+        islamic-times-net
+        islamicCommonModuleplugin
+        prayerBoardModuleplugin
+        nextPrayerModuleplugin
+        nextPrayerEventModuleplugin
+        ramadanModuleplugin
+        hijriEventModuleplugin
+        jumuaModuleplugin
+    )
+endif()
+
 set_target_properties(${targetName} PROPERTIES
     MACOSX_BUNDLE_GUI_IDENTIFIER my.example.com
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}

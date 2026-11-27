@@ -5,6 +5,12 @@ import services
 import widgets.digitalClock
 import widgets.simpleWeather
 import qmlPrayerTimes
+import widgets.prayerBoard
+import widgets.nextPrayer
+import widgets.nextPrayerEvent
+import widgets.ramadan
+import widgets.hijriEvent
+import widgets.jumua
 
 Item {
     id: widgetManager
@@ -14,6 +20,12 @@ Item {
         "weather": weather,
         "digitalClock": digitalClock,
         "prayerTimes": prayerTimes,
+        "islamicBoard": islamicBoard,
+        "islamicNext": islamicNext,
+        "islamicNextEvent": islamicNextEvent,
+        "islamicRamadan": islamicRamadan,
+        "islamicHijri": islamicHijri,
+        "islamicJumua": islamicJumua,
         "nothing": null
     }
     property var layoutEditor: layoutEditor
@@ -68,9 +80,37 @@ Item {
                 "name": "Prayer"
             });
         pluginModel.append({
+                "main": "islamicBoard",
+                "name": "Prayer board"
+            });
+        pluginModel.append({
+                "main": "islamicNext",
+                "name": "Next prayer"
+            });
+        pluginModel.append({
+                "main": "islamicNextEvent",
+                "name": "Next prayer + event"
+            });
+        pluginModel.append({
+                "main": "islamicRamadan",
+                "name": "Ramadan"
+            });
+        pluginModel.append({
+                "main": "islamicHijri",
+                "name": "Hijri date"
+            });
+        pluginModel.append({
+                "main": "islamicJumua",
+                "name": "Jumua"
+            });
+        pluginModel.append({
                 "main": "nothing",
                 "name": "Empty"
             });
+
+        // the city is what the prayer times need; refresh whenever it is known
+        if (dataModel.cityLat !== "" && dataModel.cityLng !== "")
+            islamicTimes.refresh(Number(dataModel.cityLat), Number(dataModel.cityLng));
 
         //            widgetManager.layoutPos1 = pluginModel.get(0).main
     }
@@ -98,6 +138,51 @@ Item {
             // the geocoder returns exists in its city table.
             latitude: dataModel.cityLat
             longitude: dataModel.cityLng
+        }
+    }
+    Connections {
+        target: dataModel
+
+        function onCityLatChanged() {
+            if (dataModel.cityLat !== "" && dataModel.cityLng !== "")
+                islamicTimes.refresh(Number(dataModel.cityLat), Number(dataModel.cityLng));
+        }
+    }
+
+    Component {
+        id: islamicBoard
+
+        PrayerBoard {
+        }
+    }
+    Component {
+        id: islamicNext
+
+        NextPrayer {
+        }
+    }
+    Component {
+        id: islamicNextEvent
+
+        NextPrayerEvent {
+        }
+    }
+    Component {
+        id: islamicRamadan
+
+        Ramadan {
+        }
+    }
+    Component {
+        id: islamicHijri
+
+        HijriEvent {
+        }
+    }
+    Component {
+        id: islamicJumua
+
+        Jumua {
         }
     }
     Component {
