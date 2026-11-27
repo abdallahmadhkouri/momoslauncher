@@ -89,14 +89,15 @@ echo "== background -> colour"
 # The picker's key path has changed between builds, so try the known variants until the app's
 # own settings file says the background is a colour. Reading the state back is the only proof.
 try_variant() {
-  $ADB_BIN -s "$SERIAL" shell "input keyevent KEYCODE_BACK" >/dev/null 2>&1
+  # One adb call for the whole sequence: over Tailscale each call costs ~2 s, and a nine-key
+  # path sent one key at a time took three minutes in CI. `input keyevent` accepts several
+  # keycodes in a single invocation.
   $ADB_BIN -s "$SERIAL" shell "input keyevent KEYCODE_BACK" >/dev/null 2>&1
   sleep 1
-  for k in "$@"; do
-    $ADB_BIN -s "$SERIAL" shell "input keyevent KEYCODE_$k" >/dev/null 2>&1
-    sleep 1
-  done
-  sleep 3
+  local args=""
+  for k in "$@"; do args="$args KEYCODE_$k"; done
+  $ADB_BIN -s "$SERIAL" shell "input keyevent$args" >/dev/null 2>&1
+  sleep 4
   [ "$($ADB_BIN -s "$SERIAL" shell "run-as $PKG grep -E '^backgroundType=' \"$CONF\"" 2>/dev/null | tr -d '\r' | cut -d= -f2)" = "0" ]
 }
 
