@@ -298,6 +298,21 @@ else
   exit 1
 fi
 
+# Installing the app resets its first-launch state, and the first-launch state is a PHOTO
+# background pulled from the network. Seeding before the install therefore seeds nothing: the
+# walk then photographs a screen none of the baselines were shot on (measured on the Asus,
+# 2026-11-27: backgroundType went back to 1 the moment the APK was reinstalled).
+# So the device is seeded AFTER the install, every run, and the seed verifies its own result.
+SEED_TOOL="$(cd "$(dirname "$0")/../.." && pwd)/tools/emulator-seed.sh"
+if [ "${SEED_AFTER_INSTALL:-1}" = "1" ] && [ -x "$SEED_TOOL" ]; then
+  log "seeding the device (colour background, dock, system launcher disabled)"
+  if "$SEED_TOOL" --adb adb --serial "$SERIAL" >>"$OUT/replay.log" 2>&1; then
+    log "  seed: ok"
+  else
+    log "  seed: did NOT converge — the capture below cannot be trusted as a baseline"
+  fi
+fi
+
 # Callers that only need the APK on the device (the navigation and resilience jobs) stop
 # here: the install above is already verified, and a partial walk would be a lie.
 if [ "${INSTALL_ONLY:-0}" = "1" ]; then
