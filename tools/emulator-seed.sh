@@ -74,15 +74,33 @@ case "$FOCUS" in
   *) fail "the launcher is not in the foreground after 30 s: $FOCUS" ;;
 esac
 
-echo "== background -> colour  (UP, LEFT, LEFT, OK, RIGHT, DOWN, OK, BACK)"
-adbs shell "input keyevent KEYCODE_DPAD_UP"; sleep 2
-adbs shell "input keyevent KEYCODE_DPAD_LEFT"; sleep 1
-adbs shell "input keyevent KEYCODE_DPAD_LEFT"; sleep 1
-adbs shell "input keyevent KEYCODE_DPAD_CENTER"; sleep 4
-adbs shell "input keyevent KEYCODE_DPAD_RIGHT"; sleep 3
-adbs shell "input keyevent KEYCODE_DPAD_DOWN"; sleep 1
-adbs shell "input keyevent KEYCODE_DPAD_CENTER"; sleep 4
-adbs shell "input keyevent KEYCODE_BACK"; sleep 3
+echo "== background -> colour"
+# The picker's key path has changed between builds, so try the known variants until the app's
+# own settings file says the background is a colour. Reading the state back is the only proof.
+try_variant() {
+  $ADB_BIN -s "$SERIAL" shell "input keyevent KEYCODE_BACK" >/dev/null 2>&1
+  $ADB_BIN -s "$SERIAL" shell "input keyevent KEYCODE_BACK" >/dev/null 2>&1
+  sleep 1
+  for k in "$@"; do
+    $ADB_BIN -s "$SERIAL" shell "input keyevent KEYCODE_$k" >/dev/null 2>&1
+    sleep 1
+  done
+  sleep 3
+  [ "$($ADB_BIN -s "$SERIAL" shell "run-as $PKG grep -E '^backgroundType=' \"$CONF\"" 2>/dev/null | tr -d '\r' | cut -d= -f2)" = "0" ]
+}
+
+VARIANTS=(
+  "DPAD_UP DPAD_LEFT DPAD_LEFT DPAD_CENTER DPAD_RIGHT DPAD_DOWN DPAD_CENTER DPAD_BACK"
+  "DPAD_UP DPAD_LEFT DPAD_LEFT DPAD_CENTER DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_CENTER DPAD_BACK"
+  "DPAD_UP DPAD_LEFT DPAD_LEFT DPAD_CENTER DPAD_DOWN DPAD_CENTER DPAD_BACK"
+  "DPAD_UP DPAD_LEFT DPAD_LEFT DPAD_CENTER DPAD_RIGHT DPAD_DOWN DPAD_DOWN DPAD_CENTER DPAD_BACK"
+)
+SEEDED=0
+for v in "${VARIANTS[@]}"; do
+  echo "   trying: $v"
+  if try_variant $v; then SEEDED=1; echo "   converged"; break; fi
+done
+[ "$SEEDED" = "1" ] || fail "no key variant produced a colour background; the picker path may have changed again"
 
 echo "== verify"
 BG=$(adbs shell "run-as $PKG grep -E '^backgroundType=' \"$CONF\"" 2>/dev/null | tr -d '\r' | cut -d= -f2)
