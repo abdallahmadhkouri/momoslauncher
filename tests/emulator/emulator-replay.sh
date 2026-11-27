@@ -242,6 +242,28 @@ case "$DN" in
   *) adb -s "$SERIAL" shell wm density 320 >/dev/null 2>&1 ;;
 esac
 
+# One walk at a time, per DEVICE - not per runner.
+# Two walks on one emulator photograph each other's key presses (measured 2026-11-27: a local
+# baseline run and a CI job overlapped on the Asus and both produced screenshots of a bouncing
+# screen). A lock on the runner cannot stop a walk started from another machine, so the lock
+# lives on the device. A stale lock (killed run) expires after 45 minutes.
+DEV_LOCK=/data/local/tmp/momos-walk.lock
+LOCK_TTL=2700
+if adb -s "$SERIAL" shell "mkdir $DEV_LOCK" >/dev/null 2>&1; then
+  adb -s "$SERIAL" shell "date +%s > $DEV_LOCK/started" >/dev/null 2>&1
+else
+  STARTED="$(adb -s "$SERIAL" shell "cat $DEV_LOCK/started 2>/dev/null" | tr -d '\r')"
+  NOW="$(adb -s "$SERIAL" shell "date +%s" | tr -d '\r')"
+  AGE=$(( ${NOW:-0} - ${STARTED:-0} ))
+  if [ -n "${STARTED:-}" ] && [ "$AGE" -lt "$LOCK_TTL" ] && [ "$AGE" -ge 0 ]; then
+    log "RESULT: FAIL — another walk holds the device (${AGE}s old). Two walks on one emulator photograph each other's key presses."
+    exit 1
+  fi
+  log "  stale device lock (${AGE}s) - reclaiming"
+  adb -s "$SERIAL" shell "rm -rf $DEV_LOCK; mkdir $DEV_LOCK; date +%s > $DEV_LOCK/started" >/dev/null 2>&1
+fi
+trap 'adb -s "$SERIAL" shell rm -rf $DEV_LOCK >/dev/null 2>&1' EXIT INT TERM
+
 log "installing in place…"
 # -d allows a lower versionCode on purpose. version_code is the git commit count, and branches
 # diverge: a branch cut before a merge legitimately carries a lower code than what the warm
