@@ -140,6 +140,21 @@ if(ANDROID)
             ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/arm/libssl_3.so)
 
 
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^x86_64"
+            AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/x86_64/libssl_3.so)
+        # The TV emulator (momos_tv, android-36 google-tv x86_64) is an x86_64 target, and it
+        # was the only one with no OpenSSL: the plugin shipped, the libraries did not, so Qt
+        # reported "No TLS backend is available" and every network-backed screen died --
+        # background image (black home), weather, prayer times and the country list -- while
+        # the armv7 build on the Mi Box worked. Measured 2026-11-21.
+        message(STATUS "x86_64_${VERSION_NAME}")
+        set(QT_ANDROID_EXTRA_LIBS
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/x86_64/libcrypto_3.so
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/x86_64/libssl_3.so
+            CACHE INTERNAL "")
+        set_property(TARGET ${targetName} PROPERTY QT_ANDROID_EXTRA_LIBS
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/x86_64/libcrypto_3.so
+            ${CMAKE_CURRENT_SOURCE_DIR}/android/ssl/3/x86_64/libssl_3.so)
     elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^aarch64")
         message(STATUS "arm64_${VERSION_NAME}")
 
