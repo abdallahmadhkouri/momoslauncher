@@ -540,7 +540,6 @@ stages:
 # nightly - that is exactly how a visual gate dies unnoticed.
 "Emulator walk (device)":
   stage: test
-  resource_group: emulator
   timeout: 30 minutes
   variables:
     QT_ANDROID: /srv/qt/6.12.0/android_x86_64
