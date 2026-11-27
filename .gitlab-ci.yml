@@ -505,6 +505,47 @@ stages:
     - when: never
 
 
+
+# ─────────────────────────────────────────────────────────────────────────────
+# EMULATOR WALK ON A REAL DEVICE (Asus, hardware GPU)
+# ─────────────────────────────────────────────────────────────────────────────
+# The Asus runs emulator 36.6.11.0 headless with an RTX GPU and is reachable over Tailscale
+# (adb -H 100.105.138.39 -P 5037). It is the primary test device: faster than the VM's software
+# renderer and closer to the Mac. It can be off during a power cut, and the VM emulator may be
+# busy — so the device is chosen per run and the state is verified before the walk:
+#
+#   tools/pick-device.sh   asus -> vm -> nothing
+#   tools/emulator-seed.sh colour background + dock from the test-app pack, verified
+#   tools/emulator-parity.sh fails when the device drifts from the manifest
+#
+# NOT RUN is a failure with a clear message. A missing emulator must never look like a green
+# nightly - that is exactly how a visual gate dies unnoticed.
+"Emulator walk (device)":
+  stage: test
+  resource_group: emulator
+  timeout: 30 minutes
+  variables:
+    QT_ANDROID: /srv/qt/6.12.0/android_x86_64
+    QT_ANDROID_ABIS: x86_64
+  script:
+    - chmod +x tools/*.sh
+    - |
+      DEVICE=$(tools/pick-device.sh) || { echo "NOT RUN: no emulator reachable (Asus off and no VM emulator)"; exit 1; }
+      echo "device=$DEVICE"
+      if [ "$DEVICE" = "asus" ]; then export ADB_SERVER_SOCKET="tcp:100.105.138.39:5037"; fi
+      tools/emulator-seed.sh --adb adb --serial emulator-5554 || echo "seed did not converge - continuing, parity will decide"
+      tools/emulator-parity.sh || { echo "NOT RUN: device does not match tools/emulator-manifest.json"; exit 1; }
+      timeout --signal=INT 1500 tests/run-emulator.sh
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - tests/out/
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - when: manual
+
 # ─────────────────────────────────────────────────────────────────────────────
 # STRUCTURE & RESILIENCE — report-only for the first week (added 2026-10-28)
 # ─────────────────────────────────────────────────────────────────────────────
