@@ -54,6 +54,17 @@ else
 fi
 echo "   leanback apps: $(adbs shell "cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER 2>/dev/null | grep -c packageName" | tr -d '\r')"
 
+echo "== system (a test device must not be able to hijack the screen)"
+# A fresh google-tv image keeps the "Set up Google TV" card in the system launcher
+# (com.google.android.apps.tv.launcherx). Every time the app under test is reinstalled, the
+# system launcher takes the screen back and the next capture is a photograph of that card.
+# Disabling it leaves nothing to steal focus; the tests always start the app explicitly.
+adbs shell "settings put global device_provisioned 1; settings put secure user_setup_complete 1" >/dev/null 2>&1
+if adbs shell "pm list packages" 2>/dev/null | tr -d '\r' | grep -q "com.google.android.apps.tv.launcherx"; then
+  adbs shell "pm disable-user --user 0 com.google.android.apps.tv.launcherx" 2>&1 | tr -d '\r' | sed 's/^/   /'
+fi
+adbs shell "settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0" >/dev/null 2>&1
+
 echo "== app"
 if [ "$RESET" = "1" ]; then
   adbs shell "pm clear $PKG" | tr -d '\r' | sed 's/^/   /'
