@@ -506,6 +506,24 @@ stages:
 
 
 
+
+# ─────────────────────────────────────────────────────────────────────────────
+# THE GATE'S OWN HEALTH CHECK
+# ─────────────────────────────────────────────────────────────────────────────
+# Builds two captures that MUST be rejected - a blank screen and a screen cut by a black
+# diagonal - and one that must be accepted. If this job passes while the audit accepts a torn
+# screen, the gate is the problem, not the app.
+"Visual gate self-test":
+  stage: test
+  timeout: 10 minutes
+  script:
+    - python3 -m pip install --quiet pillow 2>/dev/null || true
+    - chmod +x tools/*.sh
+    - tools/self-test.sh
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - when: manual
+
 # ─────────────────────────────────────────────────────────────────────────────
 # EMULATOR WALK ON A REAL DEVICE (Asus, hardware GPU)
 # ─────────────────────────────────────────────────────────────────────────────
