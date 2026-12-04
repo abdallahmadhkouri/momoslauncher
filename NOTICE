@@ -1,0 +1,17 @@
+MomosLauncher
+Copyright (C) 2026 Saif Awainia
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components
+----------------------
+Qt 6 (https://www.qt.io) is used unmodified and dynamically linked under the terms of the
+GNU Lesser General Public License, version 3. Qt is (C) The Qt Company Ltd. and its
+contributors. Users may relink this application against a modified Qt; the Android build
+loads the Qt libraries as separate shared objects for exactly that reason.
+
+OpenSSL 3 (https://www.openssl.org) is shipped as prebuilt shared libraries for Android
+under the Apache License, Version 2.0.
+
+Material Design Icons (materialdesignicons-webfont.ttf) is (C) Pictogrammers and is
+distributed under the Apache License, Version 2.0.
