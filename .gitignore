@@ -79,3 +79,7 @@ CMakeLists.txt.user
 tests/out/
 build-android*
 build_android*
+
+# Local signing key and Firebase config — never commit these
+android/debug.keystore
+android/google-services.json
